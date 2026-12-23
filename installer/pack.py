@@ -3,6 +3,7 @@
 Wywołanie:  python installer/pack.py [folder z plikiem .exe]"""
 import hashlib
 import io
+import re
 import shutil
 import sys
 import urllib.request
@@ -13,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist" / "MegaBypass"
 YTDLP = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/"
 FFMPEG = "https://github.com/yt-dlp/FFmpeg-Builds/releases/latest/download/"
+DENO = "https://github.com/denoland/deno/releases/latest/download/"
 
 
 def get(url):
@@ -42,6 +44,12 @@ with zipfile.ZipFile(io.BytesIO(checked(FFMPEG, name, "checksums.sha256"))) as z
             (tools / p.name).write_bytes(z.read(n))
         elif p.name.upper().startswith("LICENSE"):
             (tools / "ffmpeg-LICENSE.txt").write_bytes(z.read(n))
+name = "deno-x86_64-pc-windows-msvc.zip"  # silnik JavaScript, którego yt-dlp potrzebuje do YouTube
+data, want = get(DENO + name), re.search(rb"\b[0-9a-fA-F]{64}\b", get(DENO + name + ".sha256sum")).group().decode().lower()
+if hashlib.sha256(data).hexdigest() != want:
+    raise SystemExit("zła suma kontrolna: " + name)
+with zipfile.ZipFile(io.BytesIO(data)) as z:
+    (tools / "deno.exe").write_bytes(z.read("deno.exe"))
 shutil.rmtree(OUT / "extensions", ignore_errors=True)
 for d in ("chrome-edge-brave-opera", "firefox-zen"):
     shutil.copytree(ROOT / "extensions" / d, OUT / "extensions" / d)
@@ -55,6 +63,7 @@ It is distributed together with:
 - cryptography, Apache 2.0 / BSD, https://github.com/pyca/cryptography
 - yt-dlp, Unlicense; the .exe build is covered by GPL 3, https://github.com/yt-dlp/yt-dlp
 - FFmpeg, GPL 3 build, https://github.com/yt-dlp/FFmpeg-Builds, source: https://git.ffmpeg.org/ffmpeg.git
+- Deno, MIT, https://github.com/denoland/deno
 The mega engine is modelled on MegaBasterd by tonikelope (GPL 3), https://github.com/tonikelope/megabasterd
 """, encoding="utf-8")
 print("dołożone:", sum(f.stat().st_size for f in tools.iterdir()) >> 20, "MB narzędzi")

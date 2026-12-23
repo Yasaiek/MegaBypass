@@ -166,6 +166,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:14px 30px;justify-content:space-betwe
     <li data-t>Pliki z mega idą w kilku połączeniach naraz, są odszyfrowywane na Twoim komputerze i na końcu sprawdzane, czy są całe.</li>
     <li data-t>Przerwane pobieranie rusza od tego samego miejsca, także po ponownym uruchomieniu programu.</li>
     <li data-t>Filmy ze stron pobiera yt-dlp, a te, które działają tylko w przeglądarce, pomaga pobrać rozszerzenie.</li>
+    <li data-t>Wybierasz jakość i format: film w mp4, mkv i innych albo sam dźwięk, np. mp3. Resztę program zamieni sam.</li>
   </ol>
 </div></section>
 
@@ -240,11 +241,11 @@ footer .in{display:flex;flex-wrap:wrap;gap:14px 30px;justify-content:space-betwe
 <script>
 {
   const $ = (id) => document.getElementById(id);
-  const SITES = [['Mega', 'pliki i całe foldery'], ['CDA', 'bez Premium i DRM'], ['VK', 'filmy publiczne'], ...['Vidara', 'Streamcash', 'Yourupload', 'Mp4upload', 'Vidmoly', 'Dood', 'Dtube'].map((n) => [n, 'wystarczy link']),
+  const SITES = [['Mega', 'pliki i całe foldery'], ['YouTube', 'filmy, shorts i playlisty'], ['CDA', 'bez Premium i DRM'], ['VK', 'filmy publiczne'], ...['Vidara', 'Streamcash', 'Yourupload', 'Mp4upload', 'Vidmoly', 'Dood', 'Dtube'].map((n) => [n, 'wystarczy link']),
     ['Lulustream', 'wymaga włączonej przeglądarki z rozszerzeniem', 1], ['Byse (Filemoon)', 'puść film i wyślij go rozszerzeniem', 1]];
   const DOTS = { megabypass: '#8b5cf6,#22d3ee', loorek: '#36b3ff,#8a63ff', aurora: '#28cea8,#5c8cff', sunset: '#ff7656,#e24ea0', sakura: '#ff76b0,#b28cff', ocean: '#208aff,#28d4d4', forest: '#56ba5c,#debc50', cherry: '#e83e54,#ff8c5a', autumn: '#f08030,#d04e3c', winter: '#76bcff,#bca8ff', graphite: '#96a0bc,#6c769e' };
   const NAMES = { megabypass: 'MegaBypass', loorek: 'Loorek', aurora: 'Zorza', sunset: 'Zachód słońca', sakura: 'Sakura', ocean: 'Ocean', forest: 'Las', cherry: 'Wiśnia', autumn: 'Jesień', winter: 'Zima', graphite: 'Grafit' };
-  const V = '07209a6e'; // wpisuje docs/build.py
+  const V = 'e6b556d9'; // wpisuje docs/build.py
   const PETS = ['< 1 MB/s', '1–4 MB/s', '4–12 MB/s', '12–35 MB/s', '> 35 MB/s'];
   const names = PETS.map((speed, n) => { const f = document.createElement('figure'), c = document.createElement('figcaption'), b = document.createElement('span'), s = document.createElement('small'); s.textContent = speed; c.append(b, s); f.append(Tempo.demo(n), c); $('zoo').append(f); return b; });
   let theme = 'forest';

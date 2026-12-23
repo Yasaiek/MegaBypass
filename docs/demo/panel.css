@@ -353,3 +353,15 @@ body.anime .where { grid-template-columns: 1fr; }
 #delChips .mini { min-width: 44px; min-height: 30px; font-size: 13px; }
 #delChips [aria-pressed="true"] { color: var(--text); font-weight: 650; border-color: rgba(var(--g1-rgb), .8); background: rgba(var(--g1-rgb), .28); }
 #delOwn { width: 100%; max-width: 320px; margin-top: 8px; }
+
+/* format i jakość filmów ze stron */
+#films { margin-bottom: 14px; }
+.pickone { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 400; color: var(--dim); }
+.pickone > span { min-width: 58px; }
+.pickone select { flex: 1; min-width: 0; padding: 9px 12px; font: inherit; font-size: 14px; color: var(--text); background: var(--card2); border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.pickone select:focus-visible { outline: none; border-color: var(--acc); box-shadow: 0 0 0 3px rgba(var(--g1-rgb), .2); }
+.pickone select:disabled { opacity: .55; cursor: default; }
+.pickone option, .pickone optgroup { color: var(--text); background: var(--card); }
+#filmNote { grid-column: 1 / -1; color: var(--dim); font-size: 12.5px; }
+#filmNote:empty { display: none; }
+@media (max-width: 760px) { .row.actions { flex-wrap: wrap; } }

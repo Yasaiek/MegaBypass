@@ -69,6 +69,9 @@
   };
   /** Osadzony odtwarzacz mega → zwykły link do pliku. */
   MB.plain = (url) => String(url).replace(/^(https?:\/\/mega(?:\.co)?\.nz\/)embed\/?(?:(#!)|([\w-]+#))/i, (_m, base, old, id) => base + (old || 'file/' + id));
+  MB.isYt = (url) => (MB.host(url) || {}).key === 'yt';
+  /** Cała playlista z YouTube (link do filmu z playlisty to nadal jeden film). */
+  MB.isYtList = (url) => /^https?:\/\/(?:(?:www|m|music)\.)?youtube\.com\/(?:playlist|embed\/videoseries)\/?\?(?:\S*&)?list=[\w-]+/i.test(String(url).trim());
   /** Filmy, które aplikacja pobiera sama przez yt-dlp. */
   MB.isVideo = (url) => MB.isCda(url) || MB.isVk(url) || !!MB.host(url);
   /** mega | cda | vk | host (→ lista hosty.js) | short (→ bypass.city) | paste (→ czytam stronę) | other */
@@ -93,13 +96,13 @@
     return out;
   };
 
-  /** Z listy adresów wybiera to, za czym warto iść dalej (skracacze i pasty). */
+  /** Z listy adresów wybiera to, za czym warto iść dalej (skracacze i pasty). YouTube pomijam: na takich stronach to reklama kanału albo poradnik. */
   MB.pickFollow = (urls, skip = []) => {
     const seen = new Set(skip.map(MB.norm));
     const out = [];
     for (const u of urls || []) {
       const k = MB.kind(u);
-      if (k !== 'short' && k !== 'paste' && !(MB.isVideo(u) && MB.platform && MB.platform.name === 'app')) continue;
+      if (k !== 'short' && k !== 'paste' && !(MB.isVideo(u) && !MB.isYt(u) && MB.platform && MB.platform.name === 'app')) continue;
       const n = MB.norm(u);
       if (seen.has(n)) continue;
       // ucięta kopia linku, który już przerabiam (strony lubią pokazywać adres w skrócie)

@@ -17,6 +17,7 @@ Checked on **23 December 2026**. Sites change often, so please report any that s
 | Site | Status | Notes |
 | --- | --- | --- |
 | **Mega** | ✅ works | files and whole folders, verified after downloading |
+| **YouTube** | ✅ works | videos, shorts and playlists; nothing that needs signing in |
 | **CDA** | ✅ works | no Premium, no DRM |
 | **VK** | ✅ works | public videos |
 | **Vidara** | ✅ works | the link is enough |
@@ -36,6 +37,7 @@ Link shorteners and pastes (linkvertise, work.ink, rentry, pastebin and others) 
 ## What it does
 
 - **Own mega engine** – several connections per file, resumes after a restart, retries on errors, checks every finished file.
+- **Quality and format** – videos up to 4K as mp4, mkv, webm, mov or avi, or just the sound as mp3, m4a, opus, ogg, flac or wav. Whatever the site does not offer is converted on your computer.
 - **Files sorted your way** – four separate options: a folder per link, photos and videos apart, names 1, 2, 3…, other files deleted. Or none.
 - **Series mode** – episodes are numbered, gaps are noticed, and a failed episode keeps its number until it is fixed.
 - **Proxy tester** – built in, for SmartProxy (see below).

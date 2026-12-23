@@ -149,6 +149,11 @@ browser.webRequest.onHeadersReceived.addListener(async (d) => {
 browser.tabs.onRemoved.addListener((id) => { tabs.delete(id); for (const k of frames.keys()) if (k.startsWith(`${id}:`)) frames.delete(k); });
 browser.tabs.onUpdated.addListener((id, info, tab) => {
   if (info.status) badge(id);
+  // YouTube przechodzi do następnego filmu bez wczytywania strony od nowa
+  if (info.url && MB.isYt(info.url)) {
+    const s = siteOf(info.url);
+    if (!bag(id).has(s.key)) { bag(id).clear(); put(id, s.key, { url: info.url, site: s.name, play: false, stream: null, frame: true, page: bare(info.url) }); }
+  }
   // tytuł strony przychodzi później niż link; po przejściu na inny odcinek starych pozycji już nie ruszam
   if (info.title) for (const it of (tabs.get(id) || new Map()).values()) if (it.page === bare(tab.url)) it.title = info.title;
 });

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0
+- YouTube: videos, shorts and whole playlists.
+- For videos from sites you choose the quality (up to 4K) and the format: mp4, mkv, webm, mov, avi, or only the sound as mp3, m4a, opus, ogg, flac or wav. If the site does not offer that format, the program converts the file itself.
+- The same video can be added again in another format or quality.
+- Series: the start number now also works for videos from sites, not only for mega.
+
+Windows may warn about an unknown publisher, because the file is not code-signed. The checksum is in `SHA256.txt`.
+
 ## 1.0.3
 - The speed animals now move smoothly. A change of speed no longer makes them jump to another frame, their feet stay on the ground, and nothing is cut off at the edges.
 - Only one animal is on the track at a time, and short speed spikes or gaps between files no longer make it leave and run in again.

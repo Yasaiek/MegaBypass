@@ -27,7 +27,7 @@ from urllib.parse import unquote, urljoin
 
 APP_NAME = "MegaBypass by Yasaiek"
 APP_ID = "MegaBypassSowka"
-VERSION = "1.0.3"  # nowy numer wypchnięty na main = nowe wydanie na GitHubie
+VERSION = "1.1.0"  # nowy numer wypchnięty na main = nowe wydanie na GitHubie
 FROZEN = bool(getattr(sys, "frozen", False))  # działa jako .exe
 BASE = Path(__file__).resolve().parent         # pliki programu
 ROOT = Path(sys.executable).resolve().parent if FROZEN else BASE  # folder, który widzi użytkownik
@@ -97,6 +97,7 @@ ensure_qt()
 
 import aktualizacje  # noqa: E402
 import hosty  # noqa: E402
+import konwersja as kw  # noqa: E402
 import mega  # noqa: E402
 from PySide6.QtCore import (QByteArray, QFile, QIODevice, QLocale, QObject, QStandardPaths, QTimer, QUrl, Qt,  # noqa: E402
                             Signal, Slot)
@@ -122,7 +123,7 @@ def data_dir() -> Path:
 
 class Settings:
     DEFAULTS = {"folder": "", "total": 0, "clip": False, "autostart": False, "tray": True, "sort": True, "thumbs": True,
-                "bypass": True, "proxyAuto": True, "cdaFolder": "", "anime": False, "animeName": "", "animeStart": {}, "animeSeen": {},
+                "bypass": True, "proxyAuto": True, "cdaFolder": "", "anime": False, "animeName": "", "filmFormat": "mp4", "filmQuality": "best", "filmRate": "best", "animeStart": {}, "animeSeen": {},
                 "links": "", "queue": [], "queueRun": False, "win": "", "theme": "megabypass", "lang": "auto",
                 "smartproxy": False, "update": True, "lastVersion": "", "delMode": "all", "delExt": "txt,url,lnk,html,nfo"}
 
@@ -526,7 +527,7 @@ class Episodes:
 
 
 class Cda:
-    """Pobieranie filmów z cda.pl, VK i stron z hosty.py przez yt-dlp: zawsze bez proxy i w najlepszej dostępnej jakości."""
+    """Pobieranie filmów z cda.pl, VK i stron z hosty.py przez yt-dlp: zawsze bez proxy, w wybranej jakości i formacie."""
     MAX = 2  # ile filmów naraz
     HELP = "zainstaluj w PowerShell:  winget install yt-dlp.yt-dlp"
 
@@ -544,7 +545,7 @@ class Cda:
         try:  # niedokończone z poprzedniego razu
             for j in json.loads(self.path.read_text(encoding="utf-8")):
                 self._add(j["id"], j["url"], j["dir"], j.get("series") or "", int(j.get("num") or 0),
-                          hosty.clean_stream(j.get("stream")), j.get("title") or "")
+                          hosty.clean_stream(j.get("stream")), j.get("title") or "", j.get("fmt"), j.get("quality"))
                 if j.get("series"):
                     self.episodes.reserve(j["dir"], j["series"], int(j["num"]))
         except Exception:  # noqa: BLE001
@@ -560,7 +561,8 @@ class Cda:
             return m.group(1).lower(), "https://www.cda.pl/video/" + m.group(1).lower()
         found = hosty.parse(url)
         if found:  # wielkość liter w kodzie filmu ma znaczenie
-            return found[0]["key"] + "-" + found[1], url
+            key, code = found[0]["key"], found[1]
+            return key + "-" + code, "https://www.youtube.com/watch?v=" + code if key == "yt" else url
         if not re.match(r"https?://(?:[\w-]+\.)?(?:vk\.com|vk\.ru|vkvideo\.ru)/", url, re.I):
             return None
         if re.search(r"/video_ext\.php\?", url, re.I):
@@ -579,8 +581,15 @@ class Cda:
     def site(vid):
         return "VK" if vid.startswith("vk") else hosty.site(vid) or "CDA"
 
-    def _add(self, vid, url, folder, series="", num=0, stream=None, title=""):
-        self.jobs.append({"id": vid, "url": url, "dir": folder, "name": "film z %s %s" % (self.site(vid), re.sub(r"^(vk|[a-z][a-z0-9]*-)", "", vid)), "state": "wait",
+    @staticmethod
+    def _id(vid, fmt, quality):
+        """Ten sam film w innym formacie to osobne zadanie."""
+        return vid + ("" if (fmt, quality) == ("mp4", "best") else "~%s-%s" % (fmt, quality))
+
+    def _add(self, vid, url, folder, series="", num=0, stream=None, title="", fmt="mp4", quality="best"):
+        vid = vid.partition("~")[0]
+        fmt, quality = kw.clean(fmt, quality)
+        self.jobs.append({"id": self._id(vid, fmt, quality), "vid": vid, "fmt": fmt, "quality": quality, "conv": None, "url": url, "dir": folder, "name": "film z %s %s" % (self.site(vid), re.sub(r"^(vk|[a-z][a-z0-9]*-)", "", vid)), "state": "wait",
                           "parts": {}, "speed": 0.0, "proc": None, "stop": False, "series": series, "num": num, "stream": stream, "title": title})
         if series:
             self.jobs[-1]["name"] = "%s odc. %d" % (series, num)
@@ -590,7 +599,7 @@ class Cda:
 
     def _save(self):
         try:
-            self.path.write_text(json.dumps([{k: j[k] for k in ("id", "url", "dir", "series", "num", "stream", "title")} for j in self.jobs]), encoding="utf-8")
+            self.path.write_text(json.dumps([{k: j[k] for k in ("id", "url", "dir", "series", "num", "stream", "title", "fmt", "quality")} for j in self.jobs]), encoding="utf-8")
         except OSError:
             pass
 
@@ -598,7 +607,7 @@ class Cda:
     def _tmp(job):
         return Path(job["dir"]) / "_pobieranie_cda" / job["id"]
 
-    def add(self, url, folder, series="", skip=(), stream=None, title="", num=0, start=0):
+    def add(self, url, folder, series="", skip=(), stream=None, title="", num=0, start=0, fmt="mp4", quality="best"):
         """num: numer odcinka, gdy link naprawia wcześniejszy, nieudany (0 = następny wolny).
         stream: adres filmu złapany w przeglądarce (z rozszerzenia), title: tytuł karty, gdy strona nie poda własnego."""
         found, stream = self.parse(url), hosty.clean_stream(stream)
@@ -607,6 +616,8 @@ class Cda:
         if not found:
             return {"ok": False, "error": "nie znam tej strony z filmami"}
         vid, page = found
+        fmt, quality = kw.clean(fmt, quality)
+        jid = self._id(vid, fmt, quality)
         if not find_tool("yt-dlp"):
             return {"ok": False, "error": "brakuje yt-dlp — " + self.HELP}
         if not find_tool("ffmpeg"):
@@ -621,22 +632,22 @@ class Cda:
         except OSError as ex:
             return {"ok": False, "error": "nie mogę utworzyć folderu %s (%s)" % (folder, ex.strerror or ex)}
         with self.lock:
-            if not any(j["id"] == vid for j in self.jobs):
+            if not any(j["id"] == jid for j in self.jobs):
                 if series and num:
                     if self.episodes.present(folder, series, num):
                         return {"ok": False, "error": "%s odc. %d już jest w folderze, więc nic nie zmieniam" % (series, num), "have": True}
                     self.episodes.reserve(folder, series, num)
                 else:
                     num = self.episodes.take(folder, series, skip, start=start)[0] if series else 0
-                self._add(vid, page, folder, series, num, stream, re.sub(r"\s+", " ", str(title or "")).strip()[:200])
+                self._add(vid, page, folder, series, num, stream, re.sub(r"\s+", " ", str(title or "")).strip()[:200], fmt, quality)
                 if series:
                     self._tmp(self.jobs[-1]).mkdir(parents=True, exist_ok=True)
                 self._save()
-            job = next(j for j in self.jobs if j["id"] == vid)
+            job = next(j for j in self.jobs if j["id"] == jid)
             if stream and job["stream"] != stream:
                 job["stream"] = stream  # świeższy adres z przeglądarki
                 self._save()
-            out = {"ok": True, "id": vid, "dir": job["dir"], "name": job["name"] if job["series"] else "", "num": job["num"]}
+            out = {"ok": True, "id": jid, "dir": job["dir"], "name": job["name"] if job["series"] else "", "num": job["num"]}
         self._pump()
         return out
 
@@ -657,14 +668,28 @@ class Cda:
         """Jedno podejście yt-dlp -> (kod wyjścia, gotowy plik). via: film czyta przeglądarka, a ja biorę go od niej."""
         path = None
         tmp = self._tmp(job)
+        ready = tmp / "pobrane.txt"  # film już ściągnięty, została sama zamiana formatu
+        if ready.exists():
+            path = Path(ready.read_text(encoding="utf-8"))
+            if path.exists():
+                return 0, str(path)
         url, extra, out = job["url"], [], "%(title)s [%(id)s].%(ext)s"
-        known = hosty.site(job["id"])
+        own = job["vid"].partition("-")[0] in hosty.OWN
+        known = None if own else hosty.site(job["vid"])
+        if own:
+            out = "%(title)s.%(ext)s"
+            js = find_tool("deno")  # YouTube bez silnika JavaScript oddaje tylko część jakości
+            extra = ["--js-runtimes", "deno:" + js if js else "node", "--match-filters", "!is_live"]
+            if job["fmt"] in kw.AUDIO:  # tytuł i wykonawca w pliku, bez opisu i adresu
+                extra += ["--embed-metadata", "--no-embed-chapters"]
+                for tag in ("comment", "description", "synopsis", "purl"):
+                    extra += ["--parse-metadata", ":(?P<meta_%s>)" % tag]
         if known:  # strona, której yt-dlp nie zna: adres filmu biorę sam, tuż przed pobraniem
-            if not job["named"] and job["id"].partition("-")[0] in hosty.SLOW:
+            if not job["named"] and job["vid"].partition("-")[0] in hosty.SLOW:
                 job["title"] = hosty.name_of(job["url"])
                 if job["title"]:
                     job["name"], job["named"] = job["title"], True
-            film = hosty.resolve_via(job["id"], job["stream"], self.browser) if via else hosty.resolve(job["id"], job["stream"])
+            film = hosty.resolve_via(job["vid"], job["stream"], self.browser) if via else hosty.resolve(job["vid"], job["stream"])
             url = film["url"]
             title = re.sub(r"\.(mp4|mkv|avi|mov|webm|m4v|ts)$", "", film["title"] or job["title"], flags=re.I)
             if title and not job["series"]:
@@ -672,7 +697,7 @@ class Cda:
             # yt-dlp nie widzi tytułu, więc wpisuję go do nazwy pliku sam
             safe = re.sub(r'[<>:"/\\|?*$\x00-\x1f]+', " ", title)  # "$NAZWA" yt-dlp zamieniłby na zmienną systemu
             safe = re.sub(r"\s+", " ", safe).strip(" .~")[:90].strip(" .") or known
-            out = "%s [%s].%%(ext)s" % (safe.replace("%", "%%"), job["id"].partition("-")[2])
+            out = "%s [%s].%%(ext)s" % (safe.replace("%", "%%"), job["vid"].partition("-")[2])
             extra = ["--user-agent", film["ua"] or hosty.UA, "-N", "4",  # film w kawałkach: po 4 naraz
                      "--abort-on-unavailable-fragments"]  # brak kawałka = błąd, a nie dziurawy film
             if via:
@@ -683,9 +708,9 @@ class Cda:
         cmd = [find_tool("yt-dlp") or "yt-dlp", "--ignore-config", "--no-playlist", "--no-warnings", "--encoding", "utf-8",
                "--proxy", "",  # zawsze prosto, bez proxy (także systemowego)
                "--ffmpeg-location", find_tool("ffmpeg") or "ffmpeg",
-               "-f", "bv*+ba/b", "--merge-output-format", "mp4",
+               *kw.request(job["fmt"], job["quality"]),
                "--windows-filenames", "--trim-filenames", "120", "--no-mtime",
-               "-P", str(tmp / "gotowe") if job["series"] else job["dir"], "-P", "temp:" + str(tmp),
+               "-P", str(tmp / "gotowe"), "-P", "temp:" + str(tmp),
                "-o", "film.%(ext)s" if job["series"] else out, *extra,
                "--newline", "--progress", "--progress-template",
                "download:MBP|%(info.format_id)s|%(progress.downloaded_bytes|0)s|"
@@ -694,11 +719,7 @@ class Cda:
         proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                 text=True, encoding="utf-8", errors="replace", creationflags=NO_WINDOW,
                                 env=dict(os.environ, PYTHONUTF8="1"))
-        with self.lock:
-            job["proc"] = proc
-            late = job["stop"]
-        if late:  # pauza albo reset w chwili startu
-            self._kill(proc)
+        self._started(job, proc)
         for line in proc.stdout:
             line = line.strip()
             if line.startswith("MBP|"):
@@ -719,22 +740,81 @@ class Cda:
                 lines.append(line)
                 del lines[:-15]
         code = proc.wait()
-        if code == 0 and job["series"] and not job["stop"]:
-            path = self._episode(job)
+        if code == 0 and not path:
+            if own:
+                raise hosty.HostError("transmisja na żywo jeszcze trwa")
+            code = 1
+        if code == 0 and not job["stop"]:
+            ready.write_text(path, encoding="utf-8")
         return code, path
+
+    def _started(self, job, proc):
+        with self.lock:
+            job["proc"] = proc
+            late = job["stop"]
+        if late:  # pauza albo reset w chwili startu
+            self._kill(proc)
+
+    def _convert(self, job, path):
+        """Pobrany plik -> wybrany format. Zwraca ścieżkę, a None, gdy ktoś w tym czasie wcisnął pauzę."""
+        src, ffmpeg = Path(path), find_tool("ffmpeg") or "ffmpeg"
+        try:
+            video, audio, rate, length = kw.probe(src, find_tool("ffprobe") or "ffprobe")
+            args = kw.plan(src.suffix[1:].lower(), job["fmt"], job["quality"], video, audio, rate)
+            if args is None:
+                return str(src)
+            out = self._tmp(job) / "zamiana" / (src.stem + "." + job["fmt"])
+            out.parent.mkdir(parents=True, exist_ok=True)
+            job["speed"], job["conv"] = 0.0, 0
+            code = kw.convert(src, out, args, ffmpeg, length, lambda p: self._started(job, p), lambda n: job.update(conv=n))
+            if job["stop"]:
+                return None
+            if code:
+                raise kw.ConvertError("ffmpeg zakończył się błędem")
+            return str(out)
+        except kw.ConvertError as ex:
+            kept = self._deliver(job, src)  # nie wyrzucam tego, co już się pobrało
+            raise hosty.HostError("nie udało się zamienić na %s (%s) — zostawiam oryginał: %s" % (job["fmt"], ex, kept)) from ex
+        finally:
+            job["conv"] = None
+
+    def _deliver(self, job, src):
+        """Gotowy plik z folderu roboczego na swoje miejsce; niczego nie nadpisuje."""
+        src = Path(src)
+        if job["series"]:
+            return self._episode(job, src)
+        n, dst = 1, Path(job["dir"]) / src.name
+        while dst.exists():
+            n += 1
+            dst = Path(job["dir"]) / ("%s (%d)%s" % (src.stem, n, src.suffix))
+        os.rename(src, dst)
+        return str(dst)
+
+    def _already(self, job):
+        """Film w zwykłej postaci (mp4, najwyższa jakość), który leży już w folderze, a jego nazwa ma kod filmu."""
+        if job["series"] or job["id"] != job["vid"] or job["vid"].partition("-")[0] in hosty.OWN:
+            return None
+        code = job["vid"].partition("-")[2] if hosty.site(job["vid"]) else re.sub("^vk", "", job["vid"])
+        end = " [%s].mp4" % code
+        return next((os.path.join(job["dir"], n) for n in Episodes.names(job["dir"]) if n.endswith(end)), None)
 
     def _run(self, job):
         lines, path, reason = [], None, ""
         code = 1
-        via = job["id"].partition("-")[0] in hosty.VIA
+        via = job["vid"].partition("-")[0] in hosty.VIA
         try:
-            code, path = self._load(job, via, lines)
+            have = self._already(job)
+            code, path = (0, have) if have else self._load(job, via, lines)
             if code and not via and job["stream"] and not job["stop"] and self.browser and self.browser.on() \
                     and re.search(r"HTTP Error (401|403)", "\n".join(lines)):
                 # adres działa w przeglądarce, a mnie serwer nie wpuszcza: niech pobierze Zen
                 lines.clear()
                 via = True
                 code, path = self._load(job, True, lines)
+            if code == 0 and not have and not job["stop"]:
+                path = self._convert(job, path)
+                if path:
+                    path = self._deliver(job, path)
         except hosty.HostError as ex:
             code, reason = 1, str(ex)
         except Exception as ex:  # noqa: BLE001
@@ -750,22 +830,21 @@ class Cda:
                     self.jobs.remove(job)
                     self.seq += 1
                     ok = code == 0
-                    error = "" if ok else reason or self.why("\n".join(lines), self.site(job["id"]), bool(job["stream"]), via)
+                    error = "" if ok else reason or self.why("\n".join(lines), self.site(job["vid"]), bool(job["stream"]), via)
                     self.done += ok
                     if job["series"]:
                         self.episodes.release(job["dir"], job["series"], job["num"])
                     self.finished = (self.finished + [{
-                        "seq": self.seq, "id": job["id"], "url": job["url"], "name": job["name"], "named": job["named"], "ok": ok,
+                        "seq": self.seq, "id": job["id"], "url": job["url"], "name": job["name"], "conv": job["fmt"], "named": job["named"], "ok": ok,
                         "path": path or "", "error": error, "retry": self.again(error),
-                        "site": self.site(job["id"])}])[-60:]
+                        "site": self.site(job["vid"])}])[-60:]
                 self._save()
         if not job["stop"]:
             self._clean(job)
         self._pump()
 
-    def _episode(self, job):
+    def _episode(self, job, src):
         """Gotowy film z folderu roboczego -> "Seria odc. N"; niczego nie nadpisuje."""
-        src = next(f for f in (self._tmp(job) / "gotowe").iterdir() if f.is_file())
         num = job["num"]
         while self.episodes.taken(job["dir"], job["series"], num):
             num = self.episodes.take(job["dir"], job["series"])[0]
@@ -773,6 +852,21 @@ class Cda:
         dst = Path(job["dir"]) / (job["name"] + src.suffix)
         os.rename(src, dst)
         return str(dst)
+
+    @staticmethod
+    def playlist(url):
+        """Playlista z YouTube -> linki do filmów, po kolei."""
+        m = re.match(r"https?://(?:(?:www|m|music)\.)?youtube\.com/(?:playlist|embed/videoseries)/?\?(?:\S*&)?list=([\w-]+)", url, re.I)
+        if not m:
+            return {"ok": False, "error": "to nie jest playlista z YouTube"}
+        cmd = [find_tool("yt-dlp") or "yt-dlp", "--ignore-config", "--no-warnings", "--encoding", "utf-8", "--proxy", "", "--flat-playlist",
+               "--playlist-end", "1000", "--print", "MBL|%(id)s", "--", "https://www.youtube.com/playlist?list=" + m.group(1)]
+        try:
+            r = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120, creationflags=NO_WINDOW)
+        except (OSError, subprocess.SubprocessError):
+            return {"ok": False, "error": "nie udało się odczytać playlisty"}
+        ids = [x[4:] for x in r.stdout.splitlines() if re.fullmatch(r"MBL\|[\w-]{11}", x)]
+        return {"ok": bool(ids), "urls": ["https://www.youtube.com/watch?v=" + i for i in ids], "error": "" if ids else "playlista jest pusta, prywatna albo już jej nie ma"}
 
     @staticmethod
     def again(error):
@@ -794,6 +888,12 @@ class Cda:
                         (r"\[vk\].*(Access (denied|restricted)|private|registered users|log in|No video formats)",
                          "film z VK jest prywatny, ukryty albo tylko dla zalogowanych"),
                         (r"\[vk\].*(removed|deleted|not available)", "filmu już nie ma na VK"),
+                        (r"\[youtube\].*not a bot", "YouTube chce potwierdzenia, że to nie bot — spróbuj później"),
+                        (r"\[youtube\].*confirm your age", "film tylko dla zalogowanych (ograniczenie wieku)"),
+                        (r"\[youtube\].*(members.only|join this channel)", "film tylko dla wspierających kanał"),
+                        (r"\[youtube\].*(private video|video is private)", "film jest prywatny"),
+                        (r"\[youtube\].*(live event will begin|premieres in)", "film jeszcze nie miał premiery"),
+                        (r"\[youtube\].*(unavailable|removed|terminated|no longer available)", "filmu już nie ma na YouTube"),
                         (r"HTTP Error (404|410)", "filmu już nie ma na " + site),
                         (r"HTTP Error (429|5\d\d)", site + " ma chwilowy kłopot z serwerem"),
                         (r"\bDRM\b", "film jest zabezpieczony (DRM), nie da się go pobrać"),
@@ -877,7 +977,7 @@ class Cda:
             for j in self.jobs:
                 got = sum(p[0] for p in j["parts"].values())
                 size = sum(p[1] for p in j["parts"].values())
-                items.append({"id": "cda" + j["id"], "name": j["name"], "named": j["named"], "done": got, "size": size, "speed": j["speed"], "site": self.site(j["id"]),
+                items.append({"id": "cda" + j["id"], "name": j["name"], "named": j["named"], "done": got, "size": size, "speed": j["speed"], "site": self.site(j["vid"]), "conv": j["conv"], "fmt": j["fmt"],
                               "state": "pause" if self.paused else j["state"]})
             return {"items": items, "finished": list(self.finished), "done": self.done, "paused": self.paused}
 
@@ -1368,7 +1468,11 @@ class Backend(QObject):
     def m_cdaAdd(self, rid, a):
         return self._later(rid, lambda: self.win.cda.add(a.get("url", ""), a.get("dir", ""),
                                                           a.get("series", ""), a.get("skip") or (),
-                                                          a.get("stream"), a.get("title") or "", int(a.get("num") or 0)))
+                                                          a.get("stream"), a.get("title") or "", int(a.get("num") or 0),
+                                                          int(a.get("start") or 0), a.get("fmt"), a.get("quality")))
+
+    def m_ytList(self, rid, a):
+        return self._later(rid, lambda: self.win.cda.playlist(str(a.get("url") or "")))
 
     def m_browserTake(self, _rid, _a):
         return self.win.links.take()
@@ -1836,10 +1940,11 @@ def selftest(out):
         r["engine"] = win.mega.request("/ping").get("ok")
         r["mac"] = mega.split_key(bytes(range(32)))[0].hex()
         r["ytdlp"], r["ffmpeg"], r["ffprobe"] = tool("yt-dlp", "--version"), tool("ffmpeg", "-version"), tool("ffprobe", "-version")
-        r["tools_inside"] = all((TOOLS / (n + ".exe")).exists() for n in ("yt-dlp", "ffmpeg", "ffprobe"))
+        r["deno"] = tool("deno", "--version")
+        r["tools_inside"] = all((TOOLS / (n + ".exe")).exists() for n in ("yt-dlp", "ffmpeg", "ffprobe", "deno"))
         r["extensions"] = (ROOT / "extensions" / "firefox-zen" / "MegaBypass.xpi").exists()
         r["tester"] = bool(win.proxy.engine().tk)
-        r["ok"] = bool(text == "Einstellungen" and r["engine"] and r["ytdlp"] and r["ffmpeg"] and r["ffprobe"] and r["tools_inside"]
+        r["ok"] = bool(text == "Einstellungen" and r["engine"] and r["ytdlp"] and r["ffmpeg"] and r["ffprobe"] and r["deno"] and r["tools_inside"]
                        and r["extensions"] and r["tester"])
         Path(out).write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
         app.quit()

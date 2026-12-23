@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <link rel="icon" href="icon48.png">
-  <link rel="stylesheet" href="panel.css?v=bc05d3af">
+  <link rel="stylesheet" href="panel.css?v=25187b64">
 </head>
 <body>
   <div id="toasts"></div>
@@ -47,7 +47,7 @@
           </div>
         </div>
         <div>
-          <label for="cdaFolder" data-t>Gdzie pobierać filmy ze stron (CDA, VK, Vidara, Dood…)</label>
+          <label for="cdaFolder" data-t>Gdzie pobierać filmy ze stron (YouTube, CDA, VK, Vidara…)</label>
           <div class="row">
             <input id="cdaFolder" type="text" spellcheck="false">
             <button id="cdaPick" class="ghost" type="button" data-t>Wybierz…</button>
@@ -65,6 +65,12 @@
             </div>
             <label for="links"><span data-t>Linki</span> <span class="hint" id="linkCount"></span></label>
             <textarea id="links" spellcheck="false"></textarea>
+            <fieldset class="sorts" id="films">
+              <legend data-t>Filmy ze stron</legend>
+              <label class="pickone"><span data-t>Format</span><select id="filmFormat"></select></label>
+              <label class="pickone"><span data-t>Jakość</span><select id="filmQuality"></select></label>
+              <small id="filmNote"></small>
+            </fieldset>
             <fieldset class="sorts" id="sorts">
               <legend data-t>Po pobraniu z mega</legend>
               <label class="check"><input id="optFolders" type="checkbox"><span data-t>każdy link do osobnego folderu 1, 2, 3…</span></label>
@@ -246,10 +252,10 @@
 
   <script src="jezyk.js?v=57f9bfe5"></script>
   <script src="motywy.js?v=f452960a"></script>
-  <script src="hosty.js?v=928e0fe9"></script>
-  <script src="core.js?v=bd1433d5"></script>
-  <script src="sim.js?v=dc3fbb08"></script>
+  <script src="hosty.js?v=81333a74"></script>
+  <script src="core.js?v=3d7e3519"></script>
+  <script src="sim.js?v=b476c6b5"></script>
   <script src="tempo.js?v=996dd7f3"></script>
-  <script src="panel.js?v=b9c4b9a4"></script>
+  <script src="panel.js?v=ce1ebb3d"></script>
 </body>
 </html>

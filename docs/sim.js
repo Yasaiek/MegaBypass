@@ -42,7 +42,7 @@
       const code = a.code !== 'auto' && LANGS[a.code] ? a.code : LANGS[(navigator.language || 'en').slice(0, 2)] ? navigator.language.slice(0, 2) : 'en';
       return { code, dict: code === 'pl' ? {} : await (await fetch(`lang/${code}.json`)).json() };
     }
-    if (m === 'update') return { state: 'latest', version: '1.0.3', new: '', pct: 0, error: '' };
+    if (m === 'update') return { state: 'latest', version: '1.1.0', new: '', pct: 0, error: '' };
     if (m === 'cdaState') return { ...cda, zen: false };
     if (m === 'cdaAdd') { const id = 'x' + seq++, site = (MB.host(a.url) || { name: 'CDA' }).name; cda.items.push({ id: 'cda' + id, name: `Film ${seq}`, named: true, done: 0, size: 300 * M, speed: 14 * M, site, state: 'run' }); return { ok: true, id, dir: a.dir, name: '', num: 0 }; }
     if (m === 'episodes') return [5];

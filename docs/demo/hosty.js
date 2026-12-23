@@ -2,8 +2,10 @@
 // Aplikacja czyta z tego pliku samą tablicę, więc między [ a ] musi zostać poprawny JSON.
 // "re": co stoi zaraz po https://www. ; pierwszy nawias () łapie kod filmu.
 // "play": true – strona oddaje film dopiero odtwarzaczowi w przeglądarce, więc sam link nie wystarczy (łapie go rozszerzenie).
+// "own": true – tę stronę zna sam yt-dlp, więc dostaje zwykły link.
 // "via": true – serwer wpuszcza tylko przeglądarkę, więc film pobiera Zen przez rozszerzenie, a aplikacja go składa.
 globalThis.MB_HOSTS = [
+  {"key": "yt", "name": "YouTube", "own": true, "re": "(?:(?:m|music)\\.)?(?:youtube(?:-nocookie)?\\.com/(?:watch/?\\?(?:[^#\\s]*&)?v=|shorts/|live/|embed/(?!videoseries)|v/)|youtu\\.be/)([0-9a-z_-]{11})(?![0-9a-z_-])"},
   {"key": "vidara", "name": "Vidara", "re": "(?:vidaraa?|vid[wv]ara|streamix|stmix)\\.[a-z]{2,6}/[ev]/([0-9a-z]{8,20})(?![0-9a-z])"},
   {"key": "lulu", "name": "Lulustream", "via": true, "re": "(?:lulu(?:stream|st|vdoo?|vido?)?|luplaylu)\\.[a-z]{2,6}/(?:[ed]/)?([0-9a-z]{12})(?![0-9a-z])"},
   {"key": "streamcash", "name": "Streamcash", "re": "streamcash\\.[a-z]{2,6}/(?:embed|watch)/([0-9a-z_-]{6,20})(?![0-9a-z_-])"},

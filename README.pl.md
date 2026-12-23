@@ -17,6 +17,7 @@ Sprawdzone **23 grudnia 2026**. Strony często się zmieniają, więc gdy która
 | Strona | Stan | Uwagi |
 | --- | --- | --- |
 | **Mega** | ✅ działa | pliki i całe foldery, sprawdzane po pobraniu |
+| **YouTube** | ✅ działa | filmy, shorts i playlisty; bez tych, które wymagają logowania |
 | **CDA** | ✅ działa | bez Premium i DRM |
 | **VK** | ✅ działa | filmy publiczne |
 | **Vidara** | ✅ działa | wystarczy link |
@@ -36,6 +37,7 @@ Skracacze i pasty (linkvertise, work.ink, rentry, pastebin i inne) idą przez by
 ## Co potrafi
 
 - **Własny silnik mega** – kilka połączeń na plik, wznawianie po ponownym uruchomieniu, ponawianie po błędach i sprawdzanie każdego gotowego pliku.
+- **Jakość i format** – film nawet w 4K jako mp4, mkv, webm, mov albo avi, albo sam dźwięk: mp3, m4a, opus, ogg, flac, wav. Czego strona nie ma, program zamieni sam na Twoim komputerze.
 - **Pliki ułożone po Twojemu** – cztery osobne opcje: folder na każdy link, zdjęcia i filmy osobno, nazwy 1, 2, 3…, usuwanie reszty. Albo żadna.
 - **Tryb „Seria”** – numeruje odcinki, zauważa braki, a nieudany odcinek trzyma swój numer, aż się go naprawi.
 - **Tester proxy** – wbudowany, do SmartProxy (niżej).

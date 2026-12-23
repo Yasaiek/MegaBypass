@@ -46,6 +46,7 @@ def _load():
 HOSTS = _load()
 NAMES = {h["key"]: h["name"] for h in HOSTS}
 VIA = {h["key"] for h in HOSTS if h.get("via")}  # serwer wpuszcza tylko przeglądarkę
+OWN = {h["key"] for h in HOSTS if h.get("own")}  # yt-dlp czyta tę stronę sam
 SLOW = {h["key"] for h in HOSTS if h.get("via") or h.get("play")}  # film dopiero przez Zen, więc nazwę czytam osobno
 
 

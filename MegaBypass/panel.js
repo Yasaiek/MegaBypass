@@ -250,6 +250,26 @@ function cleanFolder(name) {
 const startNum = (text) => Number((String(text || '').match(/\d{1,4}/) || [0])[0]);
 /** Starsza wersja pamiętała obejrzane odcinki: po obejrzanych 1, 2, 3 liczę od 4. */
 const afterSeen = (seen) => { const n = String(seen || '').match(/\d{1,4}/g); return n ? Math.max(...n.map(Number)) + 1 : 0; };
+/** Filmy ze stron: format i jakość. Każdy link pamięta wybór z chwili, w której go dodano. */
+const FILM_VIDEO = ['mp4', 'mkv', 'webm', 'mov', 'avi'];
+const FILM_AUDIO = ['mp3', 'm4a', 'opus', 'ogg', 'flac', 'wav'];
+const filmSet = { fmt: 'mp4', video: 'best', audio: 'best' }; // jakość obrazu i dźwięku pamiętam osobno
+const isAudio = (fmt) => FILM_AUDIO.includes(fmt);
+const filmQ = () => (['flac', 'wav'].includes(filmSet.fmt) ? 'best' : isAudio(filmSet.fmt) ? filmSet.audio : filmSet.video);
+const qName = (fmt, q) => (q === 'best' ? 'najwyższa jakość' : isAudio(fmt) ? `${q} kb/s` : q === '2160' ? '4K (2160p)' : q + 'p');
+/** "mp3 · 320 kb/s" */
+const filmText = (d) => `${(d && d.fmt) || 'mp4'} · ${T(qName((d && d.fmt) || 'mp4', (d && d.quality) || 'best'))}`;
+const sameFilm = (a, b) => { const k = (d) => `${(d && d.fmt) || 'mp4'} ${(d && d.quality) || 'best'}`; return k(a) === k(b); };
+function paintFilm() {
+  const opt = (v, text) => { const o = document.createElement('option'); o.value = v; o.textContent = T(text); return o; };
+  $('filmFormat').replaceChildren(...[['Wideo', FILM_VIDEO], ['Sam dźwięk', FILM_AUDIO]].map(([name, list]) => { const g = document.createElement('optgroup'); g.label = T(name); g.append(...list.map((x) => opt(x, x))); return g; }));
+  $('filmFormat').value = filmSet.fmt;
+  const audio = isAudio(filmSet.fmt), flat = ['flac', 'wav'].includes(filmSet.fmt);
+  $('filmQuality').replaceChildren(...(flat ? ['best'] : audio ? ['best', '320', '192', '128'] : ['best', '2160', '1440', '1080', '720', '480', '360']).map((q) => opt(q, qName(filmSet.fmt, q))));
+  $('filmQuality').value = filmQ();
+  $('filmQuality').disabled = flat;
+  $('filmNote').textContent = T(audio ? 'Zapiszę sam dźwięk, bez obrazu.' : ['webm', 'mov', 'avi'].includes(filmSet.fmt) ? 'Zamiana na ten format może trochę potrwać i obciążyć procesor.' : filmQ() !== 'best' ? 'Gdy film nie ma tej jakości, wezmę najbliższą niższą.' : '');
+}
 const SORTS = { folders: 'optFolders', split: 'optSplit', rename: 'optRename', clean: 'optClean' };
 /** Co zrobić z plikami po pobraniu, np. "folders,split"; pusty = zostają tak, jak w mega. */
 const sortPicked = () => Object.keys(SORTS).filter((k) => $(SORTS[k]).checked).join(',');
@@ -277,6 +297,7 @@ const getDest = () => ({
   series: animeOn() ? cleanFolder($('animeName').value).split('\\')[0] : '', start: startNum($('animeStart').value),
   folder: $('folder').value.trim(), cda: $('cdaFolder').value.trim(),
   anime: animeOn() ? cleanFolder($('animeName').value) : '', sort: animeOn() ? '' : sortReal(), del: delPicked(),
+  fmt: filmSet.fmt, quality: filmQ(),
 });
 const joinDir = (base, sub) => (base ? base.replace(/[\\/]+$/, '') + '\\' + sub : '');
 const baseDir = (d) => d.folder || (defaultPath !== '.' ? defaultPath : '');
@@ -376,7 +397,7 @@ async function retryHeld() {
 }
 
 // --------------------------------------------------------------- pobieranie
-const DL_LABEL = { run: 'pobieranie', pause: 'pauza', wait: 'w kolejce', prep: 'przygotowanie', done: 'gotowe', err: 'błąd', stop: 'zatrzymane' };
+const DL_LABEL = { run: 'pobieranie', pause: 'pauza', wait: 'w kolejce', prep: 'przygotowanie', done: 'gotowe', conv: 'zamiana formatu', err: 'błąd', stop: 'zatrzymane' };
 const dlRows = new Map();
 const dlSeen = new Map();
 const jobSeen = new Map();
@@ -558,15 +579,16 @@ function paintDownloads(j) {
       dlRows.set(d.id, li);
       list.append(li);
     }
-    const pct = d.size > 0 ? Math.min(100, (d.done / d.size) * 100) : 0;
+    const conv = d.state === 'run' && Number.isFinite(d.conv);
+    const pct = conv ? d.conv : d.size > 0 ? Math.min(100, (d.done / d.size) * 100) : 0;
     li.className = d.state;
     li.querySelector('.nm').textContent = d.name || 'plik';
     li.querySelector('.nm').title = d.name || '';
-    li.querySelector('.chip').textContent = T(DL_LABEL[d.state] || d.state);
+    li.querySelector('.chip').textContent = T(DL_LABEL[conv ? 'conv' : d.state] || d.state);
     li.querySelector('.pf').style.width = pct.toFixed(1) + '%';
     const meta = li.querySelectorAll('.meta span');
     meta[0].textContent = T(d.state === 'err' ? (d.error || d.status || '') : realText(d.speed));
-    meta[1].textContent = d.size > 0 ? `${fmtSize(d.done) || '0 B'} / ${fmtSize(d.size)} · ${Math.floor(pct)}%` : '';
+    meta[1].textContent = conv ? `${d.fmt} · ${pct}%` : d.size > 0 ? `${fmtSize(d.done) || '0 B'} / ${fmtSize(d.size)} · ${Math.floor(pct)}%` : '';
     if (d.state === 'err' && Date.now() > quietUntil) {
       const key = (d.file || d.name || d.id) + '|' + (d.error || d.status || '');
       if (!errSeen.has(key)) {
@@ -874,7 +896,7 @@ function replace(it, b) {
   const mega = MB.isMega(url);
   if (!b.stream && !mega && !MB.isVideo(url)) return 'to nie jest link mega ani film ze znanej strony';
   if (mega && it.num && /\/folder\/|#F!/i.test(url)) return 'to jest cały folder mega, a tu potrzebny jest jeden odcinek';
-  if (items.some((i) => i !== it && !FINISHED.includes(i.status) && MB.norm(i.src) === MB.norm(url) && !b.stream)) return 'ten link już jest na liście';
+  if (items.some((i) => i !== it && !FINISHED.includes(i.status) && MB.norm(i.src) === MB.norm(url) && !b.stream && (!isFilm(i) || sameFilm(i.dest, it.dest)))) return 'ten link już jest na liście';
   const old = short(it.src);
   it.src = url;
   it.stream = b.stream || undefined;
@@ -953,13 +975,13 @@ async function startCda(it) {
   if (it.dest.anime && !dir) { set(it, 'err', NO_BASE); log('err', NO_BASE); return; }
   if (await askNum(it, dir)) return;
   try {
-    const r = await P.appCall('cdaAdd', { url: it.src, dir, series: it.dest.series, skip: skipFor(it.dest, it), start: it.dest.start, stream: it.stream, title: it.title, num: it.num || 0 });
+    const r = await P.appCall('cdaAdd', { url: it.src, dir, series: it.dest.series, skip: skipFor(it.dest, it), start: it.dest.start, fmt: it.dest.fmt, quality: it.dest.quality, stream: it.stream, title: it.title, num: it.num || 0 });
     if (r.have) { it.retry = ''; set(it, 'got', r.error); return; }
     if (!r.ok) { it.retry = ''; it.tries = 0; set(it, 'err', `${site}: ${r.error}`); log('err', `„${label(it)}” — ${it.msg}`); return; }
     it.cda = r.id;
     if (r.name) it.name = r.name;
     if (r.num) it.num = r.num;
-    set(it, 'cda', `najlepsza jakość, bez proxy → ${r.dir}${r.name ? ' · ' + r.name : ''}`);
+    set(it, 'cda', `${filmText(it.dest)} → ${r.dir}${r.name ? ' · ' + r.name : ''}`);
     log('step', `${site} → ${short(it.src)}`);
   } catch (e) { set(it, 'err', `${site}: ${e.message || e}`); log('err', it.msg); }
 }
@@ -1313,7 +1335,7 @@ async function pxBoot(auto) {
 const useBypass = () => $('modeBypass').checked;
 function paintMode() {
   document.body.classList.toggle('mb-only', !useBypass());
-  $('links').placeholder = T(useBypass() ? 'Wklej tutaj linki: mega, filmy (CDA, VK, Vidara, Dood…), skracacze, pasty…' : 'Wklej tutaj linki do mega i filmów (CDA, VK, Vidara, Dood…)');
+  $('links').placeholder = T(useBypass() ? 'Wklej tutaj linki: mega, filmy (YouTube, CDA, VK, Vidara…), skracacze, pasty…' : 'Wklej tutaj linki do mega i filmów (YouTube, CDA, VK, Vidara…)');
 }
 function changeMode() {
   paintMode();
@@ -1336,10 +1358,16 @@ function enqueue(text, auto) {
   }
   let added = 0;
   let fixed = 0;
+  const want = getDest();
   for (const src of fresh) {
-    if (items.some((i) => MB.norm(i.src) === MB.norm(src) && !FINISHED.includes(i.status))) continue;
+    // ten sam film w innym formacie albo jakości to osobna pozycja
+    if (items.some((i) => MB.norm(i.src) === MB.norm(src) && !FINISHED.includes(i.status) && (!isFilm(i) || sameFilm(i.dest, want)))) continue;
     const broken = brokenFor({ url: src });
-    if (broken) { if (!replace(broken, { url: src })) fixed++; continue; } // ten sam link jeszcze raz: naprawiam stary wiersz
+    if (broken) {
+      if (isFilm(broken)) broken.dest = { ...broken.dest, fmt: want.fmt, quality: want.quality };
+      if (!replace(broken, { url: src })) fixed++; // ten sam link jeszcze raz: naprawiam stary wiersz
+      continue;
+    }
     addItem(src, null);
     added++;
   }
@@ -1377,11 +1405,26 @@ async function takeBrowser() {
   run();
 }
 
-function start() {
-  const any = MB.parseInput($('links').value).length > 0;
+/** Playlisty z YouTube zamieniam na linki do filmów, reszta zostaje bez zmian i w tej samej kolejności. */
+async function unfold(text) {
+  const out = [];
+  for (const u of MB.parseInput(text)) {
+    if (!MB.isYtList(u)) { out.push(u); continue; }
+    if (P.name !== 'app') { log('err', 'filmy pobiera tylko aplikacja'); continue; }
+    log('step', 'czytam playlistę z YouTube…');
+    let r;
+    try { r = await P.appCall('ytList', { url: u }); } catch (e) { r = { ok: false, error: e.message || String(e) }; }
+    if (r.ok) { out.push(...r.urls); log('info', `playlista: ${r.urls.length} ${pl(r.urls.length, 'film', 'filmy', 'filmów')}`); } else { log('err', r.error); toast(r.error, 'err'); }
+  }
+  return out.join('\n');
+}
+
+async function start() {
+  const text = $('links').value;
+  const any = MB.parseInput(text).length > 0;
   if (any && !destReady()) return;
-  const added = enqueue($('links').value, false);
   if (any) $('links').value = '';
+  const added = enqueue(MB.parseInput(text).some(MB.isYtList) ? await unfold(text) : text, false);
   saveSettings();
   summary();
   if (added || items.some((i) => i.status === 'wait')) run();
@@ -1487,7 +1530,7 @@ function exitState() {
 function panelState() {
   return {
     folder: $('folder').value.trim(), cdaFolder: $('cdaFolder').value.trim(), 
-    clip: $('optClip').checked, autostart: $('optAuto').checked, tray: $('optTray').checked, sort: sortPicked(), delMode: $('delPick').checked ? 'pick' : 'all', delExt: delExt.join(','), thumbs: $('optThumbs').checked,
+    clip: $('optClip').checked, autostart: $('optAuto').checked, tray: $('optTray').checked, sort: sortPicked(), delMode: $('delPick').checked ? 'pick' : 'all', delExt: delExt.join(','), filmFormat: filmSet.fmt, filmQuality: filmSet.video, filmRate: filmSet.audio, thumbs: $('optThumbs').checked,
     bypass: useBypass(), proxyAuto: $('pxAuto').checked, smartproxy: $('optSmart').checked, update: $('optUpdate').checked, anim: $('optAnim').checked, theme, lang: langPref, anime: animeOn(), animeName: $('animeName').value.trim(), animeStart: startBySeries, animeSeen: {},
     links: $('links').value, queue: packQueue(), queueRun: running && !stopReq,
   };
@@ -1502,7 +1545,7 @@ function saveSettings() {
 // ------------------------------------------------------------------- menu i język
 const REPO = 'https://github.com/Yasaiek/MegaBypass';
 /** Obsługiwane strony: nazwa, uwaga, czy potrzebne jest rozszerzenie. */
-const SITES = [['Mega', 'pliki i całe foldery'], ['CDA', 'bez Premium i DRM'], ['VK', 'filmy publiczne'], ['Vidara', ''], ['Streamcash', ''], ['Yourupload', ''], ['Mp4upload', ''],
+const SITES = [['Mega', 'pliki i całe foldery'], ['YouTube', 'filmy, shorts i playlisty'], ['CDA', 'bez Premium i DRM'], ['VK', 'filmy publiczne'], ['Vidara', ''], ['Streamcash', ''], ['Yourupload', ''], ['Mp4upload', ''],
   ['Vidmoly', ''], ['Dood', ''], ['Dtube', ''], ['Lulustream', 'wymaga włączonej przeglądarki z rozszerzeniem', 1], ['Byse (Filemoon)', 'puść film i wyślij go rozszerzeniem', 1]];
 function paintSites() {
   $('sites').textContent = '';
@@ -1534,6 +1577,7 @@ async function chooseLang(code, quiet) {
   $('langBtn').title = LANGS[LANG];
   paintThemes($('themes'), saveSettings);
   paintSites();
+  paintFilm();
   if (updLast) paintUpdate(updLast);
   $('dlPause').textContent = T(dlPaused ? 'wznów' : 'pauza');
   $('dlReset').textContent = T('reset wszystkiego');
@@ -1573,7 +1617,7 @@ async function boot() {
   }
   P.attention = () => P.appCall('attention', {});
 
-  const s = await P.settingsGet({ folder: '', cdaFolder: '', anime: false, animeName: '', animeStart: {}, animeSeen: {}, total: 0, clip: false, autostart: false, tray: true, sort: true, thumbs: true, bypass: true, proxyAuto: true, links: '', queue: [], queueRun: false, theme: 'megabypass', lang: 'auto', anim: true, smartproxy: false, delMode: 'all', delExt: 'txt,url,lnk,html,nfo' });
+  const s = await P.settingsGet({ folder: '', cdaFolder: '', anime: false, animeName: '', animeStart: {}, animeSeen: {}, total: 0, clip: false, autostart: false, tray: true, sort: true, thumbs: true, bypass: true, proxyAuto: true, links: '', queue: [], queueRun: false, theme: 'megabypass', lang: 'auto', anim: true, smartproxy: false, delMode: 'all', delExt: 'txt,url,lnk,html,nfo', filmFormat: 'mp4', filmQuality: 'best', filmRate: 'best' });
   applyTheme(s.theme);
   await chooseLang(s.lang || 'auto', true);
   $('folder').value = s.folder || '';
@@ -1586,6 +1630,10 @@ async function boot() {
   $('animeBtn').setAttribute('aria-pressed', String(!!s.anime));
   $('optClip').checked = !!s.clip; $('optAuto').checked = !!s.autostart; $('optTray').checked = s.tray !== false;
   for (const k in SORTS) $(SORTS[k]).checked = s.sort === true || (typeof s.sort === 'string' && s.sort.split(',').includes(k)); $('optThumbs').checked = s.thumbs !== false;
+  Object.assign(filmSet, { fmt: [...FILM_VIDEO, ...FILM_AUDIO].includes(s.filmFormat) ? s.filmFormat : 'mp4', video: s.filmQuality || 'best', audio: s.filmRate || 'best' });
+  paintFilm();
+  $('filmFormat').addEventListener('change', () => { filmSet.fmt = $('filmFormat').value; paintFilm(); saveSettings(); });
+  $('filmQuality').addEventListener('change', () => { filmSet[isAudio(filmSet.fmt) ? 'audio' : 'video'] = $('filmQuality').value; paintFilm(); saveSettings(); });
   $(s.delMode === 'pick' ? 'delPick' : 'delAll').checked = true;
   delExt = extList(s.delExt);
   $('delOwn').value = delExt.filter((x) => !DEL_READY.includes(x)).join(', ');
