@@ -167,6 +167,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:14px 30px;justify-content:space-betwe
     <li data-t>Przerwane pobieranie rusza od tego samego miejsca, także po ponownym uruchomieniu programu.</li>
     <li data-t>Filmy ze stron pobiera yt-dlp, a te, które działają tylko w przeglądarce, pomaga pobrać rozszerzenie.</li>
     <li data-t>Wybierasz jakość i format: film w mp4, mkv i innych albo sam dźwięk, np. mp3. Resztę program zamieni sam.</li>
+    <li data-t>Podczas zamiany widać procent, ile czasu zostało i ile miejsca zajmie gotowy plik.</li>
   </ol>
 </div></section>
 
@@ -187,6 +188,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:14px 30px;justify-content:space-betwe
   <h2 data-t>Obsługiwane strony</h2>
   <div class="sites" id="list"></div>
   <p class="note" data-t>Sprawdzone 23 grudnia 2026. Strony często się zmieniają, więc gdy któraś przestanie działać, zgłoś to.</p>
+  <p class="note" data-t>Filmów z YouTube, które wymagają zalogowania (np. 18+), program nie pobierze. Napisze wtedy dlaczego.</p>
   <p class="note" data-t>Skracacze i pasty (np. linkvertise, work.ink, rentry, pastebin) idą przez bypass.city. Filmy z innych stron, o ile nie mają DRM, możesz wysłać rozszerzeniem.</p>
   <div class="acts"><a class="btn" href="https://github.com/Yasaiek/MegaBypass/issues/new?labels=strona&amp;title=Nowa%20strona%3A%20" data-t>Zaproponuj nową stronę</a><a class="btn alt" href="https://github.com/Yasaiek/MegaBypass/issues/new" data-t>Zgłoś błąd</a></div>
 </div></section>
@@ -199,6 +201,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:14px 30px;justify-content:space-betwe
     <div><h3>Zen</h3><p data-t>W about:config przełącz xpinstall.signatures.required na false. Potem about:addons → kółko zębate → „Zainstaluj dodatek z pliku” → firefox-zen\MegaBypass.xpi.</p></div>
     <div><h3>Firefox</h3><p data-t>Wejdź na about:debugging → „Ten Firefox” → „Tymczasowo wczytaj dodatek” i wskaż firefox-zen\MegaBypass.xpi. Zwykły Firefox zapomina go po zamknięciu.</p></div>
   </div>
+  <p class="note" style="margin-top:26px" data-t>Po aktualizacji programu odśwież też rozszerzenie: w Chrome, Edge, Brave i Operze strzałką na chrome://extensions, a w Zen i Firefoksie wgraj plik jeszcze raz. W menu programu widać, czy rozszerzenie działa.</p>
 </div></section>
 
 <section class="band risk"><div class="in">
@@ -245,7 +248,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:14px 30px;justify-content:space-betwe
     ['Lulustream', 'wymaga włączonej przeglądarki z rozszerzeniem', 1], ['Byse (Filemoon)', 'puść film i wyślij go rozszerzeniem', 1]];
   const DOTS = { megabypass: '#8b5cf6,#22d3ee', loorek: '#36b3ff,#8a63ff', aurora: '#28cea8,#5c8cff', sunset: '#ff7656,#e24ea0', sakura: '#ff76b0,#b28cff', ocean: '#208aff,#28d4d4', forest: '#56ba5c,#debc50', cherry: '#e83e54,#ff8c5a', autumn: '#f08030,#d04e3c', winter: '#76bcff,#bca8ff', graphite: '#96a0bc,#6c769e' };
   const NAMES = { megabypass: 'MegaBypass', loorek: 'Loorek', aurora: 'Zorza', sunset: 'Zachód słońca', sakura: 'Sakura', ocean: 'Ocean', forest: 'Las', cherry: 'Wiśnia', autumn: 'Jesień', winter: 'Zima', graphite: 'Grafit' };
-  const V = 'e6b556d9'; // wpisuje docs/build.py
+  const V = '8e834db3'; // wpisuje docs/build.py
   const PETS = ['< 1 MB/s', '1–4 MB/s', '4–12 MB/s', '12–35 MB/s', '> 35 MB/s'];
   const names = PETS.map((speed, n) => { const f = document.createElement('figure'), c = document.createElement('figcaption'), b = document.createElement('span'), s = document.createElement('small'); s.textContent = speed; c.append(b, s); f.append(Tempo.demo(n), c); $('zoo').append(f); return b; });
   let theme = 'forest';

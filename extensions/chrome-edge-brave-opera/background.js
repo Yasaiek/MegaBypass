@@ -198,11 +198,20 @@ async function work(job) {
   } catch (e) { /* aplikacja już wyłączona */ }
 }
 
+/** Nazwa przeglądarki, żeby aplikacja mogła napisać, gdzie widzi rozszerzenie. */
+async function whoAmI() {
+  try { if (browser.runtime.getBrowserInfo) return (await browser.runtime.getBrowserInfo()).name; } catch (e) { /* Chrome tego nie ma */ }
+  const names = ((navigator.userAgentData || {}).brands || []).map((b) => b.brand);
+  if (/Vivaldi/.test(navigator.userAgent)) return 'Vivaldi';
+  return ['Brave', 'Opera', 'Microsoft Edge', 'Google Chrome'].find((n) => names.includes(n)) || '';
+}
+
 (async () => {
+  const me = { 'X-MegaBypass': '1', 'X-Version': browser.runtime.getManifest().version, 'X-Browser': (await whoAmI()).replace('Microsoft ', '').replace('Google ', '') };
   for (;;) {
     let wait = 10000; // aplikacja wyłączona: zaglądam co 10 s
     try {
-      const r = await fetch(APP + '/work', { headers: { 'X-MegaBypass': '1' }, cache: 'no-store' }); // odpowiada po ok. 20 s albo gdy coś jest
+      const r = await fetch(APP + '/work', { headers: me, cache: 'no-store' }); // odpowiada po ok. 20 s albo gdy coś jest
       if (r.ok) { (await r.json()).work.forEach(work); wait = 0; }
     } catch (e) { /* nic */ }
     if (wait) await new Promise((res) => setTimeout(res, wait));

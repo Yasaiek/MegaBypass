@@ -37,7 +37,7 @@ Skracacze i pasty (linkvertise, work.ink, rentry, pastebin i inne) idą przez by
 ## Co potrafi
 
 - **Własny silnik mega** – kilka połączeń na plik, wznawianie po ponownym uruchomieniu, ponawianie po błędach i sprawdzanie każdego gotowego pliku.
-- **Jakość i format** – film nawet w 4K jako mp4, mkv, webm, mov albo avi, albo sam dźwięk: mp3, m4a, opus, ogg, flac, wav. Czego strona nie ma, program zamieni sam na Twoim komputerze.
+- **Jakość i format** – film nawet w 4K jako mp4, mkv, webm, mov albo avi, albo sam dźwięk: mp3, m4a, opus, ogg, flac, wav. Czego strona nie ma, program zamieni sam na Twoim komputerze i pokaże procent, ile czasu zostało i ile zajmie gotowy plik.
 - **Pliki ułożone po Twojemu** – cztery osobne opcje: folder na każdy link, zdjęcia i filmy osobno, nazwy 1, 2, 3…, usuwanie reszty. Albo żadna.
 - **Tryb „Seria”** – numeruje odcinki, zauważa braki, a nieudany odcinek trzyma swój numer, aż się go naprawi.
 - **Tester proxy** – wbudowany, do SmartProxy (niżej).
@@ -59,7 +59,9 @@ Gdy nie da się skopiować linku, rozszerzenie złapie go ze strony i jednym kli
 - **Zen** – w `about:config` przełącz `xpinstall.signatures.required` na `false` (Zen przyjmie wtedy każdy niepodpisany dodatek, więc uważaj, co instalujesz), potem `about:addons` → kółko zębate → *Zainstaluj dodatek z pliku* → `extensions/firefox-zen/MegaBypass.xpi`.
 - **Firefox** – `about:debugging` → *Ten Firefox* → *Tymczasowo wczytaj dodatek* → ten sam plik. Znika po zamknięciu Firefoksa.
 
-Rozszerzenie łączy się tylko z programem na Twoim komputerze (`127.0.0.1`).
+Rozszerzenie łączy się tylko z programem na Twoim komputerze (`127.0.0.1`). W menu programu widać, czy je wykrył i w której przeglądarce.
+
+**Po aktualizacji programu** odśwież też rozszerzenie: na `chrome://extensions` kliknij strzałkę przy MegaBypass, a w Zen i Firefoksie wgraj `MegaBypass.xpi` jeszcze raz.
 
 ## SmartProxy – na własne ryzyko
 

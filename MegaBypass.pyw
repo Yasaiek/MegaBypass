@@ -27,7 +27,7 @@ from urllib.parse import unquote, urljoin
 
 APP_NAME = "MegaBypass by Yasaiek"
 APP_ID = "MegaBypassSowka"
-VERSION = "1.1.0"  # nowy numer wypchnięty na main = nowe wydanie na GitHubie
+VERSION = "1.1.1"  # nowy numer wypchnięty na main = nowe wydanie na GitHubie
 FROZEN = bool(getattr(sys, "frozen", False))  # działa jako .exe
 BASE = Path(__file__).resolve().parent         # pliki programu
 ROOT = Path(sys.executable).resolve().parent if FROZEN else BASE  # folder, który widzi użytkownik
@@ -589,7 +589,7 @@ class Cda:
     def _add(self, vid, url, folder, series="", num=0, stream=None, title="", fmt="mp4", quality="best"):
         vid = vid.partition("~")[0]
         fmt, quality = kw.clean(fmt, quality)
-        self.jobs.append({"id": self._id(vid, fmt, quality), "vid": vid, "fmt": fmt, "quality": quality, "conv": None, "url": url, "dir": folder, "name": "film z %s %s" % (self.site(vid), re.sub(r"^(vk|[a-z][a-z0-9]*-)", "", vid)), "state": "wait",
+        self.jobs.append({"id": self._id(vid, fmt, quality), "vid": vid, "fmt": fmt, "quality": quality, "conv": None, "left": None, "will": 0, "url": url, "dir": folder, "name": "film z %s %s" % (self.site(vid), re.sub(r"^(vk|[a-z][a-z0-9]*-)", "", vid)), "state": "wait",
                           "parts": {}, "speed": 0.0, "proc": None, "stop": False, "series": series, "num": num, "stream": stream, "title": title})
         if series:
             self.jobs[-1]["name"] = "%s odc. %d" % (series, num)
@@ -765,8 +765,8 @@ class Cda:
                 return str(src)
             out = self._tmp(job) / "zamiana" / (src.stem + "." + job["fmt"])
             out.parent.mkdir(parents=True, exist_ok=True)
-            job["speed"], job["conv"] = 0.0, 0
-            code = kw.convert(src, out, args, ffmpeg, length, lambda p: self._started(job, p), lambda n: job.update(conv=n))
+            job["speed"], job["conv"], job["left"], job["will"] = 0.0, 0, None, 0
+            code = kw.convert(src, out, args, ffmpeg, length, lambda p: self._started(job, p), lambda n, left, will: job.update(conv=n, left=left, will=will))
             if job["stop"]:
                 return None
             if code:
@@ -836,7 +836,7 @@ class Cda:
                         self.episodes.release(job["dir"], job["series"], job["num"])
                     self.finished = (self.finished + [{
                         "seq": self.seq, "id": job["id"], "url": job["url"], "name": job["name"], "conv": job["fmt"], "named": job["named"], "ok": ok,
-                        "path": path or "", "error": error, "retry": self.again(error),
+                        "path": path or "", "size": os.path.getsize(path) if path and os.path.exists(path) else 0, "error": error, "retry": self.again(error),
                         "site": self.site(job["vid"])}])[-60:]
                 self._save()
         if not job["stop"]:
@@ -977,7 +977,7 @@ class Cda:
             for j in self.jobs:
                 got = sum(p[0] for p in j["parts"].values())
                 size = sum(p[1] for p in j["parts"].values())
-                items.append({"id": "cda" + j["id"], "name": j["name"], "named": j["named"], "done": got, "size": size, "speed": j["speed"], "site": self.site(j["vid"]), "conv": j["conv"], "fmt": j["fmt"],
+                items.append({"id": "cda" + j["id"], "name": j["name"], "named": j["named"], "done": got, "size": size, "speed": j["speed"], "site": self.site(j["vid"]), "conv": j["conv"], "left": j["left"], "will": j["will"], "fmt": j["fmt"],
                               "state": "pause" if self.paused else j["state"]})
             return {"items": items, "finished": list(self.finished), "done": self.done, "paused": self.paused}
 
@@ -999,6 +999,7 @@ class LinkServer:
         self.asked = {}     # numer -> [zdarzenie, odpowiedź]
         self.number = 0
         self.seen = 0.0     # kiedy rozszerzenie ostatnio pytało o pracę
+        self.browsers = {}  # nazwa przeglądarki -> [kiedy ostatnio, wersja rozszerzenia]
         self.key = secrets.token_hex(16)  # bez niego adres /film/ nie działa
         outer = self
 
@@ -1020,6 +1021,14 @@ class LinkServer:
                 return (self.headers.get("X-MegaBypass") == "1"
                         and self.headers.get("Host") == "127.0.0.1:%d" % LINK_PORT
                         and re.match(r"(?:(?:moz|chrome)-extension://.*|null)?$", self.headers.get("Origin") or ""))
+
+            def browser(self):
+                """Która przeglądarka pyta i jaką ma wersję rozszerzenia ("" = starsza niż 1.4.0, jeszcze się nie przedstawia)."""
+                name, ua = self.headers.get("X-Browser") or "", self.headers.get("User-Agent") or ""
+                if not re.fullmatch(r"[A-Za-z][A-Za-z .-]{1,19}", name):
+                    name = next((n for k, n in (("Edg/", "Edge"), ("OPR/", "Opera"), ("Vivaldi", "Vivaldi"), ("Chrome/", "Chrome"), ("Firefox/", "Firefox / Zen")) if k in ua), "?")
+                ver = self.headers.get("X-Version") or ""
+                return name, ver if re.fullmatch(r"\d+(\.\d+){1,3}", ver) else ""
 
             def film(self):
                 """yt-dlp czyta stąd film, który kawałek po kawałku pobiera Zen."""
@@ -1045,7 +1054,11 @@ class LinkServer:
                 if self.path.startswith("/film/%s/" % outer.key) and self.headers.get("Host") == "127.0.0.1:%d" % LINK_PORT:
                     return self.film()
                 if self.allowed() and self.path == "/work":
-                    return self.reply(200, {"work": outer.give()})
+                    who = self.browser()
+                    outer.met(*who)
+                    out = outer.give()
+                    outer.met(*who)
+                    return self.reply(200, {"work": out})
                 if not self.allowed() or self.path != "/ping":
                     return self.reply(403, {"ok": False})
                 return self.reply(200, {"ok": True, "app": APP_NAME})
@@ -1095,6 +1108,28 @@ class LinkServer:
             self.waiting += out
         self.backend.emit_event("browser", {})
         return {"ok": True, "count": len(out)}
+
+    # ---- czy rozszerzenie jest w przeglądarce
+    def met(self, name, version):
+        with self.lock:
+            self.browsers[name] = [time.time(), version]
+
+    @staticmethod
+    def newest():
+        """Wersja rozszerzenia, która leży obok programu."""
+        try:
+            return json.loads((ROOT / "extensions" / "chrome-edge-brave-opera" / "manifest.json").read_text(encoding="utf-8"))["version"]
+        except (OSError, ValueError, KeyError):
+            return ""
+
+    def extension(self):
+        with self.lock:
+            now = [(n, v) for n, (seen, v) in sorted(self.browsers.items()) if time.time() - seen < 30]
+        if not now:
+            return {"on": False, "list": [], "newest": ""}
+        new = self.newest()
+        num = lambda v: tuple(int(x) for x in v.split(".")) if v else (0,)
+        return {"on": True, "newest": new, "list": [{"name": n, "version": v, "old": bool(new) and num(v) < num(new)} for n, v in now]}
 
     # ---- pobieranie przez przeglądarkę
     def on(self):
@@ -1503,7 +1538,17 @@ class Backend(QObject):
         return {"ok": True}
 
     def m_cdaState(self, _rid, _a):
-        return dict(self.win.cda.state(), zen=self.win.links.on())
+        return dict(self.win.cda.state(), zen=self.win.links.on(), ext=self.win.links.extension())
+
+    def m_news(self, _rid, _a):
+        """Listy zmian do okna „Co nowego”."""
+        out = {}
+        for code, name in (("en", "CHANGELOG.md"), ("pl", "CHANGELOG.pl.md")):
+            try:
+                out[code] = (BASE / name).read_text(encoding="utf-8")
+            except OSError:
+                out[code] = ""
+        return out
 
     def m_cdaPause(self, rid, a):
         return self._later(rid, lambda: self.win.cda.pause(bool(a.get("on"))))
@@ -1942,10 +1987,11 @@ def selftest(out):
         r["ytdlp"], r["ffmpeg"], r["ffprobe"] = tool("yt-dlp", "--version"), tool("ffmpeg", "-version"), tool("ffprobe", "-version")
         r["deno"] = tool("deno", "--version")
         r["tools_inside"] = all((TOOLS / (n + ".exe")).exists() for n in ("yt-dlp", "ffmpeg", "ffprobe", "deno"))
+        r["news"] = (BASE / "CHANGELOG.md").exists() and (BASE / "CHANGELOG.pl.md").exists()
         r["extensions"] = (ROOT / "extensions" / "firefox-zen" / "MegaBypass.xpi").exists()
         r["tester"] = bool(win.proxy.engine().tk)
         r["ok"] = bool(text == "Einstellungen" and r["engine"] and r["ytdlp"] and r["ffmpeg"] and r["ffprobe"] and r["deno"] and r["tools_inside"]
-                       and r["extensions"] and r["tester"])
+                       and r["extensions"] and r["news"] and r["tester"])
         Path(out).write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
         app.quit()
 

@@ -1,0 +1,32 @@
+# Lista zmian
+
+Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG.md.
+
+## 1.1.1
+- ✨ **Postęp zamiany plików.** Gdy program zamienia plik na inny format, na karcie widać procent, ile czasu zostało i ile miejsca zajmie gotowy plik.
+- ✨ **Rozmiar jeszcze przed pobraniem.** Pod wyborem formatu i jakości widać, ile zwykle zajmuje godzina filmu albo dźwięku.
+- ✨ **Okno „Co nowego”.** Po aktualizacji pokazuje, co się zmieniło. Otworzysz je też sam: Ustawienia → Aktualizacje.
+- ✨ **Status rozszerzenia.** W menu widać, czy program wykrył rozszerzenie, w której przeglądarce i czy trzeba je odświeżyć.
+- ⚡ **Więcej wyjaśnień.** W zakładce „Jak to działa” jest teraz o zamianie formatów, miejscu na dysku i filmach, które wymagają zalogowania.
+
+## 1.1.0
+- ✨ **YouTube.** Filmy, shorts i całe playlisty.
+- ✨ **Jakość i format filmów.** Jakość nawet 4K, a format mp4, mkv, webm, mov albo avi. Może też być sam dźwięk: mp3, m4a, opus, ogg, flac albo wav.
+- ✨ **Zamiana formatu.** Gdy strona nie ma tego, który wybierzesz, program sam zamieni plik.
+- ⚡ **Jeden film, kilka formatów.** Ten sam film możesz dodać jeszcze raz w innym formacie albo jakości.
+- 🔧 **Numer startowy w serii.** Działa już także dla filmów ze stron, nie tylko dla mega.
+
+## 1.0.3
+- ✨ **Seria: sam wybierasz pierwszy numer.** Zamiast listy obejrzanych odcinków podajesz, od którego liczyć. Puste pole = dalej po ostatnim w folderze.
+- 🔧 **Płynne zwierzaki.** Nie przeskakują przy zmianie prędkości, nie ślizgają się i nic ich nie ucina na brzegach.
+- 🔧 **Jeden zwierzak naraz.** Krótki skok prędkości albo przerwa między plikami już go nie wygania.
+
+## 1.0.2
+- ✨ **Wybierasz, co usuwać.** Po pobraniu z mega: wszystko poza zdjęciami i filmami albo tylko wybrane formaty (txt, url, zip, własne…). Takie pliki w ogóle się nie pobierają, więc nie zjadają limitu.
+- 🔧 **Nazwy folderów w Twoim języku.** Np. Photos i Videos po angielsku. Foldery, które już masz, zostają bez zmian.
+- ⚡ **Nowy królik i gepard.** Narysowane od nowa i biegają jak trzeba.
+
+## 1.0.1
+- ✨ **Program sam się aktualizuje.** Pobiera nową wersję w tle i instaluje ją, gdy nic się nie pobiera, a okno jest schowane. Czeka, gdy grasz na pełnym ekranie. Możesz to wyłączyć w ustawieniach.
+- ✨ **Zwierzaki prędkości.** Ślimak, żółw, królik, gepard, a na końcu rakieta. Im szybciej się pobiera, tym szybciej biegną.
+- ⚡ **Wyraźniejsze ostrzeżenie przy SmartProxy.** Używasz go na własne ryzyko, bo łamie regulamin mega.

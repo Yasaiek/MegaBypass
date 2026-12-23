@@ -13,6 +13,8 @@ shutil.copytree(ROOT / "jezyki", OUT / "lang")
 page = (ROOT / "MegaBypass" / "panel.html").read_text(encoding="utf-8")
 assert '<script src="platform.js">' in page
 shutil.copy(HERE / "sim.js", OUT / "sim.js")
+shutil.copy(ROOT / "CHANGELOG.md", OUT / "changelog.md")
+shutil.copy(ROOT / "CHANGELOG.pl.md", OUT / "changelog.pl.md")
 # same zwierzaki (bez reszty panelu) dla strony głównej
 css = (OUT / "panel.css").read_text(encoding="utf-8")
 css = css[css.index("/* zwierzak przy prędkości"):css.index("/* nowa wersja */")]

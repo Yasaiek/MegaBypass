@@ -37,7 +37,7 @@ Link shorteners and pastes (linkvertise, work.ink, rentry, pastebin and others) 
 ## What it does
 
 - **Own mega engine** – several connections per file, resumes after a restart, retries on errors, checks every finished file.
-- **Quality and format** – videos up to 4K as mp4, mkv, webm, mov or avi, or just the sound as mp3, m4a, opus, ogg, flac or wav. Whatever the site does not offer is converted on your computer.
+- **Quality and format** – videos up to 4K as mp4, mkv, webm, mov or avi, or just the sound as mp3, m4a, opus, ogg, flac or wav. Whatever the site does not offer is converted on your computer, with the percentage, time left and final size on screen.
 - **Files sorted your way** – four separate options: a folder per link, photos and videos apart, names 1, 2, 3…, other files deleted. Or none.
 - **Series mode** – episodes are numbered, gaps are noticed, and a failed episode keeps its number until it is fixed.
 - **Proxy tester** – built in, for SmartProxy (see below).
@@ -63,7 +63,9 @@ When a link cannot be copied, the extension picks it up from the page and sends 
 - **Zen** – in `about:config` set `xpinstall.signatures.required` to `false` (Zen will then accept any unsigned add-on, so be careful what you install), then `about:addons` → gear → *Install Add-on From File* → `extensions/firefox-zen/MegaBypass.xpi`.
 - **Firefox** – `about:debugging` → *This Firefox* → *Load Temporary Add-on* → the same file. It disappears when Firefox closes.
 
-The extension talks only to the program on your computer (`127.0.0.1`).
+The extension talks only to the program on your computer (`127.0.0.1`). The menu of the program shows whether it sees the extension and in which browser.
+
+**After an update** refresh the extension too: click the reload arrow next to MegaBypass on `chrome://extensions`, or in Zen and Firefox install `MegaBypass.xpi` again.
 
 ## SmartProxy – at your own risk
 

@@ -18,7 +18,8 @@ info = VSVersionInfo(ffi=FixedFileInfo(filevers=nums, prodvers=nums), kids=[
 # proxy_tester.pyw jest ładowany jako plik, więc to, z czego korzysta, wymieniam sam
 hidden = ["tkinter", "tkinter.ttk", "tkinter.filedialog", "tkinter.messagebox", "tkinter.simpledialog", "queue", "http.client", "hashlib", "ssl"]
 a = Analysis([os.path.join(ROOT, "MegaBypass.pyw")], pathex=[ROOT], hiddenimports=hidden,
-             datas=[(os.path.join(ROOT, "MegaBypass"), "MegaBypass"), (os.path.join(ROOT, "jezyki"), "jezyki"), (os.path.join(ROOT, "proxy_tester.pyw"), ".")],
+             datas=[(os.path.join(ROOT, "MegaBypass"), "MegaBypass"), (os.path.join(ROOT, "jezyki"), "jezyki"), (os.path.join(ROOT, "proxy_tester.pyw"), "."),
+                    (os.path.join(ROOT, "CHANGELOG.md"), "."), (os.path.join(ROOT, "CHANGELOG.pl.md"), ".")],
              excludes=["PySide6.QtQuick3D", "PySide6.Qt3DCore", "PySide6.QtCharts", "PySide6.QtDataVisualization", "PySide6.QtDesigner", "numpy", "PIL", "pytest"])
 # paczki językowe Chromium: tylko te, które ma program
 keep = ("en-US", "pl", "de", "fr", "es", "it", "pt-BR", "ru", "uk", "tr", "ja", "zh-CN")

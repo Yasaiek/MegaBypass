@@ -10,6 +10,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 X264 = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"]
 EVEN = ["-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2"]  # te kodeki nie znają nieparzystych wymiarów
@@ -111,17 +112,20 @@ def plan(ext, fmt, quality, video, audio, rate):
 
 
 def convert(src, dst, args, ffmpeg, length, started, progress):
-    """Zamienia plik. started(proces) pozwala go przerwać, progress(procent). -> kod wyjścia"""
+    """Zamienia plik. started(proces) pozwala go przerwać, progress(procent, ile sekund zostało, ile bajtów wyjdzie). -> kod wyjścia"""
     proc = subprocess.Popen([ffmpeg, "-y", "-hide_banner", "-nostdin", "-loglevel", "error", "-i", str(src), *args,
                              "-map_metadata", "0", "-progress", "pipe:1", str(dst)],
                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", creationflags=QUIET)
     started(proc)
-    last = ""
+    last, begin, size = "", time.monotonic(), 0
     for line in proc.stdout:
-        m = re.match(r"out_time_us=(\d+)", line)
-        if m:
-            if length:
-                progress(min(99, int(int(m.group(1)) / 10000 / length)))
+        m = re.match(r"(total_size|out_time_us)=(\d+)", line)
+        if m and m.group(1) == "total_size":
+            size = int(m.group(2))
+        elif m and length:
+            part = min(1.0, int(m.group(2)) / 1e6 / length)
+            sure = part >= 0.03  # na samym początku szacunek jest z sufitu
+            progress(min(99, int(part * 100)), round((time.monotonic() - begin) * (1 - part) / part) if sure else None, int(size / part) if sure else 0)
         elif line.strip() and not re.match(r"[a-z0-9_]+=", line):
             last = line.strip()
     code = proc.wait()

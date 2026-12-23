@@ -26,6 +26,7 @@
     <div class="foot">
       <button id="updBtn" type="button" hidden><svg viewBox="0 0 24 24"><path d="M12 20V6m0 0-5.5 5.5M12 6l5.5 5.5"/></svg><span></span></button>
       <div id="pill" class="pill wait"><span class="dot"></span><span id="pillText"></span></div>
+      <button id="extState" type="button"><svg viewBox="0 0 24 24"><path d="M9 4.5a2 2 0 1 1 4 0V6h4a1 1 0 0 1 1 1v4h1.5a2 2 0 1 1 0 4H18v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-3.5h1a2 2 0 1 0 0-4H5V7a1 1 0 0 1 1-1h3z"/></svg><span></span><i></i></button>
       <div class="langs">
         <button id="langBtn" type="button" aria-haspopup="listbox" aria-expanded="false"><img alt="" id="langFlag"><span id="langName"></span></button>
         <div id="langList" role="listbox" hidden></div>
@@ -70,6 +71,7 @@
               <label class="pickone"><span data-t>Format</span><select id="filmFormat"></select></label>
               <label class="pickone"><span data-t>Jakość</span><select id="filmQuality"></select></label>
               <small id="filmNote"></small>
+              <small id="filmSize"></small>
             </fieldset>
             <fieldset class="sorts" id="sorts">
               <legend data-t>Po pobraniu z mega</legend>
@@ -191,7 +193,7 @@
       </div>
       <div class="card" id="cardUpdate">
         <h2 data-t>Aktualizacje</h2>
-        <div id="updLine"><span><b id="updVer"></b><small id="updText" aria-live="polite"></small></span><button id="updCheck" class="mini" type="button" data-t>Sprawdź teraz</button></div>
+        <div id="updLine"><span><b id="updVer"></b><small id="updText" aria-live="polite"></small></span><button id="updNews" class="mini" type="button" data-t>Co nowego</button><button id="updCheck" class="mini" type="button" data-t>Sprawdź teraz</button></div>
         <label class="set" style="margin-top:12px"><span><b data-t>Aktualizuj sam</b><small data-t>Nowa wersja pobiera się w tle i instaluje, gdy nic się nie pobiera, a okno jest schowane.</small></span><input id="optUpdate" class="swi" type="checkbox" checked></label>
       </div>
       <div class="card" id="cardManual">
@@ -214,6 +216,17 @@
         <div><i>4</i><p data-t>Przerwane pobieranie rusza od tego samego miejsca, także po ponownym uruchomieniu programu.</p></div>
         <div><i>5</i><p data-t>Filmy ze stron pobiera yt-dlp, a te, które działają tylko w przeglądarce, pomaga pobrać rozszerzenie.</p></div>
       </div>
+      <div class="card" id="cardFormats">
+        <h2 data-t>Filmy: jakość i format</h2>
+        <ul class="plain">
+          <li data-t>Wybór dotyczy filmów ze stron. Pliki z mega pobierają się bez zmian.</li>
+          <li data-t>Gdy strona nie ma wybranego formatu, program zamienia plik na Twoim komputerze. Na karcie pobierania widać procent, ile czasu zostało i ile miejsca zajmie gotowy plik.</li>
+          <li data-t>Najdłużej trwa zamiana na webm i avi, bo program liczy cały obraz od nowa. Przy długim filmie może to potrwać dłużej niż pobieranie i mocno obciążyć procesor.</li>
+          <li data-t>Na czas zamiany potrzeba miejsca na dwa pliki: pobrany i gotowy. Ten pierwszy potem znika.</li>
+          <li data-t>Godzina filmu to zwykle ok. 1,3 GB w 1080p, 7 GB w 4K i 60–140 MB jako mp3.</li>
+          <li data-t>Filmów z YouTube, które wymagają zalogowania (np. 18+), program nie pobierze. Napisze wtedy dlaczego.</li>
+        </ul>
+      </div>
       <div class="card" id="cardSites">
         <h2 data-t>Obsługiwane strony</h2>
         <p class="hint" data-t>Sprawdzone 23 grudnia 2026. Strony często się zmieniają, więc gdy któraś przestanie działać, zgłoś to.</p>
@@ -223,12 +236,15 @@
       </div>
       <div class="card" id="cardExt">
         <h2 data-t>Rozszerzenia do przeglądarki</h2>
+        <div id="extLine"><i></i><span><b></b><small></small></span></div>
         <p class="hint" data-t>Gdy nie da się skopiować linku, rozszerzenie złapie go ze strony i jednym kliknięciem wyśle do programu.</p>
         <ul class="plain">
           <li><b>Chrome, Edge, Brave, Opera</b><br><span data-t>Wejdź na chrome://extensions, włącz „Tryb dewelopera”, kliknij „Załaduj rozpakowane” i wskaż folder chrome-edge-brave-opera.</span></li>
           <li><b>Zen</b><br><span data-t>W about:config przełącz xpinstall.signatures.required na false. Potem about:addons → kółko zębate → „Zainstaluj dodatek z pliku” → firefox-zen\MegaBypass.xpi.</span></li>
           <li><b>Firefox</b><br><span data-t>Wejdź na about:debugging → „Ten Firefox” → „Tymczasowo wczytaj dodatek” i wskaż firefox-zen\MegaBypass.xpi. Zwykły Firefox zapomina go po zamknięciu.</span></li>
         </ul>
+        <h3 data-t>Po aktualizacji programu</h3>
+        <ul class="plain" data-refresh></ul>
         <button id="extBtn" class="mini" type="button" data-t>Otwórz folder z rozszerzeniami</button>
       </div>
       <div class="card">

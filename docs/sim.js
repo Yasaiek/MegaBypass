@@ -19,7 +19,7 @@
       if (j.files.every((f) => f.done >= f.size)) { j.state = 'sorted'; j.number = jobs.filter((x) => x.number).length + 1; }
     }
     if (!jobs.some((j) => j.state === 'run')) add((PL ? 'Archiwum ' : 'Archive ') + jobs.length, [[PL ? 'część 1.mp4' : 'part 1.mp4', 640 * M], [PL ? 'część 2.mp4' : 'part 2.mp4', 710 * M]]);
-    for (const c of [...cda.items]) { c.done = Math.min(c.size, c.done + c.speed); if (c.done >= c.size) { cda.items.splice(cda.items.indexOf(c), 1); cda.done++; cda.finished.push({ seq: seq++, id: c.id.slice(3), url: '', name: c.name, named: true, ok: true, path: `${dir}\\${c.site}\\${c.name}.mp4`, error: '', site: c.site, retry: '' }); } }
+    for (const c of [...cda.items]) { c.done = Math.min(c.size, c.done + c.speed); if (c.done >= c.size && (c.conv = (c.conv || 0) + 9) < 100) { c.speed = 0; c.left = Math.ceil((100 - c.conv) / 9); c.will = (c.fmt === 'mp3' ? 12 : 290) * M; } else if (c.done >= c.size) { cda.items.splice(cda.items.indexOf(c), 1); cda.done++; cda.finished.push({ seq: seq++, id: c.id.slice(3), url: '', name: c.name, named: true, ok: true, path: `${dir}\\${c.site}\\${c.name}.mp4`, error: '', site: c.site, retry: '' }); } }
   }, 1000);
   const wave = () => [0.02, 0.12, 0.32, 0.8, 1.7][Math.floor(Date.now() / 9000) % 5]; // żeby w demo było widać wszystkie zwierzaki
   const sz = (b) => (b >= M ? (b / M).toFixed(1) + ' MB/s' : Math.round(b / 1024) + ' KB/s');
@@ -42,9 +42,11 @@
       const code = a.code !== 'auto' && LANGS[a.code] ? a.code : LANGS[(navigator.language || 'en').slice(0, 2)] ? navigator.language.slice(0, 2) : 'en';
       return { code, dict: code === 'pl' ? {} : await (await fetch(`lang/${code}.json`)).json() };
     }
-    if (m === 'update') return { state: 'latest', version: '1.1.0', new: '', pct: 0, error: '' };
-    if (m === 'cdaState') return { ...cda, zen: false };
-    if (m === 'cdaAdd') { const id = 'x' + seq++, site = (MB.host(a.url) || { name: 'CDA' }).name; cda.items.push({ id: 'cda' + id, name: `Film ${seq}`, named: true, done: 0, size: 300 * M, speed: 14 * M, site, state: 'run' }); return { ok: true, id, dir: a.dir, name: '', num: 0 }; }
+    if (m === 'update') return { state: 'latest', version: '1.1.1', new: '', pct: 0, error: '' };
+    if (m === 'cdaState') return { ...cda, zen: false, ext: { on: true, newest: '1.4.0', list: [{ name: 'Chrome', version: '1.4.0', old: false }] } };
+    if (m === 'news') { const get = (f) => fetch(f).then((r) => (r.ok ? r.text() : '')).catch(() => ''); return { en: await get('changelog.md'), pl: await get('changelog.pl.md') }; }
+    if (m === 'ytList') return { ok: true, urls: ['aqz-KE-bpKQ', 'eRsGyueVLvQ', 'R6MlUcmOul8'].map((x) => 'https://www.youtube.com/watch?v=' + x) };
+    if (m === 'cdaAdd') { const id = 'x' + seq++, site = (MB.host(a.url) || { name: 'CDA' }).name; cda.items.push({ id: 'cda' + id, name: `Film ${seq}`, named: true, done: 0, size: 300 * M, speed: 14 * M, conv: null, fmt: a.fmt || 'mp4', site, state: 'run' }); return { ok: true, id, dir: a.dir, name: '', num: 0 }; }
     if (m === 'episodes') return [5];
     if (m === 'gaps') return { missing: [], have: [1, 2, 3, 4], busy: [], next: 5 };
     if (m === 'proxyInfo') return { proxies: '', link: '', min_kbs: 250 };

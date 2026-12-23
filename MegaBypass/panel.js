@@ -268,7 +268,20 @@ function paintFilm() {
   $('filmQuality').replaceChildren(...(flat ? ['best'] : audio ? ['best', '320', '192', '128'] : ['best', '2160', '1440', '1080', '720', '480', '360']).map((q) => opt(q, qName(filmSet.fmt, q))));
   $('filmQuality').value = filmQ();
   $('filmQuality').disabled = flat;
-  $('filmNote').textContent = T(audio ? 'Zapiszę sam dźwięk, bez obrazu.' : ['webm', 'mov', 'avi'].includes(filmSet.fmt) ? 'Zamiana na ten format może trochę potrwać i obciążyć procesor.' : filmQ() !== 'best' ? 'Gdy film nie ma tej jakości, wezmę najbliższą niższą.' : '');
+  $('filmNote').textContent = T(audio ? 'Zapiszę sam dźwięk, bez obrazu.' : ['webm', 'avi'].includes(filmSet.fmt) || (filmSet.fmt === 'mov' && ['best', '2160', '1440'].includes(filmQ())) ? 'Zamiana na ten format może trochę potrwać i obciążyć procesor.' : filmQ() !== 'best' ? 'Gdy film nie ma tej jakości, wezmę najbliższą niższą.' : '');
+  $('filmSize').textContent = T(sizeText(filmSet.fmt, filmQ()));
+}
+/** Ile mniej więcej zajmie godzina filmu, w MB (zmierzone na filmach z YouTube). */
+const HOUR = { 2160: 7000, 1440: 3000, 1080: 1300, 720: 600, 480: 300, 360: 160 };
+const HOUR_AUDIO = { mp3: 105, m4a: 60, opus: 60, ogg: 90, flac: 450, wav: 620 };
+function sizeText(fmt, q) {
+  const mb = (n) => (n < 1000 ? `${Math.round(n)} MB` : `${(n / 1000).toFixed(n % 1000 ? 1 : 0)} GB`);
+  if (isAudio(fmt)) {
+    const rate = q === 'best' ? HOUR_AUDIO[fmt] : Number(q) * 0.43;
+    return `Godzina zajmie ok. ${mb(['m4a', 'opus'].includes(fmt) ? Math.min(60, rate) : rate)}.`;
+  }
+  const k = fmt === 'avi' ? 3 : 1;
+  return q === 'best' ? `Godzina zajmie ok. ${mb(HOUR[1080] * k)} w 1080p, a ${mb(HOUR[2160] * k)} w 4K.` : `Godzina zajmie ok. ${mb(HOUR[q] * k)}.`;
 }
 const SORTS = { folders: 'optFolders', split: 'optSplit', rename: 'optRename', clean: 'optClean' };
 /** Co zrobić z plikami po pobraniu, np. "folders,split"; pusty = zostają tak, jak w mega. */
@@ -415,6 +428,8 @@ const fmtSize = (b) => {
   while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
   return (v >= 100 || i === 0 ? Math.round(v) : v.toFixed(1)) + ' ' + u[i];
 };
+/** 75 → "1:15" */
+const clock = (s) => { const p = (n) => String(n).padStart(2, '0'), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h}:${p(m)}:${p(s % 60)}` : `${m}:${p(s % 60)}`; };
 const realText = (t) => (t && !/^(-+|speed|\s*)$/i.test(t) ? t : '');
 
 // ---- miniaturki (tylko w aplikacji): to, co się pobiera, i to, co przed chwilą doszło.
@@ -554,7 +569,7 @@ function paintState(active, queued, j) {
   if (dlPaused) setPill('wait', 'pauza');
   else if (active) {
     const bps = Tempo.parse(realText(j.speed));
-    setPill('on', bps ? (bps >= 1048576 ? (bps / 1048576).toFixed(1) + ' MB/s' : fmtSpeed(bps)) : 'pobieranie', bps, true);
+    setPill('on', bps ? (bps >= 1048576 ? (bps / 1048576).toFixed(1) + ' MB/s' : fmtSpeed(bps)) : (j.items || []).some((d) => Number.isFinite(d.conv)) ? 'zamiana formatu' : 'pobieranie', bps, true);
   }
   else if (items.some((i) => i.status === 'ask' || i.status === 'captcha')) setPill('wait', 'czeka na Ciebie');
   else if (j.errors) setPill('wait', 'ponawiam');
@@ -587,8 +602,8 @@ function paintDownloads(j) {
     li.querySelector('.chip').textContent = T(DL_LABEL[conv ? 'conv' : d.state] || d.state);
     li.querySelector('.pf').style.width = pct.toFixed(1) + '%';
     const meta = li.querySelectorAll('.meta span');
-    meta[0].textContent = T(d.state === 'err' ? (d.error || d.status || '') : realText(d.speed));
-    meta[1].textContent = conv ? `${d.fmt} · ${pct}%` : d.size > 0 ? `${fmtSize(d.done) || '0 B'} / ${fmtSize(d.size)} · ${Math.floor(pct)}%` : '';
+    meta[0].textContent = T(d.state === 'err' ? (d.error || d.status || '') : conv ? (Number.isFinite(d.left) ? `zostało ${clock(d.left)}` : 'liczę, ile to potrwa…') : realText(d.speed));
+    meta[1].textContent = conv ? `${d.fmt} · ${pct}%${d.will ? ` · ≈ ${fmtSize(d.will)}` : ''}` : d.size > 0 ? `${fmtSize(d.done) || '0 B'} / ${fmtSize(d.size)} · ${Math.floor(pct)}%` : '';
     if (d.state === 'err' && Date.now() > quietUntil) {
       const key = (d.file || d.name || d.id) + '|' + (d.error || d.status || '');
       if (!errSeen.has(key)) {
@@ -720,6 +735,7 @@ async function cdaState() {
   let c;
   try { c = await P.appCall('cdaState'); } catch (e) { return null; }
   cdaActive = c.items.length > 0;
+  paintExt(c.ext);
   if (cdaSeen === null) cdaSeen = 0;
   for (const d of [...c.items.map((x) => ({ ...x, id: x.id.replace(/^cda/, '') })), ...c.finished]) {
     if (!d.named) continue;
@@ -732,7 +748,7 @@ async function cdaState() {
     cdaSeen = f.seq;
     const it = items.find((i) => i.cda === f.id && i.status === 'cda');
     if (f.ok) {
-      if (it) { set(it, 'got', f.path ? '→ ' + f.path : ''); score(); fx.at(rowFor(it)); }
+      if (it) { set(it, 'got', f.path ? `→ ${f.path}${f.size ? ` · ${fmtSize(f.size)}` : ''}` : ''); score(); fx.at(rowFor(it)); }
       log('ok', `${f.site}: pobrane „${f.name}”`);
       toast(`Pobrane z ${f.site}: ` + f.name, 'ok');
       paintDest();
@@ -1221,6 +1237,91 @@ function paintUpdate(u) {
   if (u.state === 'error') { if (updAsked) toast('Nie udało się zaktualizować', 'err'); updAsked = false; log('warn', 'aktualizacja: ' + u.error); }
 }
 let updLast = null;
+
+// ------------------------------------------------------- rozszerzenie w przeglądarce
+let extLast = null;
+const REFRESH = ['Chrome, Edge, Brave, Opera: wejdź na chrome://extensions i przy MegaBypass kliknij strzałkę odświeżania.', 'Zen i Firefox: wgraj jeszcze raz plik firefox-zen\\MegaBypass.xpi, tak jak za pierwszym razem.'];
+function paintExt(e, force) {
+  const sig = JSON.stringify(e || null);
+  if (!e || (sig === extLast && !force)) return;
+  extLast = sig;
+  const old = e.list.filter((x) => x.old), names = (l) => l.map((x) => x.name).join(', ');
+  const kind = !e.on ? 'off' : old.length ? 'old' : 'on';
+  const title = { off: 'Nie widzę rozszerzenia', old: `Rozszerzenie wymaga odświeżenia: ${names(old)}`, on: `Rozszerzenie działa: ${names(e.list)}` }[kind];
+  const more = { off: 'Włącz przeglądarkę z rozszerzeniem. Program zauważy je w kilkanaście sekund.', old: `Jest wersja ${e.newest}, a w przeglądarce działa starsza. Jak ją odświeżyć, piszę niżej.`, on: `Wersja ${e.newest}, najnowsza.` }[kind];
+  const b = $('extState');
+  b.className = $('extLine').className = kind;
+  b.children[1].textContent = T({ off: 'Brak rozszerzenia', old: 'Odśwież rozszerzenie', on: 'Rozszerzenie działa' }[kind]);
+  b.title = T(title);
+  $('extLine').querySelector('b').textContent = T(title);
+  $('extLine').querySelector('small').textContent = T(more);
+  const note = document.querySelector('.news .ext');
+  if (note) note.classList.toggle('fine', kind === 'on');
+}
+const refreshList = (ul) => ul.replaceChildren(...REFRESH.map((t) => { const li = document.createElement('li'); li.textContent = T(t); return li; }));
+
+// ------------------------------------------------------- „Co nowego”
+// Każda zmiana to jedna linia listy: "- ✨ **Tytuł.** opis" (✨ nowość, ⚡ ulepszenie, 🔧 naprawa).
+const NEWS_KINDS = [
+  ['new', '✨', 'Nowość', 'M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9zM19 16v4M17 18h4'],
+  ['better', '⚡', 'Ulepszenie', 'M13 3 5 13.5h6L10 21l8-10.5h-6z'],
+  ['fix', '🔧', 'Naprawa', 'M14.5 6.5a4 4 0 0 0-5.2 5.2L4 17l3 3 5.3-5.3a4 4 0 0 0 5.2-5.2L15 12l-3-3z'],
+];
+function readNews(md) {
+  const out = [];
+  for (const line of String(md || '').split(/\r?\n/)) {
+    const h = /^##\s+(\d+\.\d+\.\d+)/.exec(line);
+    if (h) { out.push({ v: h[1], items: [] }); continue; }
+    const m = /^- (\S+) \*\*(.+?)\*\*\s*(.*)$/u.exec(line);
+    const k = m && NEWS_KINDS.find((x) => x[1] === m[1]);
+    if (k && out.length) out[out.length - 1].items.push({ k: k[0], title: m[2].replace(/\.$/, ''), text: m[3].replace(/`/g, '') });
+  }
+  return out;
+}
+const vnum = (v) => String(v).split('.').reduce((s, n) => s * 1000 + Number(n), 0);
+/** Okno z listą zmian: po aktualizacji tylko nowe wersje (od from), z ustawień wszystkie. */
+async function showNews(from) {
+  let r;
+  try { r = await P.appCall('news', {}); } catch (e) { return; }
+  const own = LANG === 'pl' ? readNews(r.pl) : [];
+  const list = readNews(r.en).map((x) => own.find((y) => y.v === x.v) || x).filter((x) => x.items.length && (!from || vnum(x.v) > vnum(from)));
+  if (!list.length || document.querySelector('.news')) return;
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const icon = (d) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); p.setAttribute('d', d); s.append(p); return s; };
+  const shade = mk('div', 'news'), box = mk('div', 'box'), head = mk('header'), img = mk('img'), tt = mk('div'), all = mk('div', 'list');
+  box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', T('Co nowego'));
+  img.src = 'icon128.png'; img.alt = '';
+  tt.append(mk('h3', '', T(from ? `Co nowego w wersji ${list[0].v}` : 'Co nowego')), mk('p', '', from ? `${from} → ${list[0].v}` : `MegaBypass ${list[0].v}`));
+  head.append(img, tt);
+  // po aktualizacji przeglądarka dalej trzyma stare rozszerzenie
+  const ext = mk('div', 'ext'), et = mk('div'), ul = mk('ul'), open = mk('button', 'mini', T('Otwórz folder z rozszerzeniami'));
+  refreshList(ul);
+  open.type = 'button'; open.onclick = () => P.appCall('extensions', {});
+  et.append(mk('b', '', T('Masz rozszerzenie w przeglądarce? Odśwież je, żeby wczytała się nowa wersja.')), ul, open);
+  ext.append(icon('M20 11a8 8 0 1 0-2.3 6M20 5v6h-6'), et);
+  all.append(ext);
+  list.forEach((x, i) => {
+    const d = mk('details'), s = mk('summary');
+    d.open = i < 3;
+    s.append(mk('b', '', x.v)); d.append(s);
+    for (const [k, , name, path] of NEWS_KINDS) {
+      const its = x.items.filter((n) => n.k === k);
+      if (!its.length) continue;
+      const c = mk('span', 'n ' + k); c.append(icon(path), String(its.length)); c.title = T(name); s.append(c);
+      for (const n of its) { const row = mk('div', 'it ' + k), ic = mk('i'), tx = mk('div'); ic.append(icon(path)); tx.append(mk('small', '', T(name)), mk('b', '', n.title)); if (n.text) tx.append(mk('p', '', n.text)); row.append(ic, tx); d.append(row); }
+    }
+    all.append(d);
+  });
+  const foot = mk('footer'), ok = mk('button', 'primary', T('Zamknij'));
+  const key = (e) => { if (e.key === 'Escape') shut(); };
+  const shut = () => { shade.remove(); document.removeEventListener('keydown', key); };
+  ok.type = 'button'; ok.onclick = shut; foot.append(ok);
+  document.addEventListener('keydown', key);
+  shade.onclick = (e) => { if (e.target === shade) shut(); };
+  box.append(head, all, foot); shade.append(box); document.body.append(shade);
+  if (extLast) paintExt(JSON.parse(extLast), true);
+  ok.focus({ preventScroll: true });
+}
 const onUpdate = (u) => { updLast = u; paintUpdate(u); };
 
 async function pxSmart() {
@@ -1579,6 +1680,8 @@ async function chooseLang(code, quiet) {
   paintSites();
   paintFilm();
   if (updLast) paintUpdate(updLast);
+  if (extLast) paintExt(JSON.parse(extLast), true);
+  refreshList(document.querySelector('[data-refresh]'));
   $('dlPause').textContent = T(dlPaused ? 'wznów' : 'pauza');
   $('dlReset').textContent = T('reset wszystkiego');
   $('pxStart').textContent = T(pxRunning ? 'zatrzymaj' : 'testuj proxy');
@@ -1700,10 +1803,13 @@ async function boot() {
   for (const b of document.querySelectorAll('[data-repo]')) b.addEventListener('click', () => P.openExternal(REPO + b.dataset.repo));
   $('extBtn').addEventListener('click', () => P.appCall('extensions', {}));
   $('optUpdate').addEventListener('change', saveSettings);
+  $('updNews').addEventListener('click', () => showNews(''));
+  $('extState').addEventListener('click', () => { showTab('about'); $('cardExt').scrollIntoView({ block: 'start' }); });
+  refreshList(document.querySelector('[data-refresh]'));
   $('updCheck').addEventListener('click', async () => { try { onUpdate(await P.appCall('update', { do: 'check' })); } catch (e) { log('err', 'aktualizacja: ' + (e.message || e)); } });
   $('updBtn').addEventListener('click', async () => { updAsked = true; try { onUpdate(await P.appCall('update', { do: 'install' })); } catch (e) { log('err', 'aktualizacja: ' + (e.message || e)); } });
   P.appCall('update', {}).then(onUpdate).catch(() => {});
-  if (s.updatedFrom) { log('ok', `Zaktualizowano do wersji ${s.version}`); if (!s.hiddenStart) toast(`Zaktualizowano do wersji ${s.version}`, 'ok'); }
+  if (s.updatedFrom) { log('ok', `Zaktualizowano do wersji ${s.version}`); if (!s.hiddenStart) toast(`Zaktualizowano do wersji ${s.version}`, 'ok'); showNews(s.updatedFrom); }
   $('langBtn').addEventListener('click', (e) => { e.stopPropagation(); langMenu($('langList').hidden); });
   document.addEventListener('click', () => langMenu(false));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') langMenu(false); });
