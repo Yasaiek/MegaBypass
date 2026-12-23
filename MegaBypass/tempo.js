@@ -26,17 +26,30 @@ const Tempo = (() => {
     name = document.createElement('small');
     document.getElementById('pill').append(box, name);
   };
+  const draw = (n) => {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), big = n === 2 || n === 3; // królik i gepard mają większe rysunki
+    s.setAttribute('viewBox', big ? '-2 -8 130 86' : '0 0 112 60');
+    s.setAttribute('class', 'pet enter' + (big ? ' big' : ''));
+    s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = ART[n];
+    return s;
+  };
+  /** Osobna, stale biegnąca scenka z jednym zwierzakiem (na stronę programu). */
+  const demo = (n) => {
+    const b = document.createElement('span'), [, , slow, fast, ground] = LEVELS[n];
+    b.className = 'tempo'; b.dataset.level = n;
+    b.innerHTML = '<span class="sky"><i></i><i></i><i></i></span><span class="ground"></span>';
+    b.style.setProperty('--step', ((slow + fast) / 2).toFixed(2) + 's'); b.style.setProperty('--ground', ground + 's');
+    b.append(draw(n));
+    return b;
+  };
   const animal = (n, how) => {
     for (const old of scene.querySelectorAll('.pet')) {
       if (old.dataset.gone) { old.remove(); continue; }
       old.dataset.gone = 1; old.classList.remove('enter'); old.classList.add((how === 'faster' ? 'behind' : 'ahead'));
       setTimeout(() => old.remove(), 900);
     }
-    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    const big = n === 2 || n === 3; // królik i gepard mają większe rysunki
-    s.setAttribute('viewBox', big ? '-2 -8 130 86' : '0 0 112 60'); s.setAttribute('class', 'pet enter' + (big ? ' big' : '')); s.setAttribute('aria-hidden', 'true');
-    s.innerHTML = ART[n];
-    scene.append(s);
+    scene.append(draw(n));
   };
 
   /** Prędkość w bajtach/s; 0 = nic się nie pobiera i zwierzak znika (chyba że pobieranie tylko na chwilę stanęło). */
@@ -57,5 +70,5 @@ const Tempo = (() => {
     box.style.setProperty('--ground', (ground * (1.25 - k * 0.5)).toFixed(2) + 's');
     if (name.textContent !== T(label)) name.textContent = T(label);
   };
-  return { show, parse, LEVELS };
+  return { show, parse, demo, LEVELS };
 })();
