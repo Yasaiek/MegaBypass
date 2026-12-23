@@ -51,6 +51,8 @@ Link shorteners and pastes (linkvertise, work.ink, rentry, pastebin and others) 
 2. Windows may warn about an unknown publisher, because the file is not signed: *More info* → *Run anyway*. Every release is built from this source by GitHub Actions; the checksum is in `SHA256.txt` next to it.
 3. Done. Python, yt-dlp and ffmpeg are inside, nothing else to install, no administrator rights needed. yt-dlp keeps itself up to date, because sites change often.
 
+The program updates itself from the releases on GitHub: it downloads a new version in the background, verifies its checksum and installs it when nothing is downloading and the window is hidden (or when you click *Update*). You can turn this off in the settings.
+
 ## Browser extensions
 
 When a link cannot be copied, the extension picks it up from the page and sends it to the program with one click. They are in the `extensions` folder next to the program (*How it works* → *Open the extensions folder*) and [here](extensions).

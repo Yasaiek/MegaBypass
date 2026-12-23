@@ -63,6 +63,41 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 Filename: "{app}\MegaBypass.exe"; Description: "{cm:LaunchProgram,MegaBypass}"; Flags: nowait postinstall skipifsilent
+; po cichej aktualizacji z programu: włącz go z powrotem tak, jak był (okno albo tylko ikona przy zegarze)
+Filename: "{app}\MegaBypass.exe"; Parameters: "{code:RelaunchArgs}"; Flags: nowait; Check: Relaunch
+
+[Code]
+function OpenProcess(Access: DWORD; Inherit: BOOL; Pid: DWORD): THandle; external 'OpenProcess@kernel32.dll stdcall';
+function WaitForSingleObject(Handle: THandle; Ms: DWORD): DWORD; external 'WaitForSingleObject@kernel32.dll stdcall';
+function CloseHandle(Handle: THandle): BOOL; external 'CloseHandle@kernel32.dll stdcall';
+
+function InitializeSetup(): Boolean;
+var
+  Pid: Integer;
+  H: THandle;
+begin
+  { aktualizacja z programu: poczekaj, aż zapisze kolejkę i się zamknie }
+  Pid := StrToIntDef(ExpandConstant('{param:waitpid|0}'), 0);
+  if Pid > 0 then begin
+    H := OpenProcess($00100000, False, Pid);
+    if H <> 0 then begin
+      WaitForSingleObject(H, 60000);
+      CloseHandle(H);
+    end;
+    Sleep(1500);
+  end;
+  Result := True;
+end;
+
+function Relaunch(): Boolean;
+begin
+  Result := ExpandConstant('{param:relaunch|}') <> '';
+end;
+
+function RelaunchArgs(Param: String): String;
+begin
+  if ExpandConstant('{param:relaunch|}') = 'tray' then Result := '--tray' else Result := '';
+end;
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\tools"

@@ -320,3 +320,64 @@ body.anime .where { grid-template-columns: 1fr; }
 @media (max-width: 760px) { body.anime .where .row { flex-wrap: wrap; } body.anime .where .row input { flex-basis: 100%; } }
 #animeInfo { grid-column: 1 / -1; margin: 0; overflow-wrap: anywhere; }
 #paneBtn { margin-left: 10px; }
+
+/* zwierzak przy prędkości (tempo.js) */
+.pill { position: relative; }
+.pill .tempo, .pill small { display: none; }
+.pill.going { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; padding: 0; border-radius: 16px; overflow: hidden; align-items: center; }
+.pill.going .dot { display: none; }
+.pill.going .tempo { display: block; grid-column: 1 / -1; grid-row: 1; position: relative; height: 80px; overflow: hidden; background: linear-gradient(180deg, rgba(var(--g1-rgb), .3), rgba(var(--g2-rgb), .1)); }
+.pill.going #pillText { padding: 7px 0 8px 14px; font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pill.going small { display: block; padding-right: 14px; font-size: 12.5px; color: var(--sub, #a5a8b8); white-space: nowrap; }
+.tempo .pet { position: absolute; left: 50%; bottom: 6px; width: 112px; height: 60px; margin-left: -56px; overflow: visible; }
+.tempo .ground { position: absolute; left: 0; right: -64px; bottom: 0; height: 11px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .5) 0 16px, transparent 16px 32px, rgba(255, 255, 255, .28) 32px 38px, transparent 38px 64px) 0 6px / 64px 2px repeat-x, rgba(0, 0, 0, .28); animation: tground calc(var(--ground) / 3) linear infinite; }
+@keyframes tground { to { transform: translateX(-64px); } }
+.tempo .sky i { position: absolute; right: -60px; height: 2px; width: 34px; border-radius: 2px; background: rgba(255, 255, 255, .4); animation: twind var(--ground) linear infinite; }
+.tempo .sky i:nth-child(1) { top: 14px; } .tempo .sky i:nth-child(2) { top: 30px; width: 20px; animation-delay: calc(var(--ground) * -.4); } .tempo .sky i:nth-child(3) { top: 46px; width: 48px; animation-delay: calc(var(--ground) * -.72); }
+.tempo[data-level="0"] .sky, .tempo[data-level="1"] .sky { display: none; }
+@keyframes twind { to { transform: translateX(-320px); } }
+.pet * { transform-box: fill-box; }
+.pet .leg { transform-origin: 50% 8%; animation: tleg calc(var(--step) / 2) ease-in-out infinite alternate; }
+.pet .leg.late { animation-delay: calc(var(--step) / -2); }
+@keyframes tleg { from { transform: rotate(26deg); } to { transform: rotate(-26deg); } }
+.tempo[data-level="3"] .leg { animation-name: tgallop; }
+@keyframes tgallop { from { transform: rotate(52deg); } to { transform: rotate(-52deg); } }
+.pet .bob { animation: tbob calc(var(--step) / 2) ease-in-out infinite alternate; }
+@keyframes tbob { to { transform: translateY(-2px); } }
+.pet .crawl { transform-origin: 100% 100%; animation: tcrawl var(--step) ease-in-out infinite; }
+@keyframes tcrawl { 50% { transform: scaleX(1.09); } }
+.pet .hop { transform-origin: 50% 100%; animation: thop var(--step) infinite; }
+@keyframes thop { 0%, 100% { transform: translateY(0) scale(1.05, .93); animation-timing-function: cubic-bezier(.2, .7, .4, 1); } 45% { transform: translateY(-13px) rotate(-3deg); animation-timing-function: cubic-bezier(.6, 0, .8, .3); } 80% { transform: translateY(-3px) rotate(6deg); } }
+.pet .ears { transform-origin: 90% 100%; animation: tears var(--step) ease-in-out infinite; }
+@keyframes tears { 0%, 100% { transform: rotate(6deg); } 45% { transform: rotate(-26deg); } }
+.pet .hind { transform-origin: 80% 10%; animation: thind var(--step) ease-in-out infinite; }
+@keyframes thind { 0%, 100% { transform: rotate(0); } 40% { transform: rotate(34deg); } }
+.pet .fore { transform-origin: 10% 10%; animation: tfore var(--step) ease-in-out infinite; }
+@keyframes tfore { 0%, 100% { transform: rotate(8deg); } 45% { transform: rotate(-34deg); } }
+.pet .shade { transform-origin: 50% 50%; animation: tshade var(--step) ease-in-out infinite; }
+@keyframes tshade { 45% { transform: scaleX(.6); opacity: .18; } }
+.pet .run { transform-origin: 50% 60%; animation: trun calc(var(--step) / 2) ease-in-out infinite alternate; }
+@keyframes trun { from { transform: scaleX(.95) translateY(1px) rotate(-2deg); } to { transform: scaleX(1.05) translateY(-3px) rotate(2deg); } }
+.pet .tail { transform-origin: 100% 100%; animation: ttail var(--step) ease-in-out infinite alternate; }
+@keyframes ttail { from { transform: rotate(-9deg); } to { transform: rotate(12deg); } }
+.pet .fly { animation: tfly 1.7s ease-in-out infinite; }
+@keyframes tfly { 0%, 100% { transform: translate(0, -4px) rotate(-2deg); } 50% { transform: translate(4px, -9px) rotate(1deg); } }
+.pet .flame { transform-origin: 100% 50%; animation: tflame var(--step) ease-in-out infinite alternate; }
+.pet .flame.late { animation-delay: calc(var(--step) / -2); }
+@keyframes tflame { from { transform: scale(.72, .85); } to { transform: scale(1.12, 1.05); } }
+.pet.enter { animation: tenter .8s cubic-bezier(.2, .8, .3, 1); }
+@keyframes tenter { from { transform: translateX(-170px); } }
+.pet.behind { animation: tbehind .8s ease-in forwards; }
+@keyframes tbehind { to { transform: translateX(-190px); } }
+.pet.ahead { animation: tahead .7s ease-in forwards; }
+@keyframes tahead { to { transform: translateX(210px); } }
+@media (max-width: 760px) { .pill #pillText, .pill.going #pillText { display: none; } .pill.going { display: block; } .pill.going .tempo { height: 46px; } .pill.going small { display: none; } .tempo .pet { transform-origin: 50% 100%; scale: .5; } }
+
+/* nowa wersja */
+#updBtn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 14px; border-radius: 14px; font-size: 13.5px; font-weight: 650; text-align: left; color: var(--on); background: linear-gradient(90deg, var(--accent), var(--acc2)); border: 0; }
+#updBtn[hidden] { display: none; }
+#updBtn svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#updLine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-top: 12px; }
+#updLine b { display: block; font-size: 14.5px; font-weight: 600; }
+#updLine small { color: var(--dim); font-size: 13px; }
+@media (max-width: 760px) { #updBtn { justify-content: center; padding: 11px 0; } #updBtn span { display: none; } }

@@ -20,6 +20,7 @@
     if (!jobs.some((j) => j.state === 'run')) add('Archiwum ' + jobs.length, [['część 1.mp4', 640 * M], ['część 2.mp4', 710 * M]]);
     for (const c of [...cda.items]) { c.done = Math.min(c.size, c.done + c.speed); if (c.done >= c.size) { cda.items.splice(cda.items.indexOf(c), 1); cda.done++; cda.finished.push({ seq: seq++, id: c.id.slice(3), url: '', name: c.name, named: true, ok: true, path: `${dir}\\${c.site}\\${c.name}.mp4`, error: '', site: c.site, retry: '' }); } }
   }, 1000);
+  const wave = () => [0.02, 0.12, 0.32, 0.8, 1.7][Math.floor(Date.now() / 9000) % 5]; // żeby w demo było widać wszystkie zwierzaki
   const sz = (b) => (b >= M ? (b / M).toFixed(1) + ' MB/s' : Math.round(b / 1024) + ' KB/s');
   const bridge = async (path) => {
     const p = path.split('?')[0];
@@ -29,9 +30,9 @@
     if (p === '/add') { const j = add('Film z linku', [['Film z linku.mp4', 480 * M]]); return { ok: true, jobs: [j.id] }; }
     if (p === '/downloads') {
       const live = jobs.filter((j) => j.state === 'run').flatMap((j) => j.files).filter((f) => f.done < f.size);
-      const sum = live.reduce((s, f) => s + f.v, 0), left = live.reduce((s, f) => s + f.size - f.done, 0), t = Math.round(left / (sum || 1));
+      const sum = live.reduce((s, f) => s + f.v, 0) * wave(), left = live.reduce((s, f) => s + f.size - f.done, 0), t = Math.round(left / (sum || 1));
       return { ok: true, paused, speed: paused ? '' : sz(sum), eta: `0:${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`, waiting: 0, preparing: 0, prepping: 0, errors: 0, stats, skipped: { total: 0, dead: 0 }, notices: [], recent: [],
-        items: live.map((f) => ({ id: f.id, name: f.name, size: f.size, done: f.done, state: paused ? 'pause' : 'run', speed: sz(f.v), file: '' })), jobs: jobs.map(({ files, ...j }) => j) };
+        items: live.map((f) => ({ id: f.id, name: f.name, size: f.size, done: f.done, state: paused ? 'pause' : 'run', speed: sz(f.v * wave()), file: '' })), jobs: jobs.map(({ files, ...j }) => j) };
     }
     return { ok: false, error: 'demo' };
   };
@@ -40,6 +41,7 @@
       const code = a.code !== 'auto' && LANGS[a.code] ? a.code : LANGS[(navigator.language || 'en').slice(0, 2)] ? navigator.language.slice(0, 2) : 'en';
       return { code, dict: code === 'pl' ? {} : await (await fetch(`lang/${code}.json`)).json() };
     }
+    if (m === 'update') return { state: 'latest', version: '1.0.1', new: '', pct: 0, error: '' };
     if (m === 'cdaState') return { ...cda, zen: false };
     if (m === 'cdaAdd') { const id = 'x' + seq++, site = (MB.host(a.url) || { name: 'CDA' }).name; cda.items.push({ id: 'cda' + id, name: `Film ${seq}`, named: true, done: 0, size: 300 * M, speed: 14 * M, site, state: 'run' }); return { ok: true, id, dir: a.dir, name: '', num: 0 }; }
     if (m === 'episodes') return [5];

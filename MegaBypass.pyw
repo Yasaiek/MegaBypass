@@ -27,7 +27,7 @@ from urllib.parse import unquote, urljoin
 
 APP_NAME = "MegaBypass by Yasaiek"
 APP_ID = "MegaBypassSowka"
-VERSION = "1.0.0"  # nowy numer wypchnięty na main = nowe wydanie na GitHubie
+VERSION = "1.0.1"  # nowy numer wypchnięty na main = nowe wydanie na GitHubie
 FROZEN = bool(getattr(sys, "frozen", False))  # działa jako .exe
 BASE = Path(__file__).resolve().parent         # pliki programu
 ROOT = Path(sys.executable).resolve().parent if FROZEN else BASE  # folder, który widzi użytkownik
@@ -95,6 +95,7 @@ def ensure_qt():
 
 ensure_qt()
 
+import aktualizacje  # noqa: E402
 import hosty  # noqa: E402
 import mega  # noqa: E402
 from PySide6.QtCore import (QByteArray, QFile, QIODevice, QLocale, QObject, QStandardPaths, QTimer, QUrl, Qt,  # noqa: E402
@@ -114,7 +115,7 @@ color:#a2a3b2;font:15px 'Segoe UI',system-ui,sans-serif;text-align:center"><p>%s
 
 
 def data_dir() -> Path:
-    p = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation))
+    p = Path(os.environ.get("MEGABYPASS_DATA") or QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation))
     p.mkdir(parents=True, exist_ok=True)
     return p
 
@@ -123,7 +124,7 @@ class Settings:
     DEFAULTS = {"folder": "", "total": 0, "clip": False, "autostart": False, "tray": True, "sort": True, "thumbs": True,
                 "bypass": True, "proxyAuto": True, "cdaFolder": "", "anime": False, "animeName": "", "animeSeen": {},
                 "links": "", "queue": [], "queueRun": False, "win": "", "theme": "megabypass", "lang": "auto",
-                "smartproxy": False}
+                "smartproxy": False, "update": True, "lastVersion": ""}
 
     def __init__(self):
         self.path = data_dir() / "ustawienia.json"
@@ -222,6 +223,15 @@ def old_proxy_list():
         except sqlite3.Error:
             continue
     return ""
+
+
+def busy_screen():
+    """Gra albo film na pełnym ekranie, prezentacja: wtedy aktualizacja czeka."""
+    if sys.platform != "win32":
+        return False
+    import ctypes
+    what = ctypes.c_int(0)
+    return ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(what)) == 0 and what.value in (2, 3, 4)
 
 
 def tester_config():
@@ -1268,6 +1278,7 @@ class BypassPage(QWebEnginePage):
 class Backend(QObject):
     reply = Signal(int, str)
     event = Signal(str)
+    updated = Signal()
     _threadDone = Signal(int, str)
 
     def __init__(self, win):
@@ -1309,12 +1320,15 @@ class Backend(QObject):
         out = dict(a.get("defaults") or {})
         out.update(self.win.settings.values)
         out["hiddenStart"] = self.win.start_hidden
+        out["updatedFrom"] = getattr(self.win, "updated_from", "")
+        out["version"] = VERSION
         return out
 
     def m_settingsSet(self, _rid, a):
         before = dict(self.win.settings.values)
         vals = dict(a.get("values") or {})
-        vals.pop("hiddenStart", None)
+        for k in ("hiddenStart", "updatedFrom", "version", "lastVersion"):
+            vals.pop(k, None)
         self.win.settings.update(vals)
         now = self.win.settings.values
         self.win.mega.proxy_ok = bool(now.get("smartproxy"))
@@ -1324,6 +1338,20 @@ class Backend(QObject):
             except Exception as ex:  # noqa: BLE001
                 self.emit_event("log", {"type": "err", "text": "autostart: %s" % ex})
         return {"ok": True}
+
+    def m_update(self, _rid, a):
+        do, up = a.get("do"), self.win.updater
+        if do == "check":
+            up.check(download=bool(self.win.settings.values.get("update", True)))
+        elif do == "install":
+            self.win.want_update = True  # sam kliknął: pobierz, jeśli trzeba, i zainstaluj
+            if up.state()["state"] == "ready":
+                QTimer.singleShot(0, self.win.update_now)
+            elif not up.can_install:
+                QDesktopServices.openUrl(QUrl("https://github.com/%s/releases/latest" % aktualizacje.REPO))
+            else:
+                up.check(download=True)
+        return up.state()
 
     def m_lang(self, _rid, a):
         out = tr.choose(a.get("code"))
@@ -1489,6 +1517,9 @@ class MainWindow(QMainWindow):
         self.mega.run()
         self.proxy.request = self.mega.request
         self.links = LinkServer(self.backend, self.settings)
+        self.want_update, self.calm = False, 0
+        self.updater = aktualizacje.Updater(VERSION, data_dir() / "aktualizacja", FROZEN and (ROOT / "unins000.exe").exists(), self._update_state)
+        self.backend.updated.connect(self._update_ready)
         self.cda = Cda(self.links)
         self.channel = QWebChannel(self)
         self.channel.registerObject("backend", self.backend)
@@ -1625,6 +1656,61 @@ class MainWindow(QMainWindow):
             return
         self.last_clip = text
         self.backend.emit_event("incoming", {"text": text})
+
+    # --- aktualizacje ---------------------------------------------------
+    def start_updates(self):
+        """Sprawdza krótko po starcie, potem co 6 godzin. W czasie gry na pełnym ekranie nic nie robi."""
+        last = self.settings.values.get("lastVersion")
+        if last != VERSION:
+            self.settings.update({"lastVersion": VERSION})
+        self.updated_from = last if last and last != VERSION else ""
+        self.updater.clean()
+        self.upd_left = 1
+        self.upd_timer = QTimer(self)
+        self.upd_timer.timeout.connect(self._update_tick)
+        self.upd_timer.start(30000)
+
+    def _update_tick(self):
+        if busy_screen():
+            self.calm = 0
+            return
+        self.upd_left -= 1
+        if self.upd_left <= 0:
+            self.upd_left = 720
+            self.updater.check(download=bool(self.settings.values.get("update", True)))
+        # sam instaluję dopiero po 3 minutach spokoju: okno schowane i nic się nie pobiera
+        if not self.settings.values.get("update", True) or not self.updater.may_auto() or self.isVisible() or not self.idle():
+            self.calm = 0
+            return
+
+        def got(panel_busy):
+            self.calm = 0 if panel_busy is not False else self.calm + 1
+            if self.calm >= 6 and not self.isVisible() and self.idle():
+                self.update_now()
+        self.ui.page().runJavaScript("typeof running === 'undefined' || !!running", 0, got)
+
+    def idle(self):
+        return not self.mega.busy() and not self.cda.state()["items"] and not self.proxy.state().get("running")
+
+    def _update_state(self, state):  # z wątku
+        self.backend.emit_event("update", state)
+        if state["state"] == "ready":
+            self.backend.updated.emit()
+
+    def _update_ready(self):
+        if self.want_update:
+            self.update_now()
+
+    def update_now(self):
+        if self.really_quit:
+            return
+        self.want_update = False
+        try:
+            self.updater.launch(hidden=not self.isVisible(), extra=["/DIR=%s" % ROOT])
+        except OSError as ex:
+            self.updater._set(state="error", error=str(ex))
+            return
+        self.quit()
 
     def show_browser(self, on):
         if on == self.browser_shown:
@@ -1797,6 +1883,7 @@ def main():
 
     win = MainWindow(app, start_hidden="--tray" in sys.argv)
     update_ytdlp()
+    win.start_updates()
     if win.settings.values.get("autostart"):
         try:
             set_autostart(True)  # program mógł zmienić miejsce, np. po instalacji .exe

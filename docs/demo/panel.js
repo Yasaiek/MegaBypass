@@ -207,9 +207,10 @@ function set(it, status, msg) {
   summary();
 }
 
-function setPill(mode, text) {
+function setPill(mode, text, bps = 0, busy = false) {
   $('pill').className = 'pill ' + mode;
   $('pillText').textContent = T(text);
+  Tempo.show(bps, busy);
 }
 function paintFolder() {
   $('folder').placeholder = defaultPath ? `${T('domyślny')}: ${defaultPath}` : T('domyślny folder');
@@ -516,7 +517,10 @@ function setStat(id, v) {
 /** Stan całości na dole menu. */
 function paintState(active, queued, j) {
   if (dlPaused) setPill('wait', 'pauza');
-  else if (active) setPill('on', realText(j.speed) || 'pobieranie');
+  else if (active) {
+    const bps = Tempo.parse(realText(j.speed));
+    setPill('on', bps ? (bps >= 1048576 ? (bps / 1048576).toFixed(1) + ' MB/s' : fmtSpeed(bps)) : 'pobieranie', bps, true);
+  }
   else if (items.some((i) => i.status === 'ask' || i.status === 'captcha')) setPill('wait', 'czeka na Ciebie');
   else if (j.errors) setPill('wait', 'ponawiam');
   else if (queued || running) setPill('on', 'pracuję');
@@ -1168,6 +1172,22 @@ let pxRunning = false;
 let pxBusy = false;
 const fmtSpeed = (b) => (b >= 1048576 ? (b / 1048576).toFixed(2) + ' MB/s' : Math.round(b / 1024) + ' KB/s');
 
+/** Stan aktualizacji: przycisk w menu i wiersz w ustawieniach. */
+let updAsked = false;
+function paintUpdate(u) {
+  const text = { checking: 'Sprawdzam…', latest: 'Masz najnowszą wersję', found: `Jest nowa wersja ${u.new}`, downloading: `Pobieram wersję ${u.new}: ${u.pct}%`, ready: `Wersja ${u.new} jest gotowa do instalacji`, error: 'Nie udało się sprawdzić aktualizacji' }[u.state] || '';
+  $('updVer').textContent = T(`Wersja ${u.version}`);
+  $('updText').textContent = T(text);
+  const b = $('updBtn'), busy = u.state === 'downloading' && updAsked;
+  b.hidden = !(u.state === 'found' || u.state === 'ready' || busy);
+  b.disabled = busy;
+  b.title = b.lastElementChild.textContent = T(busy ? text : `Zaktualizuj do ${u.new}`);
+  $('updCheck').disabled = u.state === 'checking' || u.state === 'downloading';
+  if (u.state === 'error') { if (updAsked) toast('Nie udało się zaktualizować', 'err'); updAsked = false; log('warn', 'aktualizacja: ' + u.error); }
+}
+let updLast = null;
+const onUpdate = (u) => { updLast = u; paintUpdate(u); };
+
 async function pxSmart() {
   if (P.name !== 'app') return;
   try {
@@ -1454,7 +1474,7 @@ function panelState() {
   return {
     folder: $('folder').value.trim(), cdaFolder: $('cdaFolder').value.trim(), 
     clip: $('optClip').checked, autostart: $('optAuto').checked, tray: $('optTray').checked, sort: sortPicked(), thumbs: $('optThumbs').checked,
-    bypass: useBypass(), proxyAuto: $('pxAuto').checked, smartproxy: $('optSmart').checked, anim: $('optAnim').checked, theme, lang: langPref, anime: animeOn(), animeName: $('animeName').value.trim(), animeSeen: seenBySeries,
+    bypass: useBypass(), proxyAuto: $('pxAuto').checked, smartproxy: $('optSmart').checked, update: $('optUpdate').checked, anim: $('optAnim').checked, theme, lang: langPref, anime: animeOn(), animeName: $('animeName').value.trim(), animeSeen: seenBySeries,
     links: $('links').value, queue: packQueue(), queueRun: running && !stopReq,
   };
 }
@@ -1500,6 +1520,7 @@ async function chooseLang(code, quiet) {
   $('langBtn').title = LANGS[LANG];
   paintThemes($('themes'), saveSettings);
   paintSites();
+  if (updLast) paintUpdate(updLast);
   $('dlPause').textContent = T(dlPaused ? 'wznów' : 'pauza');
   $('dlReset').textContent = T('reset wszystkiego');
   $('pxStart').textContent = T(pxRunning ? 'zatrzymaj' : 'testuj proxy');
@@ -1554,6 +1575,7 @@ async function boot() {
   paintDest();
   $('optSmart').checked = !!s.smartproxy;
   $('optAnim').checked = s.anim !== false;
+  $('optUpdate').checked = s.update !== false;
   document.body.classList.toggle('calm', s.anim === false);
   await ping();
   total = Number(s.total) || 0;
@@ -1607,6 +1629,11 @@ async function boot() {
   for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => P.openExternal(b.dataset.open));
   for (const b of document.querySelectorAll('[data-repo]')) b.addEventListener('click', () => P.openExternal(REPO + b.dataset.repo));
   $('extBtn').addEventListener('click', () => P.appCall('extensions', {}));
+  $('optUpdate').addEventListener('change', saveSettings);
+  $('updCheck').addEventListener('click', async () => { try { onUpdate(await P.appCall('update', { do: 'check' })); } catch (e) { log('err', 'aktualizacja: ' + (e.message || e)); } });
+  $('updBtn').addEventListener('click', async () => { updAsked = true; try { onUpdate(await P.appCall('update', { do: 'install' })); } catch (e) { log('err', 'aktualizacja: ' + (e.message || e)); } });
+  P.appCall('update', {}).then(onUpdate).catch(() => {});
+  if (s.updatedFrom) { log('ok', `Zaktualizowano do wersji ${s.version}`); if (!s.hiddenStart) toast(`Zaktualizowano do wersji ${s.version}`, 'ok'); }
   $('langBtn').addEventListener('click', (e) => { e.stopPropagation(); langMenu($('langList').hidden); });
   document.addEventListener('click', () => langMenu(false));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') langMenu(false); });
@@ -1734,7 +1761,7 @@ async function boot() {
   P.subscribe((ev) => {
     if (ev.kind === 'browser') { if (restored) takeBrowser(); } else if (ev.kind === 'incoming' && ev.data && ev.data.text) {
       if (enqueue(ev.data.text, true)) { toast('Złapałem link ze schowka', 'ok'); run(); }
-    } else if (ev.kind === 'log' && ev.data) log(ev.data.type || 'info', ev.data.text || '');
+    } else if (ev.kind === 'update') onUpdate(ev.data); else if (ev.kind === 'log' && ev.data) log(ev.data.type || 'info', ev.data.text || '');
   });
 
   log('info', 'MegaBypass gotowy');

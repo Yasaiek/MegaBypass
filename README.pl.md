@@ -47,6 +47,8 @@ Skracacze i pasty (linkvertise, work.ink, rentry, pastebin i inne) idą przez by
 2. Windows może ostrzec o nieznanym wydawcy, bo plik nie jest podpisany: *Więcej informacji* → *Uruchom mimo to*. Każde wydanie buduje z tego kodu GitHub Actions, a suma kontrolna jest obok, w `SHA256.txt`.
 3. Gotowe. Python, yt-dlp i ffmpeg są w środku, niczego nie trzeba doinstalowywać, uprawnienia administratora też nie są potrzebne. yt-dlp sam się odświeża, bo strony często się zmieniają.
 
+Program sam się aktualizuje z wydań na GitHubie: pobiera nową wersję w tle, sprawdza jej sumę kontrolną i instaluje, gdy nic się nie pobiera, a okno jest schowane (albo gdy klikniesz *Zaktualizuj*). Możesz to wyłączyć w ustawieniach.
+
 ## Rozszerzenia do przeglądarki
 
 Gdy nie da się skopiować linku, rozszerzenie złapie go ze strony i jednym kliknięciem wyśle do programu. Są w folderze `extensions` obok programu (*Jak to działa* → *Otwórz folder z rozszerzeniami*) i [tutaj](extensions).

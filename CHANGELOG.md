@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1
+- The program updates itself: a new version downloads in the background, its checksum is verified and it installs when nothing is downloading and the window is hidden, or when you click the button. It waits while a full-screen game is running. Can be turned off in the settings. Version 1.0.0 has no updater, so install this one by hand.
+- The download speed is now shown by an animal at the bottom of the menu: snail, turtle, rabbit, cheetah and finally a rocket. The faster the download, the faster it runs. Turning animations off in the settings stops it.
+- The SmartProxy tab says more clearly that you use it at your own risk: it breaks mega's terms and may break the rules of other sites.
+
+Windows may warn about an unknown publisher, because the file is not code-signed. The checksum is in `SHA256.txt`.
+
 ## 1.0.0
 - First public release.
 - Own mega engine: several connections per file, resume, retries, every finished file is verified.

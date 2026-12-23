@@ -1004,6 +1004,10 @@ class Engine:
         f = getattr(self, "r_" + u.path.strip("/"), None)
         return f(q, method, body) if f else {"ok": False, "error": "not found"}
 
+    def busy(self):
+        """Czy coś się teraz pobiera (wstrzymane się nie liczy: po ponownym starcie zostaje wstrzymane)."""
+        return self.resume.is_set() and any(j.state == "run" for j in list(self.jobs))
+
     def r_ping(self, _q, _m, _b):
         return {"ok": True, "app": "MegaBypass", "ready": True, "visible": False, "defaultPath": self.default_dir}
 
