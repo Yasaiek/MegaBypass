@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <title>MegaBypass</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="icon48.png">
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <div id="toasts"></div>
+
+  <aside>
+    <div class="brand">
+      <img id="logo" src="icon128.png" alt="">
+      <div><h1>MegaBypass</h1><span class="by">by Yasaiek</span></div>
+    </div>
+    <nav id="nav">
+      <button class="nav on" type="button" data-tab="home"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg><span data-t>Pobieranie</span><b id="navCount" hidden></b></button>
+      <button class="nav" type="button" data-tab="proxy"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m8.3 10.9 7.4-3.7M8.3 13.1l7.4 3.7"/></svg><span>SmartProxy</span></button>
+      <button class="nav" type="button" data-tab="log"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM9 11h6M9 15h6"/></svg><span data-t>Dziennik</span></button>
+      <button class="nav" type="button" data-tab="settings"><svg viewBox="0 0 24 24"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span data-t>Ustawienia</span></button>
+      <button class="nav" type="button" data-tab="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.8M12 16.6v.1"/></svg><span data-t>Jak to działa</span></button>
+    </nav>
+    <div class="foot">
+      <div id="pill" class="pill wait"><span class="dot"></span><span id="pillText"></span></div>
+      <div class="langs">
+        <button id="langBtn" type="button" aria-haspopup="listbox" aria-expanded="false"><img alt="" id="langFlag"><span id="langName"></span></button>
+        <div id="langList" role="listbox" hidden></div>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <section class="tab on" id="tab-home">
+      <div class="card where">
+        <div>
+          <label for="folder" data-t>Gdzie pobierać z mega</label>
+          <div class="row">
+            <input id="folder" type="text" spellcheck="false">
+            <label class="fld" hidden><small data-t>nazwa serii</small><input id="animeName" type="text" spellcheck="false" data-tp placeholder="np. Mój serial"></label>
+            <label class="fld" hidden><small data-t>obejrzane odcinki</small><input id="animeSeen" type="text" spellcheck="false" data-tp placeholder="np. 1, 2, 3"></label>
+            <button id="pick" class="ghost" type="button" data-t>Wybierz…</button>
+            <button id="animeBtn" class="ghost toggle" type="button" aria-pressed="false" data-tt data-t title="Pobieraj do folderu serii i numeruj odcinki">Seria</button>
+          </div>
+        </div>
+        <div>
+          <label for="cdaFolder" data-t>Gdzie pobierać filmy ze stron (CDA, VK, Vidara, Dood…)</label>
+          <div class="row">
+            <input id="cdaFolder" type="text" spellcheck="false">
+            <button id="cdaPick" class="ghost" type="button" data-t>Wybierz…</button>
+          </div>
+        </div>
+        <p id="animeInfo" class="hint" hidden></p>
+      </div>
+
+      <div class="grid">
+        <div class="col">
+          <div class="card" id="cardInput">
+            <div class="mode" role="radiogroup" data-ta aria-label="Tryb pracy">
+              <label><input type="radio" name="mode" id="modeBypass" checked><span><b data-t>Z bypass.city</b><small data-t>odblokowuje skracacze i pasty</small></span></label>
+              <label><input type="radio" name="mode" id="modeMega"><span><b data-t>Tylko gotowe linki</b><small data-t>mega i filmy, bez otwierania stron</small></span></label>
+            </div>
+            <label for="links"><span data-t>Linki</span> <span class="hint" id="linkCount"></span></label>
+            <textarea id="links" spellcheck="false"></textarea>
+            <fieldset class="sorts" id="sorts">
+              <legend data-t>Po pobraniu z mega</legend>
+              <label class="check"><input id="optFolders" type="checkbox"><span data-t>każdy link do osobnego folderu 1, 2, 3…</span></label>
+              <label class="check"><input id="optSplit" type="checkbox"><span data-t>rozdziel na Zdjęcia i Filmy</span></label>
+              <label class="check"><input id="optRename" type="checkbox"><span data-t>zmień nazwy plików na 1, 2, 3…</span></label>
+              <label class="check"><input id="optClean" type="checkbox"><span data-t>usuń pozostałe pliki (txt, reklamy i inne)</span></label>
+            </fieldset>
+            <div class="row actions">
+              <button id="start" class="primary" type="button"><span data-t>Start</span></button>
+              <button id="stop" class="ghost" type="button" disabled data-t>Stop</button>
+              <span class="grow"></span>
+              <button id="clear" class="ghost" type="button" data-t>Wyczyść zakończone</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="listhead">
+              <h2 data-t>Kolejka</h2><span class="grow"></span><span id="counter" class="hint"></span>
+              <button id="paneBtn" class="mini" type="button" data-t>podgląd strony</button>
+            </div>
+            <div id="bar"><div id="barFill"></div></div>
+            <ul id="list"></ul>
+            <p id="empty" class="hint center" data-t>Pusto. Wklej linki i daj Start.</p>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="card dlcard" id="cardDl">
+            <div class="listhead"><h2><span data-t>Pobieranie</span> <span class="live" id="dlSpeed"></span></h2><span id="dlCount" class="hint"></span></div>
+            <div class="dlstats">
+              <div><b id="dsDone">0</b><span data-t>pobrane</span></div>
+              <div><b id="dsPhotos">0</b><span data-t>zdjęcia</span></div>
+              <div><b id="dsVideos">0</b><span data-t>filmy</span></div>
+              <div><b id="stTotal">0</b><span data-t>linki łącznie</span></div>
+            </div>
+            <div id="thumbs"></div>
+            <ul id="dlList"></ul>
+            <p id="dlEmpty" class="hint center" data-t>Nic się teraz nie pobiera.</p>
+            <div class="row dlbtns">
+              <button id="dlPause" class="mini" type="button"></button>
+              <span class="grow"></span>
+              <button id="dlReset" class="mini danger" type="button"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-proxy">
+      <header class="head"><h1>SmartProxy</h1><p data-t>Pomaga pobierać dalej, gdy skończy się darmowy limit transferu mega. Domyślnie jest wyłączone.</p></header>
+      <div class="card risk">
+        <h2 data-t>Używasz na własne ryzyko</h2>
+        <ul class="plain">
+          <li data-t>Obchodzenie limitu transferu przez proxy łamie regulamin mega. Mega może zablokować Twój adres IP, link albo konto.</li>
+          <li data-t>Darmowe proxy należą do obcych ludzi. Widzą Twój adres IP i to, że łączysz się z mega.</li>
+          <li data-t>Treść plików jest szyfrowana, a każdy plik po pobraniu jest sprawdzany, więc podmieniony zostanie odrzucony.</li>
+          <li data-t>Bez SmartProxy nic nie tracisz: program sam poczeka, aż limit minie, i pobierze resztę.</li>
+        </ul>
+        <label class="check sw"><input id="optSmart" type="checkbox"><span data-t>Rozumiem ryzyko i chcę używać SmartProxy</span></label>
+        <span id="pxSmart" class="hint"></span>
+      </div>
+      <div class="card proxycard" id="cardProxy">
+        <div class="listhead"><h2><span data-t>Tester proxy</span> <span class="live" id="pxPhase"></span></h2></div>
+        <label for="pxList"><span data-t>Lista do sprawdzenia</span> <span class="hint" id="pxCount"></span></label>
+        <textarea id="pxList" spellcheck="false" data-tp placeholder="ip:port, jedno w linii…"></textarea>
+        <div class="pxfields">
+          <div><label for="pxLink" data-t>Link testowy mega</label><input id="pxLink" type="text" spellcheck="false" data-tp placeholder="dowolny publiczny plik albo folder"></div>
+          <div><label for="pxMin" data-t>Min. KB/s</label><input id="pxMin" type="text" inputmode="numeric"></div>
+        </div>
+        <label class="check"><input id="pxAuto" type="checkbox" checked><span data-t>Działające same dopisuj do SmartProxy</span></label>
+        <div id="pxResult" hidden>
+          <div class="pxbar"><i id="pxFill"></i></div>
+          <div class="dlstats">
+            <div><b id="pxDone">0</b><span data-t>sprawdzone</span></div>
+            <div><b id="pxOk">0</b><span data-t>działa</span></div>
+            <div><b id="pxSlow">0</b><span data-t>za wolne</span></div>
+            <div><b id="pxBad">0</b><span data-t>nie działa</span></div>
+          </div>
+          <div id="pxTop"></div>
+        </div>
+        <div class="row pxbtns">
+          <button id="pxStart" class="mini go" type="button"></button>
+          <button id="pxFiles" class="mini" type="button" data-t>wczytaj z pliku…</button>
+          <button id="pxApply" class="mini" type="button" disabled data-t>wpisz do SmartProxy</button>
+          <span class="grow"></span>
+          <button id="proxyBtn" class="mini" type="button" data-t>pełny tester (po polsku)</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-log">
+      <header class="head"><h1 data-t>Dziennik</h1><p data-t>Co program robi i dlaczego coś się nie udało.</p><button id="logClear" class="mini" type="button" data-t>wyczyść</button></header>
+      <div class="card logcard"><div id="log"></div></div>
+    </section>
+
+    <section class="tab" id="tab-settings">
+      <header class="head"><h1 data-t>Ustawienia</h1><p data-t>Zapisują się same.</p></header>
+      <div class="card">
+        <h2 data-t>Motyw</h2>
+        <p class="hint" data-t>Kolory całego okna. „Auto” zmienia się z porą roku.</p>
+        <div id="themes"></div>
+        <label class="set"><span><b data-t>Animacje</b><small data-t>Płynne przejścia i ruch. Wyłącz, gdy komputer nie nadąża.</small></span><input id="optAnim" class="swi" type="checkbox" checked></label>
+      </div>
+      <div class="card">
+        <h2 data-t>Program</h2>
+        <label class="set"><span><b data-t>Łap linki ze schowka</b><small data-t>Skopiowany link do mega, filmu, skracacza albo pasty sam trafia do kolejki.</small></span><input id="optClip" class="swi" type="checkbox"></label>
+        <label class="set"><span><b data-t>Uruchamiaj z Windows</b><small data-t>Program startuje schowany przy zegarze.</small></span><input id="optAuto" class="swi" type="checkbox"></label>
+        <label class="set"><span><b data-t>Zamknięcie okna chowa program</b><small data-t>Pobieranie trwa dalej. Zakończysz je z ikony przy zegarze.</small></span><input id="optTray" class="swi" type="checkbox" checked></label>
+        <label class="set"><span><b data-t>Miniatury pobieranych plików</b><small data-t>Podgląd zdjęć i filmów, które właśnie dochodzą.</small></span><input id="optThumbs" class="swi" type="checkbox" checked></label>
+      </div>
+      <div class="card" id="cardManual">
+        <h2 data-t>Sortowanie wcześniej pobranych</h2>
+        <p class="hint" data-t>Wskaż folder, w którym każdy podfolder to jedna paczka. Najpierw zobaczysz podsumowanie, nic nie dzieje się bez zgody.</p>
+        <button id="manualBtn" class="ghost" type="button" data-t>Wybierz folder…</button>
+        <div id="manualBar" hidden>
+          <div id="manualText"></div>
+          <div class="row"><button id="manualGo" class="primary" type="button"><span data-t>Sortuj</span></button><button id="manualNo" class="ghost" type="button" data-t>Anuluj</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-about">
+      <header class="head"><h1 data-t>Jak to działa</h1><p data-t>Krótko: wklejasz linki, program robi resztę.</p></header>
+      <div class="card steps">
+        <div><i>1</i><p data-t>Wklejasz linki do mega, filmów, skracaczy albo past. Możesz wszystko naraz.</p></div>
+        <div><i>2</i><p data-t>Skracacze i pasty otwiera bypass.city. Jeśli poprosi o captchę, klikasz ją sam.</p></div>
+        <div><i>3</i><p data-t>Pliki z mega idą w kilku połączeniach naraz, są odszyfrowywane na Twoim komputerze i na końcu sprawdzane, czy są całe.</p></div>
+        <div><i>4</i><p data-t>Przerwane pobieranie rusza od tego samego miejsca, także po ponownym uruchomieniu programu.</p></div>
+        <div><i>5</i><p data-t>Filmy ze stron pobiera yt-dlp, a te, które działają tylko w przeglądarce, pomaga pobrać rozszerzenie.</p></div>
+      </div>
+      <div class="card" id="cardSites">
+        <h2 data-t>Obsługiwane strony</h2>
+        <p class="hint" data-t>Sprawdzone 23 grudnia 2026. Strony często się zmieniają, więc gdy któraś przestanie działać, zgłoś to.</p>
+        <div id="sites"></div>
+        <p class="hint" data-t>Skracacze i pasty (np. linkvertise, work.ink, rentry, pastebin) idą przez bypass.city. Filmy z innych stron, o ile nie mają DRM, możesz wysłać rozszerzeniem.</p>
+        <div class="row"><button class="mini go" type="button" data-repo="/issues/new?labels=strona&amp;title=Nowa%20strona%3A%20"><span data-t>Zaproponuj nową stronę</span></button><button class="mini" type="button" data-repo="/issues/new"><span data-t>Zgłoś błąd</span></button></div>
+      </div>
+      <div class="card" id="cardExt">
+        <h2 data-t>Rozszerzenia do przeglądarki</h2>
+        <p class="hint" data-t>Gdy nie da się skopiować linku, rozszerzenie złapie go ze strony i jednym kliknięciem wyśle do programu.</p>
+        <ul class="plain">
+          <li><b>Chrome, Edge, Brave, Opera</b><br><span data-t>Wejdź na chrome://extensions, włącz „Tryb dewelopera”, kliknij „Załaduj rozpakowane” i wskaż folder chrome-edge-brave-opera.</span></li>
+          <li><b>Zen</b><br><span data-t>W about:config przełącz xpinstall.signatures.required na false. Potem about:addons → kółko zębate → „Zainstaluj dodatek z pliku” → firefox-zen\MegaBypass.xpi.</span></li>
+          <li><b>Firefox</b><br><span data-t>Wejdź na about:debugging → „Ten Firefox” → „Tymczasowo wczytaj dodatek” i wskaż firefox-zen\MegaBypass.xpi. Zwykły Firefox zapomina go po zamknięciu.</span></li>
+        </ul>
+        <button id="extBtn" class="mini" type="button" data-t>Otwórz folder z rozszerzeniami</button>
+      </div>
+      <div class="card">
+        <h2 data-t>Zasady</h2>
+        <ul class="plain">
+          <li data-t>Pobieraj tylko to, do czego masz prawo. Za pobrane pliki odpowiadasz Ty.</li>
+          <li data-t>Program nie rozwiązuje captchy, nie łamie zabezpieczeń DRM i nie udaje człowieka.</li>
+          <li data-t>Nie ma konta, reklam ani statystyk. Linki, kolejka i ustawienia zostają na Twoim komputerze.</li>
+          <li data-t>SmartProxy łamie regulamin mega i działa tylko, gdy sam je włączysz.</li>
+          <li data-t>Program nie jest powiązany z mega ani z żadną ze stron, z których pobiera.</li>
+          <li data-t>Dostajesz go takim, jaki jest, bez gwarancji.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2 data-t>Licencja i podziękowania</h2>
+        <p class="hint" data-t>MegaBypass jest darmowy i otwarty, na licencji GNU GPL 3. Silnik mega jest wzorowany na MegaBasterd autorstwa tonikelope.</p>
+        <div class="row"><button class="mini" type="button" data-repo="">GitHub</button><button class="mini" type="button" data-open="https://github.com/tonikelope/megabasterd">MegaBasterd</button><button class="mini" type="button" data-open="https://github.com/yt-dlp/yt-dlp">yt-dlp</button><button class="mini" type="button" data-open="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL 3</button></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="jezyk.js"></script>
+  <script src="motywy.js"></script>
+  <script src="hosty.js"></script>
+  <script src="core.js"></script>
+  <script src="platform.js"></script>
+  <script src="panel.js"></script>
+</body>
+</html>

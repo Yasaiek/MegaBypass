@@ -1,0 +1,16 @@
+{
+  "manifest_version": 2,
+  "name": "MegaBypass by Yasaiek",
+  "version": "1.3.0",
+  "description": "Łapie linki i filmy z otwartej strony i wysyła je jednym kliknięciem do aplikacji MegaBypass.",
+  "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" },
+  "browser_specific_settings": {
+    "gecko": { "id": "megabypass@yasaiek", "strict_min_version": "128.0", "data_collection_permissions": { "required": ["none"] } }
+  },
+  "browser_action": { "default_title": "MegaBypass", "default_popup": "popup.html", "default_icon": { "16": "icon16.png", "48": "icon48.png" } },
+  "background": { "scripts": ["hosty.js", "core.js", "background.js"] },
+  "content_scripts": [
+    { "matches": ["<all_urls>"], "js": ["hosty.js", "core.js", "strona.js"], "all_frames": true, "run_at": "document_idle" }
+  ],
+  "permissions": ["webRequest", "webNavigation", "tabs", "clipboardWrite", "<all_urls>"]
+}

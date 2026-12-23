@@ -1,0 +1,79 @@
+<p align="center"><img src="docs/img/icon.png" width="96" alt=""></p>
+<h1 align="center">MegaBypass</h1>
+<p align="center">Wklejasz linki, program pobiera resztę: pliki i foldery z <b>mega.nz</b>, <b>filmy ze stron</b> i linki schowane za <b>skracaczami i pastami</b>.<br>Darmowy, otwarty, bez konta i bez reklam. Na Windows 10 i 11.</p>
+<p align="center"><a href="README.md">English</a> · <b>Polski</b></p>
+<p align="center">
+  <a href="https://github.com/Yasaiek/MegaBypass/releases/latest/download/MegaBypass-Setup.exe"><b>⬇ Pobierz MegaBypass-Setup.exe</b></a> &nbsp;·&nbsp;
+  <a href="https://yasaiek.github.io/MegaBypass/?lang=pl"><b>🌐 Strona z działającym demo</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/Yasaiek/MegaBypass/issues/new?labels=strona&title=Nowa%20strona%3A%20">Zaproponuj stronę</a> &nbsp;·&nbsp;
+  <a href="https://github.com/Yasaiek/MegaBypass/issues/new">Zgłoś błąd</a>
+</p>
+<p align="center"><img src="docs/img/home_pl.png" alt="MegaBypass" width="860"></p>
+
+## Obsługiwane strony
+
+Sprawdzone **23 grudnia 2026**. Strony często się zmieniają, więc gdy któraś przestanie działać, zgłoś to.
+
+| Strona | Stan | Uwagi |
+| --- | --- | --- |
+| **Mega** | ✅ działa | pliki i całe foldery, sprawdzane po pobraniu |
+| **CDA** | ✅ działa | bez Premium i DRM |
+| **VK** | ✅ działa | filmy publiczne |
+| **Vidara** | ✅ działa | wystarczy link |
+| **Streamcash** | ✅ działa | wystarczy link |
+| **Yourupload** | ✅ działa | wystarczy link |
+| **Mp4upload** | ✅ działa | wystarczy link |
+| **Vidmoly** | ✅ działa | wystarczy link |
+| **Dood** | ✅ działa | wystarczy link |
+| **Dtube** | ✅ działa | wystarczy link |
+| **Lulustream** | 🟡 z rozszerzeniem | przeglądarka z rozszerzeniem musi być włączona |
+| **Byse (Filemoon)** | 🟡 z rozszerzeniem | puść film i wyślij go rozszerzeniem |
+
+Skracacze i pasty (linkvertise, work.ink, rentry, pastebin i inne) idą przez bypass.city. Jeśli poprosi o captchę, klikasz ją sam. Filmy z innych stron możesz wysłać rozszerzeniem, o ile nie mają DRM.
+
+**Brakuje Twojej strony?** [Zaproponuj ją](https://github.com/Yasaiek/MegaBypass/issues/new?labels=strona&title=Nowa%20strona%3A%20) i podaj przykładowy link.
+
+## Co potrafi
+
+- **Własny silnik mega** – kilka połączeń na plik, wznawianie po ponownym uruchomieniu, ponawianie po błędach i sprawdzanie każdego gotowego pliku.
+- **Pliki ułożone po Twojemu** – cztery osobne opcje: folder na każdy link, zdjęcia i filmy osobno, nazwy 1, 2, 3…, usuwanie reszty. Albo żadna.
+- **Tryb „Seria”** – numeruje odcinki, zauważa braki, a nieudany odcinek trzyma swój numer, aż się go naprawi.
+- **Tester proxy** – wbudowany, do SmartProxy (niżej).
+- **12 języków i 12 motywów.**
+
+## Instalacja
+
+1. Pobierz [**MegaBypass-Setup.exe**](https://github.com/Yasaiek/MegaBypass/releases/latest/download/MegaBypass-Setup.exe) i uruchom go.
+2. Windows może ostrzec o nieznanym wydawcy, bo plik nie jest podpisany: *Więcej informacji* → *Uruchom mimo to*. Każde wydanie buduje z tego kodu GitHub Actions, a suma kontrolna jest obok, w `SHA256.txt`.
+3. Gotowe. Python, yt-dlp i ffmpeg są w środku, niczego nie trzeba doinstalowywać, uprawnienia administratora też nie są potrzebne. yt-dlp sam się odświeża, bo strony często się zmieniają.
+
+## Rozszerzenia do przeglądarki
+
+Gdy nie da się skopiować linku, rozszerzenie złapie go ze strony i jednym kliknięciem wyśle do programu. Są w folderze `extensions` obok programu (*Jak to działa* → *Otwórz folder z rozszerzeniami*) i [tutaj](extensions).
+
+- **Chrome, Edge, Brave, Opera** – `chrome://extensions` → *Tryb dewelopera* → *Załaduj rozpakowane* → folder `extensions/chrome-edge-brave-opera`.
+- **Zen** – w `about:config` przełącz `xpinstall.signatures.required` na `false` (Zen przyjmie wtedy każdy niepodpisany dodatek, więc uważaj, co instalujesz), potem `about:addons` → kółko zębate → *Zainstaluj dodatek z pliku* → `extensions/firefox-zen/MegaBypass.xpi`.
+- **Firefox** – `about:debugging` → *Ten Firefox* → *Tymczasowo wczytaj dodatek* → ten sam plik. Znika po zamknięciu Firefoksa.
+
+Rozszerzenie łączy się tylko z programem na Twoim komputerze (`127.0.0.1`).
+
+## SmartProxy – na własne ryzyko
+
+Mega daje każdemu ograniczony darmowy transfer. Gdy się skończy, SmartProxy może pobierać dalej przez proxy. **Domyślnie jest wyłączone i najpierw musisz zaakceptować ryzyko:**
+
+- łamie regulamin mega; mega może zablokować Twój adres IP, link albo konto,
+- darmowe proxy należą do obcych ludzi, którzy widzą Twój adres IP i to, że łączysz się z mega,
+- treść plików pozostaje zaszyfrowana, a każdy plik jest sprawdzany, więc podmieniony zostanie odrzucony.
+
+Bez SmartProxy nic nie tracisz: program sam poczeka, aż limit minie, i pobierze resztę.
+
+## Zasady
+
+- Pobieraj tylko to, do czego masz prawo. Za pobrane pliki odpowiadasz Ty.
+- Program nie rozwiązuje captchy, nie łamie zabezpieczeń DRM i nie udaje człowieka.
+- Nie ma konta, reklam ani statystyk. Linki, kolejka i ustawienia zostają w `%LOCALAPPDATA%\Sowka\MegaBypassSowka`.
+- Program nie jest powiązany z mega ani z żadną ze stron, z których pobiera. Dostajesz go bez gwarancji.
+
+## Licencja
+
+[GNU GPL 3](LICENSE). Silnik mega jest wzorowany na [MegaBasterd](https://github.com/tonikelope/megabasterd) autorstwa tonikelope (GPL-3.0). Filmy pobiera [yt-dlp](https://github.com/yt-dlp/yt-dlp).

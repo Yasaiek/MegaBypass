@@ -1,0 +1,68 @@
+; Inno Setup: MegaBypass-Setup.exe. Instaluje tylko dla bieżącego użytkownika, bez uprawnień administratora.
+; ISCC /DVersion=1.0.0 installer\megabypass.iss   (oczekuje gotowego dist\MegaBypass)
+#ifndef Version
+  #define Version "0.0.0"
+#endif
+[Setup]
+AppId={{6E0B4E0C-3D5B-4C57-9A1C-6C3A1E5B7F42}
+AppName=MegaBypass
+AppVersion={#Version}
+AppVerName=MegaBypass {#Version}
+AppPublisher=Yasaiek
+AppPublisherURL=https://github.com/Yasaiek/MegaBypass
+AppSupportURL=https://github.com/Yasaiek/MegaBypass/issues
+DefaultDirName={autopf}\MegaBypass
+PrivilegesRequired=lowest
+DisableProgramGroupPage=yes
+DisableDirPage=auto
+LicenseFile=..\LICENSE
+OutputDir=..\dist
+OutputBaseFilename=MegaBypass-Setup
+SetupIconFile=icon.ico
+UninstallDisplayIcon={app}\MegaBypass.exe
+Compression=lzma2/max
+SolidCompression=yes
+LZMANumBlockThreads=4
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0
+CloseApplications=yes
+RestartApplications=no
+WizardStyle=modern
+ShowLanguageDialog=auto
+
+[Languages]
+Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "pl"; MessagesFile: "compiler:Languages\Polish.isl"
+Name: "de"; MessagesFile: "compiler:Languages\German.isl"
+Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "it"; MessagesFile: "compiler:Languages\Italian.isl"
+Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
+Name: "uk"; MessagesFile: "compiler:Languages\Ukrainian.isl"
+Name: "tr"; MessagesFile: "compiler:Languages\Turkish.isl"
+Name: "ja"; MessagesFile: "compiler:Languages\Japanese.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\_internal"
+Type: filesandordirs; Name: "{app}\extensions"
+
+[Files]
+Source: "..\dist\MegaBypass\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Icons]
+Name: "{autoprograms}\MegaBypass"; Filename: "{app}\MegaBypass.exe"
+Name: "{autodesktop}\MegaBypass"; Filename: "{app}\MegaBypass.exe"; Tasks: desktopicon
+
+[Registry]
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "MegaBypassSowka"; Flags: uninsdeletevalue dontcreatekey
+
+[Run]
+Filename: "{app}\MegaBypass.exe"; Description: "{cm:LaunchProgram,MegaBypass}"; Flags: nowait postinstall skipifsilent
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}\tools"

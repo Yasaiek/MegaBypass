@@ -1,0 +1,60 @@
+# -*- coding: utf-8 -*-
+"""Dokłada do dist/MegaBypass to, co ma leżeć obok .exe: rozszerzenia, yt-dlp, ffmpeg i licencje.
+Wywołanie:  python installer/pack.py [folder z plikiem .exe]"""
+import hashlib
+import io
+import shutil
+import sys
+import urllib.request
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist" / "MegaBypass"
+YTDLP = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/"
+FFMPEG = "https://github.com/yt-dlp/FFmpeg-Builds/releases/latest/download/"
+
+
+def get(url):
+    with urllib.request.urlopen(url, timeout=120) as r:
+        return r.read()
+
+
+def checked(base, name, sums):
+    """Pobiera plik i porównuje go z sumą SHA-256 podaną w tym samym wydaniu."""
+    want = next(ln.split()[0] for ln in get(base + sums).decode().splitlines() if ln.split()[1:] and ln.split()[-1].lstrip("*") == name)
+    data = get(base + name)
+    if hashlib.sha256(data).hexdigest() != want.lower():
+        raise SystemExit("zła suma kontrolna: " + name)
+    return data
+
+
+assert (OUT / "MegaBypass.exe").exists(), OUT
+tools = OUT / "tools"
+shutil.rmtree(tools, ignore_errors=True)
+tools.mkdir()
+(tools / "yt-dlp.exe").write_bytes(checked(YTDLP, "yt-dlp.exe", "SHA2-256SUMS"))
+name = "ffmpeg-master-latest-win64-gpl-shared.zip"
+with zipfile.ZipFile(io.BytesIO(checked(FFMPEG, name, "checksums.sha256"))) as z:
+    for n in z.namelist():
+        p = Path(n)
+        if p.parent.name == "bin" and p.suffix.lower() in (".exe", ".dll") and p.name != "ffplay.exe":
+            (tools / p.name).write_bytes(z.read(n))
+        elif p.name.upper().startswith("LICENSE"):
+            (tools / "ffmpeg-LICENSE.txt").write_bytes(z.read(n))
+shutil.rmtree(OUT / "extensions", ignore_errors=True)
+for d in ("chrome-edge-brave-opera", "firefox-zen"):
+    shutil.copytree(ROOT / "extensions" / d, OUT / "extensions" / d)
+for f in ("LICENSE", "README.md", "README.pl.md"):
+    shutil.copy(ROOT / f, OUT / f)
+(OUT / "THIRD-PARTY.txt").write_text("""MegaBypass is licensed under GNU GPL 3 (see LICENSE). Source: https://github.com/Yasaiek/MegaBypass
+
+It is distributed together with:
+- Python, PSF License, https://www.python.org
+- Qt 6 / PySide6 (with Chromium), LGPL 3 and other licences, https://code.qt.io, https://doc.qt.io/qt-6/licensing.html
+- cryptography, Apache 2.0 / BSD, https://github.com/pyca/cryptography
+- yt-dlp, Unlicense; the .exe build is covered by GPL 3, https://github.com/yt-dlp/yt-dlp
+- FFmpeg, GPL 3 build, https://github.com/yt-dlp/FFmpeg-Builds, source: https://git.ffmpeg.org/ffmpeg.git
+The mega engine is modelled on MegaBasterd by tonikelope (GPL 3), https://github.com/tonikelope/megabasterd
+""", encoding="utf-8")
+print("dołożone:", sum(f.stat().st_size for f in tools.iterdir()) >> 20, "MB narzędzi")

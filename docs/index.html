@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>MegaBypass by Yasaiek</title>
+<meta name="description" content="MegaBypass: free Windows downloader for mega.nz, videos from sites and links hidden behind shorteners. 12 languages, no account, no ads, open source.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta property="og:title" content="MegaBypass">
+<meta property="og:description" content="Paste links, the program downloads the rest.">
+<meta property="og:image" content="https://yasaiek.github.io/MegaBypass/img/home.png">
+<link rel="icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#17130f;--soft:#5d544c;--hot:#ff6a3d;--pale:#ffe6dc;--line:#e6ddd6;--ok:#147a4b;--warn:#9a5b00}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Onest,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(44px,6vw,88px) max(5vw,16px)}
+.in{max-width:1180px;margin:0 auto}
+h1,h2,h3{margin:0;line-height:1.08;letter-spacing:-.025em;text-wrap:balance}
+h1{font-size:clamp(36px,5.6vw,66px);font-weight:800}
+h2{font-size:clamp(28px,3.6vw,42px);font-weight:800}
+h3{font-size:19px;letter-spacing:-.01em}
+p{margin:0;max-width:66ch}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:6px}
+nav{position:sticky;top:0;z-index:20;background:var(--hot);padding:12px max(5vw,16px)}
+nav .in{display:flex;align-items:center;gap:22px}
+nav img.logo{width:34px;height:34px;border-radius:9px}
+nav b{font-size:18px;margin-right:auto;display:flex;align-items:center;gap:10px}
+nav a.l{text-decoration:none;font-weight:500;font-size:15.5px}
+nav a.l:hover{text-decoration:underline;text-underline-offset:4px}
+.lang{position:relative}
+.lang button{font:500 15px/1 inherit;font-family:inherit;color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:9px;border:0;background:rgba(255,255,255,.55);border-radius:10px;padding:0 13px;min-height:42px}
+.lang img{width:22px;height:16px;border-radius:3px;object-fit:cover}
+.lang div{position:absolute;right:0;top:48px;background:#fff;border-radius:14px;padding:6px;box-shadow:0 18px 50px rgba(60,20,0,.28);width:190px;max-height:70vh;overflow:auto}
+.lang div button{width:100%;background:none}
+.lang div button:hover,.lang div .on{background:var(--pale)}
+[hidden]{display:none!important}
+.hero{background:var(--hot);padding-top:clamp(26px,4vw,54px);padding-bottom:0}
+.hero p{font-size:clamp(17px,1.6vw,20px);margin:18px 0 26px;max-width:56ch}
+.acts{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;border-radius:14px;font-weight:700;text-decoration:none;background:var(--ink);color:#fff}
+.btn.alt{background:rgba(255,255,255,.6);color:var(--ink)}
+.btn:hover{background:#3a2f27;color:#fff}
+.win{margin:clamp(28px,4vw,46px) auto 0;border-radius:16px 16px 0 0;overflow:hidden;background:#0a0a0d;box-shadow:0 -2px 0 rgba(255,255,255,.25) inset,0 26px 70px rgba(70,20,0,.45)}
+.bar{display:flex;align-items:center;gap:10px;height:38px;padding:0 14px;color:#cfc9d8;font-size:13.5px;background:#16151b}
+.bar img{width:18px;height:18px;border-radius:5px}
+.bar span{margin-left:auto;letter-spacing:.35em;color:#8b8696}
+iframe{display:block;width:100%;height:min(760px,78vh);border:0;background:#0e0e12}
+.under{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:center;justify-content:space-between;padding:18px 0 0}
+.under p{color:var(--soft);font-size:15.5px}
+.dots{display:flex;flex-wrap:wrap;gap:9px}
+.dots button{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--line);cursor:pointer;padding:0}
+.dots .on{box-shadow:0 0 0 2.5px var(--ink)}
+ol{list-style:none;margin:36px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px 34px;counter-reset:n}
+ol li{counter-increment:n;border-top:3px solid var(--ink);padding-top:14px}
+ol li::before{content:counter(n);display:block;font-weight:800;font-size:30px;line-height:1;margin-bottom:10px;color:var(--hot)}
+.pale{background:var(--pale)}
+.sort{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,4vw,60px);align-items:start;margin-top:30px}
+.sort label{display:flex;gap:13px;align-items:center;min-height:52px;padding:8px 0;border-bottom:1.5px solid #f3c8b6;cursor:pointer;font-weight:500}
+.sort input{width:24px;height:24px;flex:none;accent-color:var(--ink)}
+.tree{background:#fff;border-radius:18px;padding:22px 24px;font:500 15.5px/1.95 Consolas,"Cascadia Mono",monospace;min-height:330px;white-space:pre;overflow-x:auto;box-shadow:0 14px 40px rgba(120,40,10,.12)}
+.sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:0 34px;margin:30px 0 22px;border-top:3px solid var(--ink)}
+.sites div{padding:14px 0;border-bottom:1.5px solid var(--line)}
+.sites b{display:block;font-size:18.5px}
+.sites small{font-size:15px;color:var(--ok);font-weight:500}
+.sites .ext small{color:var(--warn)}
+.note{color:var(--soft);margin-bottom:22px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:30px 40px;margin-top:30px}
+.cols h3{margin-bottom:8px}
+.cols p{color:var(--soft);font-size:16px;overflow-wrap:anywhere}
+.risk{background:var(--ink);color:#fff}
+.risk ul,.rules{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px 44px}
+.risk li,.rules li{padding-left:26px;position:relative}
+.risk li::before,.rules li::before{content:"";position:absolute;left:0;top:.52em;width:11px;height:11px;border-radius:3px;background:var(--hot)}
+.risk h2{color:var(--hot)}
+.risk .lead{margin-top:14px;color:#e2d8d0}
+footer{border-top:1.5px solid var(--line);padding:34px max(5vw,16px) 46px;color:var(--soft);font-size:15.5px}
+footer .in{display:flex;flex-wrap:wrap;gap:14px 30px;justify-content:space-between}
+code{font:15px Consolas,monospace;background:var(--pale);padding:2px 7px;border-radius:6px}
+@media(max-width:860px){nav a.l{display:none}.sort{grid-template-columns:1fr}iframe{height:640px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<nav><div class="in">
+  <b><img class="logo" src="img/icon.png" alt="">MegaBypass</b>
+  <a class="l" href="#how" data-t>Jak to działa</a>
+  <a class="l" href="#sites" data-t>Obsługiwane strony</a>
+  <a class="l" href="#ext" data-t>Rozszerzenia do przeglądarki</a>
+  <a class="l" href="#rules" data-t>Zasady</a>
+  <div class="lang"><button id="lb" type="button" aria-haspopup="listbox"><img id="lf" alt=""><span id="ln"></span></button><div id="ll" hidden></div></div>
+</div></nav>
+
+<header class="band hero"><div class="in">
+  <h1 data-t>Wklej linki. Program pobierze resztę.</h1>
+  <p data-t>Darmowy program na Windows do pobierania z mega, filmów ze stron i linków schowanych za skracaczami. Bez konta i bez reklam.</p>
+  <div class="acts"><a class="btn" href="https://github.com/Yasaiek/MegaBypass/releases/latest/download/MegaBypass-Setup.exe" data-t>Pobierz na Windows</a><a class="btn alt" href="#install" data-t>Instalacja</a><a class="btn alt" href="https://github.com/Yasaiek/MegaBypass">GitHub</a></div>
+  <div class="win"><div class="bar"><img src="img/icon.png" alt="">MegaBypass by Yasaiek<span aria-hidden="true">–□×</span></div><iframe id="demo" title="MegaBypass" loading="lazy"></iframe></div>
+</div></header>
+<div style="padding:0 max(5vw,16px)"><div class="in under"><p data-t>To działające demo: klikaj śmiało, nic się naprawdę nie pobiera.</p><div class="dots" id="dots"></div></div></div>
+
+<section class="band" id="how"><div class="in">
+  <h2 data-t>Jak to działa</h2>
+  <ol>
+    <li data-t>Wklejasz linki do mega, filmów, skracaczy albo past. Możesz wszystko naraz.</li>
+    <li data-t>Skracacze i pasty otwiera bypass.city. Jeśli poprosi o captchę, klikasz ją sam.</li>
+    <li data-t>Pliki z mega idą w kilku połączeniach naraz, są odszyfrowywane na Twoim komputerze i na końcu sprawdzane, czy są całe.</li>
+    <li data-t>Przerwane pobieranie rusza od tego samego miejsca, także po ponownym uruchomieniu programu.</li>
+    <li data-t>Filmy ze stron pobiera yt-dlp, a te, które działają tylko w przeglądarce, pomaga pobrać rozszerzenie.</li>
+  </ol>
+</div></section>
+
+<section class="band pale"><div class="in">
+  <h2 data-t>Sam wybierasz, jak ułożyć pliki</h2>
+  <div class="sort">
+    <div id="opts">
+      <label><input type="checkbox" id="o-folders" checked><span data-t>każdy link do osobnego folderu 1, 2, 3…</span></label>
+      <label><input type="checkbox" id="o-split" checked><span data-t>rozdziel na Zdjęcia i Filmy</span></label>
+      <label><input type="checkbox" id="o-rename"><span data-t>zmień nazwy plików na 1, 2, 3…</span></label>
+      <label><input type="checkbox" id="o-clean"><span data-t>usuń pozostałe pliki (txt, reklamy i inne)</span></label>
+    </div>
+    <div class="tree" id="tree" aria-live="polite"></div>
+  </div>
+</div></section>
+
+<section class="band" id="sites"><div class="in">
+  <h2 data-t>Obsługiwane strony</h2>
+  <div class="sites" id="list"></div>
+  <p class="note" data-t>Sprawdzone 23 grudnia 2026. Strony często się zmieniają, więc gdy któraś przestanie działać, zgłoś to.</p>
+  <p class="note" data-t>Skracacze i pasty (np. linkvertise, work.ink, rentry, pastebin) idą przez bypass.city. Filmy z innych stron, o ile nie mają DRM, możesz wysłać rozszerzeniem.</p>
+  <div class="acts"><a class="btn" href="https://github.com/Yasaiek/MegaBypass/issues/new?labels=strona&amp;title=Nowa%20strona%3A%20" data-t>Zaproponuj nową stronę</a><a class="btn alt" style="background:var(--pale)" href="https://github.com/Yasaiek/MegaBypass/issues/new" data-t>Zgłoś błąd</a></div>
+</div></section>
+
+<section class="band pale" id="ext"><div class="in">
+  <h2 data-t>Rozszerzenia do przeglądarki</h2>
+  <p style="margin-top:14px" data-t>Gdy nie da się skopiować linku, rozszerzenie złapie go ze strony i jednym kliknięciem wyśle do programu.</p>
+  <div class="cols">
+    <div><h3>Chrome, Edge, Brave, Opera</h3><p data-t>Wejdź na chrome://extensions, włącz „Tryb dewelopera”, kliknij „Załaduj rozpakowane” i wskaż folder chrome-edge-brave-opera.</p></div>
+    <div><h3>Zen</h3><p data-t>W about:config przełącz xpinstall.signatures.required na false. Potem about:addons → kółko zębate → „Zainstaluj dodatek z pliku” → firefox-zen\MegaBypass.xpi.</p></div>
+    <div><h3>Firefox</h3><p data-t>Wejdź na about:debugging → „Ten Firefox” → „Tymczasowo wczytaj dodatek” i wskaż firefox-zen\MegaBypass.xpi. Zwykły Firefox zapomina go po zamknięciu.</p></div>
+  </div>
+</div></section>
+
+<section class="band risk"><div class="in">
+  <h2>SmartProxy: <span data-t>na własne ryzyko</span></h2>
+  <p class="lead" data-t>Pomaga pobierać dalej, gdy skończy się darmowy limit transferu mega. Domyślnie jest wyłączone.</p>
+  <ul>
+    <li data-t>Obchodzenie limitu transferu przez proxy łamie regulamin mega. Mega może zablokować Twój adres IP, link albo konto.</li>
+    <li data-t>Darmowe proxy należą do obcych ludzi. Widzą Twój adres IP i to, że łączysz się z mega.</li>
+    <li data-t>Treść plików jest szyfrowana, a każdy plik po pobraniu jest sprawdzany, więc podmieniony zostanie odrzucony.</li>
+    <li data-t>Bez SmartProxy nic nie tracisz: program sam poczeka, aż limit minie, i pobierze resztę.</li>
+  </ul>
+</div></section>
+
+<section class="band" id="rules"><div class="in">
+  <h2 data-t>Zasady</h2>
+  <ul class="rules">
+    <li data-t>Pobieraj tylko to, do czego masz prawo. Za pobrane pliki odpowiadasz Ty.</li>
+    <li data-t>Program nie rozwiązuje captchy, nie łamie zabezpieczeń DRM i nie udaje człowieka.</li>
+    <li data-t>Nie ma konta, reklam ani statystyk. Linki, kolejka i ustawienia zostają na Twoim komputerze.</li>
+    <li data-t>SmartProxy łamie regulamin mega i działa tylko, gdy sam je włączysz.</li>
+    <li data-t>Program nie jest powiązany z mega ani z żadną ze stron, z których pobiera.</li>
+    <li data-t>Dostajesz go takim, jaki jest, bez gwarancji.</li>
+  </ul>
+</div></section>
+
+<section class="band pale" id="install"><div class="in">
+  <h2 data-t>Instalacja</h2>
+  <ol>
+    <li data-t>Pobierz MegaBypass-Setup.exe i uruchom go.</li>
+    <li data-t>Windows może ostrzec o nieznanym wydawcy, bo plik nie jest podpisany. Kliknij „Więcej informacji”, a potem „Uruchom mimo to”.</li>
+    <li data-t>Gotowe. Wszystko jest w środku: nie potrzebujesz niczego doinstalowywać ani uprawnień administratora.</li>
+  </ol>
+  <div class="acts" style="margin-top:34px"><a class="btn" href="https://github.com/Yasaiek/MegaBypass/releases/latest/download/MegaBypass-Setup.exe" data-t>Pobierz na Windows</a></div>
+</div></section>
+
+<footer><div class="in"><p data-t>MegaBypass jest darmowy i otwarty, na licencji GNU GPL 3. Silnik mega jest wzorowany na MegaBasterd autorstwa tonikelope.</p><span>© 2026 Yasaiek · <a href="https://github.com/Yasaiek/MegaBypass">GitHub</a> · <a href="https://github.com/tonikelope/megabasterd">MegaBasterd</a> · <a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a></span></div></footer>
+
+<script src="demo/jezyk.js"></script>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const SITES = [['Mega', 'pliki i całe foldery'], ['CDA', 'bez Premium i DRM'], ['VK', 'filmy publiczne'], ...['Vidara', 'Streamcash', 'Yourupload', 'Mp4upload', 'Vidmoly', 'Dood', 'Dtube'].map((n) => [n, 'wystarczy link']),
+    ['Lulustream', 'wymaga włączonej przeglądarki z rozszerzeniem', 1], ['Byse (Filemoon)', 'puść film i wyślij go rozszerzeniem', 1]];
+  const DOTS = { megabypass: '#8b5cf6,#22d3ee', loorek: '#36b3ff,#8a63ff', aurora: '#28cea8,#5c8cff', sunset: '#ff7656,#e24ea0', sakura: '#ff76b0,#b28cff', ocean: '#208aff,#28d4d4', forest: '#56ba5c,#debc50', cherry: '#e83e54,#ff8c5a', autumn: '#f08030,#d04e3c', winter: '#76bcff,#bca8ff', graphite: '#96a0bc,#6c769e' };
+  const NAMES = { megabypass: 'MegaBypass', loorek: 'Loorek', aurora: 'Zorza', sunset: 'Zachód słońca', sakura: 'Sakura', ocean: 'Ocean', forest: 'Las', cherry: 'Wiśnia', autumn: 'Jesień', winter: 'Zima', graphite: 'Grafit' };
+  let theme = 'megabypass';
+  const send = (m) => $('demo').contentWindow && $('demo').contentWindow.postMessage(m, '*');
+
+  const files = [['Film', 'klif.mp4'], ['', 'IMG_01.jpg'], ['', 'IMG_02.jpg'], ['', 'reklama.txt']];
+  const tree = () => {
+    const o = (k) => $('o-' + k).checked;
+    const root = {};
+    let photo = 0, video = 0, all = 0;
+    for (const [sub, name] of files) {
+      const kind = /jpg$/.test(name) ? 'Zdjęcia' : /mp4$/.test(name) ? 'Filmy' : '';
+      if (!kind && o('clean')) continue;
+      const path = [];
+      if (o('folders')) path.push('1');
+      if (!o('split') && !o('rename')) { if (!o('folders')) path.push(T('Wakacje')); if (sub) path.push(sub); } else if (o('split') && kind) path.push(kind);
+      const n = o('split') ? (kind === 'Filmy' ? ++video : kind ? ++photo : 0) : kind ? ++all : 0;
+      let at = root;
+      for (const p of path) at = at[p] = at[p] || {};
+      at[o('rename') && kind ? n + name.slice(name.lastIndexOf('.')) : name] = null;
+    }
+    const draw = (t, pre) => Object.entries(t).sort((a, b) => (b[1] !== null) - (a[1] !== null)).map(([k, v], i, all2) => { const end = i === all2.length - 1; return pre + (end ? '└─ ' : '├─ ') + k + (v ? '\\\n' + draw(v, pre + (end ? '   ' : '│  ')) : ''); }).join('\n');
+    $('tree').textContent = 'D:\\Pobrane\\\n' + draw(root, '');
+  };
+  const paint = () => {
+    $('list').replaceChildren(...SITES.map(([n, note, ext]) => { const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small'); if (ext) d.className = 'ext'; b.textContent = n; s.textContent = T(note); d.append(b, s); return d; }));
+    $('dots').replaceChildren(...Object.keys(DOTS).map((k) => { const b = document.createElement('button'); b.type = 'button'; b.style.background = `linear-gradient(135deg,${DOTS[k]})`; b.className = k === theme ? 'on' : ''; b.title = T(NAMES[k]); b.setAttribute('aria-label', T(NAMES[k])); b.onclick = () => { theme = k; send({ theme: k }); paint(); }; return b; }));
+    tree();
+  };
+  let extra = {};
+  const choose = async (code) => {
+    if (!LANGS[code]) code = 'en';
+    const dict = code === 'pl' ? {} : await (await fetch(`demo/lang/${code}.json`)).json();
+    setLang(code, { ...dict, ...(extra[code] || {}) });
+    try { localStorage.setItem('mb-lang', code); } catch (e) {}
+    $('lf').src = `demo/flagi/${code}.svg`; $('ln').textContent = LANGS[code];
+    send({ lang: code }); paint();
+  };
+  $('lb').onclick = (e) => {
+    e.stopPropagation();
+    const box = $('ll'); box.hidden = !box.hidden;
+    box.replaceChildren(...Object.keys(LANGS).map((c) => { const b = document.createElement('button'), i = document.createElement('img'); b.type = 'button'; b.className = c === LANG ? 'on' : ''; i.src = `demo/flagi/${c}.svg`; i.alt = ''; b.append(i, LANGS[c]); b.onclick = () => choose(c); return b; }));
+  };
+  document.addEventListener('click', () => { $('ll').hidden = true; });
+  addEventListener('message', (e) => { if (e.data && e.data.mbTheme && DOTS[e.data.mbTheme] && e.data.mbTheme !== theme) { theme = e.data.mbTheme; paint(); } });
+  for (const i of document.querySelectorAll('#opts input')) i.onchange = tree;
+  (async () => {
+    try { extra = await (await fetch('strona.json')).json(); } catch (e) {}
+    let want = new URLSearchParams(location.search).get('lang');
+    try { want = want || localStorage.getItem('mb-lang'); } catch (e) {}
+    want = want || (navigator.language || 'en').slice(0, 2);
+    if (!LANGS[want]) want = 'en';
+    $('demo').src = `demo/index.html?lang=${want}`;
+    await choose(want);
+  })();
+}
+</script>
+</body>
+</html>
