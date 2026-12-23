@@ -4,9 +4,9 @@ MegaBypass by Yasaiek – układanie pobranych plików z mega.
 
 Zwykły link, każda z czterech rzeczy osobno do wyboru (OPTIONS):
   folders – każdy link do własnego folderu 1, 2, 3...
-  split   – w nim (albo wprost) Zdjęcia i Filmy
+  split   – w nim (albo wprost) Zdjęcia i Filmy, po angielsku Photos i Videos itd. (NAMES)
   rename  – pliki nazywają się 1, 2, 3...
-  clean   – reszta plików (txt, dwie pierwsze plansze png i inne) jest usuwana
+  clean   – reszta plików (txt, dwie pierwsze plansze png i inne) jest usuwana, a gdy wybrano formaty: tylko te formaty
 Bez split i rename zostaje układ podfolderów z mega.
 Seria: <folder>/"Seria odc. N.mp4", napisy z nazwą swojego odcinka.
 Same operacje na dysku, bez sieci. Niczego gotowego nie nadpisuje.
@@ -19,6 +19,10 @@ import time
 from pathlib import Path
 
 PHOTOS, VIDEOS, OLD_OTHER, STAGING = "Zdjęcia", "Filmy", "Inne", "_pobieranie"
+NAMES = {"pl": (PHOTOS, VIDEOS), "en": ("Photos", "Videos"), "de": ("Fotos", "Videos"), "fr": ("Photos", "Vidéos"), "es": ("Fotos", "Vídeos"),
+         "it": ("Foto", "Video"), "pt": ("Fotos", "Vídeos"), "ru": ("Фото", "Видео"), "uk": ("Фото", "Відео"), "tr": ("Fotoğraflar", "Videolar"),
+         "ja": ("写真", "動画"), "zh": ("照片", "视频")}
+ALL_NAMES = sorted({n for pair in NAMES.values() for n in pair})
 PHOTO_EXT = set("jpg jpeg jfif png gif webp bmp tif tiff heic heif avif raw cr2 cr3 nef arw dng orf rw2".split())
 VIDEO_EXT = set("mp4 mkv avi mov wmv webm m4v flv mpg mpeg ts m2ts mts 3gp vob ogv divx rmvb asf f4v".split())
 SUB_EXT = set("srt ass ssa vtt sub idx sup txt".split())
@@ -42,6 +46,18 @@ def is_temp(p):
 def kind_of(name):
     e = ext_of(name)
     return "photo" if e in PHOTO_EXT else "video" if e in VIDEO_EXT else ""
+
+
+def formats_of(text):
+    """"TXT, .url;html" -> {"txt", "url", "html"}"""
+    return {x for x in re.split(r"[\s,;.*]+", str(text or "").lower()) if re.fullmatch(r"[a-z0-9_-]{1,12}", x)}
+
+
+def unwanted(job, name):
+    """Czy ten plik jest do usunięcia: wybrane formaty albo, bez wyboru, wszystko poza zdjęciami i filmami."""
+    if not job.clean:
+        return False
+    return ext_of(name) in job.formats if job.formats else not kind_of(name)
 
 
 def natural(s):
@@ -162,13 +178,13 @@ def mega_root(staging):
 
 def sort_file(job, f, last, taken):
     """Zdjęcie/film na swoje miejsce. last=False: o png z głównego folderu zdecyduje dopiero koniec linku.
-    job: number, base, staging, photos, videos i pola z OPTIONS. taken(base): numery zajęte przez inne linki w tym miejscu. -> nowa ścieżka albo None"""
+    job: number, base, staging, photos, videos, names, formats i pola z OPTIONS. taken(base): numery zajęte przez inne linki w tym miejscu. -> nowa ścieżka albo None"""
     kind = kind_of(f.name)
-    if not kind and (job.clean or not last):
+    if unwanted(job, f.name) or not kind and not last:
         return None
     tidy = job.split or job.rename
     root = mega_root(job.staging) if not last or not tidy else None
-    if not last and (not tidy or job.clean and ext_of(f.name) == "png" and root != Path(job.staging) and root == f.parent):
+    if not last and (not tidy or job.clean and not job.formats and ext_of(f.name) == "png" and root != Path(job.staging) and root == f.parent):
         return None  # układ folderów i plansze png ocenię dopiero, gdy jest cały link
     where = str(job.base)
     if job.folders:
@@ -181,7 +197,7 @@ def sort_file(job, f, last, taken):
         where = os.path.join(where, os.path.relpath(f.parent, base))
         where = os.path.normpath(where)
     elif kind and job.split:
-        where = os.path.join(where, PHOTOS if kind == "photo" else VIDEOS)
+        where = os.path.join(where, job.names[kind != "photo"])
     dst = put(f, where) if job.rename and kind else put_named(f, where)
     if not kind:
         return dst
@@ -278,7 +294,8 @@ def finish_series(job, episode_of, busy, moved=lambda p: None):
 class _Loose:
     """Udaje link, gdy sortuję folder wskazany ręcznie."""
 
-    def __init__(self, base, staging=""):
+    def __init__(self, base, staging="", names=NAMES["pl"], formats=()):
+        self.names, self.formats = names, set(formats)
         self.base, self.staging, self.number = base, staging, 0
         self.photos = self.videos = self.removed = 0
         self.folders = self.split = self.rename = self.clean = True
@@ -294,7 +311,7 @@ def migrate_old(base, taken=lambda base: ()):
         _migrated.add(key)
         for d in _dirs(base):
             if re.fullmatch(r"\d{1,9}", d.name):
-                for sub in (PHOTOS, VIDEOS):
+                for sub in ALL_NAMES:
                     p = os.path.join(d.path, sub)
                     for x in sorted(os.listdir(p)) if os.path.isdir(p) else ():
                         f = os.path.join(p, x)
@@ -320,7 +337,7 @@ def migrate_old(base, taken=lambda base: ()):
                 rmdir(base / k)
 
 
-def manual_sort(path, run, busy=(), taken=lambda base: ()):
+def manual_sort(path, run, busy=(), taken=lambda base: (), names=NAMES["pl"], formats=()):
     """Każdy podfolder wskazanego folderu to jeden link. run=False tylko liczy. busy: foldery robocze trwających pobrań."""
     if not path:
         return {"ok": False, "error": "nie wybrano folderu"}
@@ -340,7 +357,7 @@ def manual_sort(path, run, busy=(), taken=lambda base: ()):
         migrate_old(folder, taken)
     for d in _dirs(folder):
         if re.fullmatch(r"\d{1,9}", d.name):
-            for sub in (PHOTOS, VIDEOS):
+            for sub in ALL_NAMES:
                 p = os.path.join(d.path, sub)
                 out["renamed"] += sum(_stem_number(x) < 0 for x in os.listdir(p)) if os.path.isdir(p) else 0
     loose = []
@@ -366,21 +383,22 @@ def manual_sort(path, run, busy=(), taken=lambda base: ()):
             continue
         out["links"] += 1
         root = mega_root(k.path)
+        tmp = _Loose(folder, k.path, names, formats)
         if not run:
-            png = min(2, sum(f.parent == root and ext_of(f.name) == "png" for f in files))
-            out["photos"] += kinds.count("photo") - png
-            out["videos"] += kinds.count("video")
-            out["other"] += kinds.count("") + png
+            drop = [is_temp(f) or unwanted(tmp, f.name) for f in files]
+            png = 0 if formats else min(2, sum(f.parent == root and ext_of(f.name) == "png" for f in files))
+            out["photos"] += sum(x == "photo" and not d for x, d in zip(kinds, drop)) - png
+            out["videos"] += sum(x == "video" and not d for x, d in zip(kinds, drop))
+            out["other"] += sum(drop) + png
             continue
-        tmp = _Loose(folder, k.path)
-        clear_link(tmp, k.path, root, True, True, taken)
+        clear_link(tmp, k.path, root, not formats, True, taken)
         out["photos"] += tmp.photos
         out["videos"] += tmp.videos
         out["other"] += tmp.removed
         out["folders"] += bool(tmp.number)
     if loose:
         out["links"] += 1
-        tmp = _Loose(folder, folder)
+        tmp = _Loose(folder, folder, names)  # luzem: tylko zdjęcia i filmy, niczego nie usuwam
         for f in loose:
             if run:
                 sort_file(tmp, f, True, taken)

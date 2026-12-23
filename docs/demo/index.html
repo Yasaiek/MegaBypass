@@ -70,7 +70,16 @@
               <label class="check"><input id="optFolders" type="checkbox"><span data-t>każdy link do osobnego folderu 1, 2, 3…</span></label>
               <label class="check"><input id="optSplit" type="checkbox"><span data-t>rozdziel na Zdjęcia i Filmy</span></label>
               <label class="check"><input id="optRename" type="checkbox"><span data-t>zmień nazwy plików na 1, 2, 3…</span></label>
-              <label class="check"><input id="optClean" type="checkbox"><span data-t>usuń pozostałe pliki (txt, reklamy i inne)</span></label>
+              <label class="check"><input id="optClean" type="checkbox"><span data-t>usuń niepotrzebne pliki</span></label>
+              <div id="cleanBox" hidden>
+                <label class="check"><input type="radio" name="delMode" id="delAll" checked><span><span data-t>wszystko poza zdjęciami i filmami</span><small data-t>W tym dwa pierwsze obrazki png, bo to zwykle reklamy.</small></span></label>
+                <label class="check"><input type="radio" name="delMode" id="delPick"><span data-t>tylko wybrane formaty</span></label>
+                <div id="delWhat" hidden>
+                  <div id="delChips"></div>
+                  <input id="delOwn" type="text" spellcheck="false" data-ta aria-label="Inne formaty" data-tp placeholder="inne, np. psd, wav">
+                  <small id="delNote" data-t>Nie wybrano formatów, więc nic nie usunę.</small>
+                </div>
+              </div>
             </fieldset>
             <div class="row actions">
               <button id="start" class="primary" type="button"><span data-t>Start</span></button>

@@ -185,7 +185,8 @@ class File:
 class Job:
     """Jeden link."""
 
-    def __init__(self, jid, link, base, sort=(), series="", ep=0, skip=()):
+    def __init__(self, jid, link, base, sort=(), series="", ep=0, skip=(), names=None, formats=()):
+        self.names, self.formats = tuple(names or so.NAMES["pl"]), set(formats)  # nazwy folderów; formaty do usunięcia (puste = wszystko poza zdjęciami i filmami)
         self.id, self.link, self.base = jid, link, str(base)
         self.sort = [o for o in so.OPTIONS if o in sort]  # co zrobić z plikami po pobraniu; puste = zostają tak, jak w mega
         self.folders, self.split, self.rename, self.clean = (o in self.sort for o in so.OPTIONS)
@@ -197,7 +198,7 @@ class Job:
         self.lock = threading.RLock()
 
     def pack(self):
-        return {"id": self.id, "link": self.link, "base": self.base, "sort": self.sort, "series": self.series, "ep": self.ep,
+        return {"id": self.id, "link": self.link, "base": self.base, "sort": self.sort, "names": list(self.names), "formats": sorted(self.formats), "series": self.series, "ep": self.ep,
                 "skip": self.skip, "ready": self.ready, "number": self.number, "photos": self.photos, "videos": self.videos,
                 "removed": self.removed, "dead": self.dead, "missing": sorted(self.missing),
                 "files": [[f.rel, f.size, base64.b64encode(f.key).decode(), f.node, f.path, f.state if f.state in ("done", "skip") else "wait"]
@@ -294,6 +295,7 @@ class Engine:
         self.offline = False
         self.dirty = False
         self.proxies, self.banned, self.proxy_text, self.proxy_at = [], {}, "", 0.0
+        self.names = lambda: so.NAMES["pl"]  # foldery na zdjęcia i filmy w języku programu
         self.proxy_ok = False   # SmartProxy działa tylko, gdy użytkownik je włączył
         self._load_proxies()
         self._load()
@@ -314,7 +316,7 @@ class Engine:
             return
         for r in rows if isinstance(rows, list) else ():
             try:
-                j = Job(r["id"], r["link"], r["base"], r["sort"], r["series"], r["ep"], r["skip"])
+                j = Job(r["id"], r["link"], r["base"], r["sort"], r["series"], r["ep"], r["skip"], r.get("names"), r.get("formats") or ())
                 j.ready, j.number, j.missing = r["ready"], r["number"], set(r["missing"])
                 j.photos, j.videos, j.removed, j.dead = r["photos"], r["videos"], r["removed"], r["dead"]
                 for rel, size, key, node, path, state in r["files"]:
@@ -451,6 +453,9 @@ class Engine:
                 os.makedirs(root, exist_ok=True)
                 taken = {os.path.normcase(f.path) for j in self.jobs if j.state == "run" for f in j.files if f.state != "skip"}
                 for parts, size, key, node in items:
+                    if not job.series and so.unwanted(job, parts[-1]):  # i tak do usunięcia: szkoda na to limitu transferu
+                        job.removed += 1
+                        continue
                     f = File(self._id(), job, "/".join(clean(p) for p in parts), size, key, node)
                     f.path = self._place(root, parts, size, taken)
                     taken.add(os.path.normcase(f.path))
@@ -627,7 +632,7 @@ class Engine:
                     so.finish_series(job, self.episode_of, busy, self._moved)
             elif job.sort:
                 root = so.mega_root(job.staging)
-                so.clear_link(job, job.staging, root, job.clean and root != Path(job.staging), False, self._numbers, self._moved)
+                so.clear_link(job, job.staging, root, job.clean and not job.formats and root != Path(job.staging), False, self._numbers, self._moved)
                 so.rmdir(os.path.dirname(job.staging))
             with self.lock:
                 if job.files and all(f.state == "skip" for f in job.files) and job.dead:
@@ -1037,7 +1042,7 @@ class Engine:
         with self.lock:
             for i, link in enumerate(links):
                 jid = "%s-%d" % (time.strftime("%Y%m%d-%H%M%S"), self._id())
-                self.jobs.append(Job(jid, link, os.path.normpath(base), sort, series, eps[i] if i < len(eps) else 0, skip))
+                self.jobs.append(Job(jid, link, os.path.normpath(base), sort, series, eps[i] if i < len(eps) else 0, skip, self.names(), so.formats_of(q.get("del"))))
                 ids.append(jid)
         self.save()
         self.resume.set()
@@ -1087,7 +1092,7 @@ class Engine:
 
     def r_sortscan(self, q, _m, _b, run=False):
         try:
-            return so.manual_sort((q.get("dir") or "").strip(), run, self._busy_dirs(), self._numbers)
+            return so.manual_sort((q.get("dir") or "").strip(), run, self._busy_dirs(), self._numbers, self.names(), so.formats_of(q.get("del")))
         except OSError as ex:
             return {"ok": False, "error": self.net.describe(ex)}
 

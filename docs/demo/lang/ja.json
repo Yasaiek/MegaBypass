@@ -405,7 +405,7 @@
 "plik": "ファイル",
 "Seria": "シリーズ",
 "każdy link do osobnego folderu 1, 2, 3…": "リンクごとに 1、2、3… フォルダーへ",
-"rozdziel na Zdjęcia i Filmy": "Zdjęcia (写真) と Filmy (動画) に分ける",
+"rozdziel na Zdjęcia i Filmy": "写真と動画に分ける",
 "zmień nazwy plików na 1, 2, 3…": "ファイル名を 1、2、3… に変更",
 "usuń pozostałe pliki (txt, reklamy i inne)": "他のファイルを削除 (txt、広告など)",
 "{0} coś zmieniło": "{0} changed something",
@@ -428,5 +428,16 @@
 "Wersja {0}": "バージョン {0}",
 "Zaktualizuj do {0}": "{0} に更新",
 "Nie udało się zaktualizować": "更新に失敗しました",
-"Zaktualizowano do wersji {0}": "バージョン {0} に更新しました"
+"Zaktualizowano do wersji {0}": "バージョン {0} に更新しました",
+"usuń niepotrzebne pliki": "不要なファイルを削除",
+"wszystko poza zdjęciami i filmami": "写真と動画以外すべて",
+"W tym dwa pierwsze obrazki png, bo to zwykle reklamy.": "最初の2枚のpng画像も含みます (たいてい広告です)。",
+"tylko wybrane formaty": "選んだ形式だけ",
+"Inne formaty": "その他の形式",
+"inne, np. psd, wav": "その他 (例: psd, wav)",
+"Nie wybrano formatów, więc nic nie usunę.": "形式が選ばれていないので、何も削除しません。",
+"Do usunięcia na stałe: pliki {0} ({1}) oraz stare podfoldery.": "完全に削除: {0} ファイル ({1}) と古いサブフォルダー。",
+"Zdjęcia": "写真",
+"Filmy": "動画",
+"Pobrane": "ダウンロード"
 }

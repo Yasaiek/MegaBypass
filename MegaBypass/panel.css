@@ -330,6 +330,7 @@ body.anime .where { grid-template-columns: 1fr; }
 .pill.going #pillText { padding: 7px 0 8px 14px; font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pill.going small { display: block; padding-right: 14px; font-size: 12.5px; color: var(--sub, #a5a8b8); white-space: nowrap; }
 .tempo .pet { position: absolute; left: 50%; bottom: 6px; width: 112px; height: 60px; margin-left: -56px; overflow: visible; }
+.tempo .pet.big { width: 114px; height: 76px; margin-left: -57px; bottom: 1px; }
 .tempo .ground { position: absolute; left: 0; right: -64px; bottom: 0; height: 11px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .5) 0 16px, transparent 16px 32px, rgba(255, 255, 255, .28) 32px 38px, transparent 38px 64px) 0 6px / 64px 2px repeat-x, rgba(0, 0, 0, .28); animation: tground calc(var(--ground) / 3) linear infinite; }
 @keyframes tground { to { transform: translateX(-64px); } }
 .tempo .sky i { position: absolute; right: -60px; height: 2px; width: 34px; border-radius: 2px; background: rgba(255, 255, 255, .4); animation: twind var(--ground) linear infinite; }
@@ -340,26 +341,45 @@ body.anime .where { grid-template-columns: 1fr; }
 .pet .leg { transform-origin: 50% 8%; animation: tleg calc(var(--step) / 2) ease-in-out infinite alternate; }
 .pet .leg.late { animation-delay: calc(var(--step) / -2); }
 @keyframes tleg { from { transform: rotate(26deg); } to { transform: rotate(-26deg); } }
-.tempo[data-level="3"] .leg { animation-name: tgallop; }
-@keyframes tgallop { from { transform: rotate(52deg); } to { transform: rotate(-52deg); } }
 .pet .bob { animation: tbob calc(var(--step) / 2) ease-in-out infinite alternate; }
 @keyframes tbob { to { transform: translateY(-2px); } }
 .pet .crawl { transform-origin: 100% 100%; animation: tcrawl var(--step) ease-in-out infinite; }
 @keyframes tcrawl { 50% { transform: scaleX(1.09); } }
-.pet .hop { transform-origin: 50% 100%; animation: thop var(--step) infinite; }
-@keyframes thop { 0%, 100% { transform: translateY(0) scale(1.05, .93); animation-timing-function: cubic-bezier(.2, .7, .4, 1); } 45% { transform: translateY(-13px) rotate(-3deg); animation-timing-function: cubic-bezier(.6, 0, .8, .3); } 80% { transform: translateY(-3px) rotate(6deg); } }
-.pet .ears { transform-origin: 90% 100%; animation: tears var(--step) ease-in-out infinite; }
-@keyframes tears { 0%, 100% { transform: rotate(6deg); } 45% { transform: rotate(-26deg); } }
-.pet .hind { transform-origin: 80% 10%; animation: thind var(--step) ease-in-out infinite; }
-@keyframes thind { 0%, 100% { transform: rotate(0); } 40% { transform: rotate(34deg); } }
-.pet .fore { transform-origin: 10% 10%; animation: tfore var(--step) ease-in-out infinite; }
-@keyframes tfore { 0%, 100% { transform: rotate(8deg); } 45% { transform: rotate(-34deg); } }
-.pet .shade { transform-origin: 50% 50%; animation: tshade var(--step) ease-in-out infinite; }
-@keyframes tshade { 45% { transform: scaleX(.6); opacity: .18; } }
-.pet .run { transform-origin: 50% 60%; animation: trun calc(var(--step) / 2) ease-in-out infinite alternate; }
-@keyframes trun { from { transform: scaleX(.95) translateY(1px) rotate(-2deg); } to { transform: scaleX(1.05) translateY(-3px) rotate(2deg); } }
-.pet .tail { transform-origin: 100% 100%; animation: ttail var(--step) ease-in-out infinite alternate; }
-@keyframes ttail { from { transform: rotate(-9deg); } to { transform: rotate(12deg); } }
+/* królik i gepard: nogi zginają się w biodrze i kolanie */
+.pet .j{transform-box:view-box}
+.cheetah .body{animation:tcbody var(--step) ease-in-out infinite}
+.cheetah .hf.up,.cheetah .hb.up{animation:tcthigh var(--step) ease-in-out infinite}
+.cheetah .hf.lo,.cheetah .hb.lo{animation:tcshin var(--step) ease-in-out infinite}
+.cheetah .ff.up,.cheetah .fb.up{animation:tcarm var(--step) ease-in-out infinite}
+.cheetah .ff.lo,.cheetah .fb.lo{animation:tcwrist var(--step) ease-in-out infinite}
+.cheetah .hb{animation-delay:calc(var(--step)*-.1)!important}
+.cheetah .fb{animation-delay:calc(var(--step)*-.1)!important}
+.cheetah .tail{animation:tctail var(--step) ease-in-out infinite}
+.cheetah .head{animation:tchead var(--step) ease-in-out infinite}
+.pet .shade{transform-box:fill-box;transform-origin:50% 50%}
+.cheetah .shade{animation:tcshade var(--step) ease-in-out infinite}
+@keyframes tcbody{0%,100%{transform:translateY(-3px) rotate(-2deg)}25%{transform:translateY(1px)}50%{transform:translateY(-2px) rotate(3deg)}75%{transform:translateY(1px)}}
+@keyframes tcthigh{0%,100%{transform:rotate(58deg)}30%{transform:rotate(10deg)}50%{transform:rotate(-58deg)}75%{transform:rotate(-20deg)}}
+@keyframes tcshin{0%,100%{transform:rotate(12deg)}50%{transform:rotate(18deg)}75%{transform:rotate(62deg)}}
+@keyframes tcarm{0%,100%{transform:rotate(-62deg)}25%{transform:rotate(-12deg)}50%{transform:rotate(52deg)}75%{transform:rotate(10deg)}}
+@keyframes tcwrist{0%,100%{transform:rotate(-6deg)}25%{transform:rotate(-4deg)}50%{transform:rotate(18deg)}75%{transform:rotate(-78deg)}}
+@keyframes tctail{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(16deg)}}
+@keyframes tchead{0%,100%{transform:rotate(4deg)}50%{transform:rotate(-5deg)}}
+@keyframes tcshade{0%,100%{transform:scaleX(1.12)}50%{transform:scaleX(.8)}}
+.pet .rabbit .body{animation:trbody var(--step) infinite;transform-origin:62px 71px;transform-box:view-box}
+.rabbit .shade{animation:trshade var(--step) ease-in-out infinite}
+.rabbit .hf,.rabbit .hb{animation:trhind var(--step) ease-in-out infinite}
+.rabbit .ff,.rabbit .fb{animation:trfore var(--step) ease-in-out infinite}
+.rabbit .fb,.rabbit .hb{animation-delay:calc(var(--step)*-.05)}
+.rabbit .earf{animation:trear var(--step) ease-in-out infinite}
+.rabbit .earb{animation:trear var(--step) ease-in-out infinite;animation-delay:calc(var(--step)*-.06)}
+.rabbit .head{animation:trhead var(--step) ease-in-out infinite}
+@keyframes trbody{0%,100%{transform:translateY(0) scale(1.05,.92);animation-timing-function:cubic-bezier(.2,.7,.4,1)}15%{transform:translateY(-4px) rotate(-12deg) scale(.98,1.03)}42%{transform:translateY(-15px) rotate(-2deg) scale(1.03,.98);animation-timing-function:cubic-bezier(.6,0,.8,.4)}78%{transform:translateY(-2px) rotate(11deg)}}
+@keyframes trhind{0%,100%{transform:rotate(0)}18%{transform:rotate(38deg)}42%{transform:rotate(58deg)}78%{transform:rotate(-14deg)}}
+@keyframes trfore{0%,100%{transform:rotate(0)}18%{transform:rotate(-30deg)}42%{transform:rotate(-62deg)}70%{transform:rotate(-28deg)}}
+@keyframes trear{0%,100%{transform:rotate(10deg)}20%{transform:rotate(-24deg)}42%{transform:rotate(-32deg)}78%{transform:rotate(6deg)}}
+@keyframes trhead{0%,100%{transform:rotate(3deg)}42%{transform:rotate(4deg)}78%{transform:rotate(-9deg)}}
+@keyframes trshade{0%,100%{transform:scaleX(1.05);opacity:.32}42%{transform:scaleX(.65);opacity:.16}}
 .pet .fly { animation: tfly 1.7s ease-in-out infinite; }
 @keyframes tfly { 0%, 100% { transform: translate(0, -4px) rotate(-2deg); } 50% { transform: translate(4px, -9px) rotate(1deg); } }
 .pet .flame { transform-origin: 100% 50%; animation: tflame var(--step) ease-in-out infinite alternate; }
@@ -381,3 +401,13 @@ body.anime .where { grid-template-columns: 1fr; }
 #updLine b { display: block; font-size: 14.5px; font-weight: 600; }
 #updLine small { color: var(--dim); font-size: 13px; }
 @media (max-width: 760px) { #updBtn { justify-content: center; padding: 11px 0; } #updBtn span { display: none; } }
+
+/* co usuwać po pobraniu */
+#cleanBox { grid-column: 1 / -1; display: grid; gap: 8px; padding: 10px 0 2px 24px; }
+#cleanBox[hidden], #delWhat[hidden], #delNote[hidden] { display: none; }
+#cleanBox small { display: block; color: var(--dim); font-size: 12.5px; margin-top: 2px; }
+#delWhat { padding-left: 24px; }
+#delChips { display: flex; flex-wrap: wrap; gap: 6px; }
+#delChips .mini { min-width: 44px; min-height: 30px; font-size: 13px; }
+#delChips [aria-pressed="true"] { color: var(--text); font-weight: 650; border-color: rgba(var(--g1-rgb), .8); background: rgba(var(--g1-rgb), .28); }
+#delOwn { width: 100%; max-width: 320px; margin-top: 8px; }

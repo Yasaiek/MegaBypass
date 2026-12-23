@@ -259,10 +259,30 @@ function parseSeen(text) {
 const SORTS = { folders: 'optFolders', split: 'optSplit', rename: 'optRename', clean: 'optClean' };
 /** Co zrobić z plikami po pobraniu, np. "folders,split"; pusty = zostają tak, jak w mega. */
 const sortPicked = () => Object.keys(SORTS).filter((k) => $(SORTS[k]).checked).join(',');
+/** Formaty do usuwania: przyciski z gotowymi i pole na własne. */
+const DEL_READY = ['txt', 'url', 'lnk', 'html', 'nfo', 'pdf', 'docx', 'zip', 'rar', '7z', 'exe', 'mp3', 'srt', 'gif', 'png', 'webp'];
+const extList = (t) => [...new Set(String(t || '').toLowerCase().split(/[\s,;.*]+/).filter((x) => /^[a-z0-9_-]{1,12}$/.test(x)))];
+let delExt = [];
+/** Dla silnika: '' = wszystko poza zdjęciami i filmami. */
+const delPicked = () => ($('delPick').checked ? delExt.join(',') : '');
+/** Tylko wybrane formaty, ale żadnego nie wybrano = nie usuwaj nic. */
+const sortReal = () => ($('delPick').checked && !delExt.length ? sortPicked().split(',').filter((k) => k !== 'clean').join(',') : sortPicked());
+function paintClean() {
+  $('cleanBox').hidden = !$('optClean').checked;
+  $('delWhat').hidden = !$('delPick').checked;
+  $('delNote').hidden = delExt.length > 0;
+  $('delChips').replaceChildren(...DEL_READY.map((x) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'mini'; b.textContent = x;
+    b.setAttribute('aria-pressed', String(delExt.includes(x)));
+    b.onclick = () => { delExt = delExt.includes(x) ? delExt.filter((y) => y !== x) : [...delExt, x]; paintClean(); $('delChips').children[DEL_READY.indexOf(x)].focus(); saveSettings(); };
+    return b;
+  }));
+}
 const getDest = () => ({
   series: animeOn() ? cleanFolder($('animeName').value).split('\\')[0] : '', seen: parseSeen($('animeSeen').value),
   folder: $('folder').value.trim(), cda: $('cdaFolder').value.trim(),
-  anime: animeOn() ? cleanFolder($('animeName').value) : '', sort: animeOn() ? '' : sortPicked(),
+  anime: animeOn() ? cleanFolder($('animeName').value) : '', sort: animeOn() ? '' : sortReal(), del: delPicked(),
 });
 const joinDir = (base, sub) => (base ? base.replace(/[\\/]+$/, '') + '\\' + sub : '');
 const baseDir = (d) => d.folder || (defaultPath !== '.' ? defaultPath : '');
@@ -318,8 +338,8 @@ async function deliver(it, mega) {
     set(it, 'err', NO_BASE); log('err', NO_BASE); return;
   }
   try {
-    const { sort, series } = it.dest;
-    let extra = sort ? '&sort=' + (sort === true ? Object.keys(SORTS).join(',') : sort) : '';
+    const { sort, series, del } = it.dest;
+    let extra = sort ? '&sort=' + (sort === true ? Object.keys(SORTS).join(',') : sort) + (del ? '&del=' + encodeURIComponent(del) : '') : '';
     if (series) {
       // pojedynczy plik dostaje numer od razu (zgodnie z kolejnością linków), folder mega – po pobraniu
       const single = it.mega.map((u) => !/\/folder\/|#F!/i.test(u));
@@ -1473,7 +1493,7 @@ function exitState() {
 function panelState() {
   return {
     folder: $('folder').value.trim(), cdaFolder: $('cdaFolder').value.trim(), 
-    clip: $('optClip').checked, autostart: $('optAuto').checked, tray: $('optTray').checked, sort: sortPicked(), thumbs: $('optThumbs').checked,
+    clip: $('optClip').checked, autostart: $('optAuto').checked, tray: $('optTray').checked, sort: sortPicked(), delMode: $('delPick').checked ? 'pick' : 'all', delExt: delExt.join(','), thumbs: $('optThumbs').checked,
     bypass: useBypass(), proxyAuto: $('pxAuto').checked, smartproxy: $('optSmart').checked, update: $('optUpdate').checked, anim: $('optAnim').checked, theme, lang: langPref, anime: animeOn(), animeName: $('animeName').value.trim(), animeSeen: seenBySeries,
     links: $('links').value, queue: packQueue(), queueRun: running && !stopReq,
   };
@@ -1559,7 +1579,7 @@ async function boot() {
   }
   P.attention = () => P.appCall('attention', {});
 
-  const s = await P.settingsGet({ folder: '', cdaFolder: '', anime: false, animeName: '', animeSeen: {}, total: 0, clip: false, autostart: false, tray: true, sort: true, thumbs: true, bypass: true, proxyAuto: true, links: '', queue: [], queueRun: false, theme: 'megabypass', lang: 'auto', anim: true, smartproxy: false });
+  const s = await P.settingsGet({ folder: '', cdaFolder: '', anime: false, animeName: '', animeSeen: {}, total: 0, clip: false, autostart: false, tray: true, sort: true, thumbs: true, bypass: true, proxyAuto: true, links: '', queue: [], queueRun: false, theme: 'megabypass', lang: 'auto', anim: true, smartproxy: false, delMode: 'all', delExt: 'txt,url,lnk,html,nfo' });
   applyTheme(s.theme);
   await chooseLang(s.lang || 'auto', true);
   $('folder').value = s.folder || '';
@@ -1570,6 +1590,12 @@ async function boot() {
   $('animeBtn').setAttribute('aria-pressed', String(!!s.anime));
   $('optClip').checked = !!s.clip; $('optAuto').checked = !!s.autostart; $('optTray').checked = s.tray !== false;
   for (const k in SORTS) $(SORTS[k]).checked = s.sort === true || (typeof s.sort === 'string' && s.sort.split(',').includes(k)); $('optThumbs').checked = s.thumbs !== false;
+  $(s.delMode === 'pick' ? 'delPick' : 'delAll').checked = true;
+  delExt = extList(s.delExt);
+  $('delOwn').value = delExt.filter((x) => !DEL_READY.includes(x)).join(', ');
+  paintClean();
+  for (const id of ['optClean', 'delAll', 'delPick']) $(id).addEventListener('change', () => { paintClean(); saveSettings(); });
+  $('delOwn').addEventListener('input', () => { delExt = [...new Set([...delExt.filter((x) => DEL_READY.includes(x)), ...extList($('delOwn').value)])]; paintClean(); saveSettings(); });
   $(s.bypass === false ? 'modeMega' : 'modeBypass').checked = true;
   paintMode();
   paintDest();
@@ -1686,14 +1712,15 @@ async function boot() {
   });
 
   // ręczne sortowanie folderu z rzeczami pobranymi wcześniej
-  let manualDir = null;
+  let manualDir = null, manualDel = ''; // formaty z chwili podsumowania: sortuję dokładnie to, co było pokazane
   const manualHide = () => { manualDir = null; $('manualBar').hidden = true; };
   $('manualBtn').addEventListener('click', async () => {
     let dir = null;
     try { dir = await P.pickFolder($('folder').value.trim() || defaultPath || ''); } catch (e) { return toast(e.message || String(e), 'warn'); }
     if (!dir) return;
     let scan;
-    try { scan = await P.bridge('/sortscan?dir=' + encodeURIComponent(dir)); } catch (e) { return toast(e.message || String(e), 'warn'); }
+    manualDel = $('optClean').checked ? delPicked() : '';
+    try { scan = await P.bridge('/sortscan?dir=' + encodeURIComponent(dir) + '&del=' + encodeURIComponent(manualDel)); } catch (e) { return toast(e.message || String(e), 'warn'); }
     if (!scan || !scan.ok) {
       const why = (scan && scan.error) || 'nie udało się';
       log('warn', 'sortowanie ręczne: ' + why);
@@ -1711,7 +1738,7 @@ async function boot() {
     line(`${scan.links} ${pl(scan.links, 'paczka', 'paczki', 'paczek')} → foldery z numerami · ${scan.photos} ${pl(scan.photos, 'zdjęcie', 'zdjęcia', 'zdjęć')} · ${scan.videos} ${pl(scan.videos, 'film', 'filmy', 'filmów')}`);
     if (scan.renamed) line(`${scan.renamed} ${pl(scan.renamed, 'plik', 'pliki', 'plików')} w folderach z numerami dostanie nazwy 1, 2, 3…`);
     const warn = document.createElement('b');
-    warn.textContent = T(`Do usunięcia na stałe: ${scan.other} ${pl(scan.other, 'plik', 'pliki', 'plików')} (txt, plansze png i inne) oraz stare podfoldery.`);
+    warn.textContent = manualDel ? T(`Do usunięcia na stałe: pliki ${manualDel.replace(/,/g, ', ')} (${scan.other}) oraz stare podfoldery.`) : T(`Do usunięcia na stałe: ${scan.other} ${pl(scan.other, 'plik', 'pliki', 'plików')} (txt, plansze png i inne) oraz stare podfoldery.`);
     t.append(warn);
     if (scan.skipped) line(`Pominięte bez zmian: ${scan.skipped} (bez zdjęć i filmów albo wyglądają na program / grę).`);
     $('manualBar').hidden = false;
@@ -1724,7 +1751,7 @@ async function boot() {
     $('manualGo').disabled = true;
     log('step', 'sortuję wskazany folder…');
     try {
-      const r = await P.bridge('/sortrun?dir=' + encodeURIComponent(dir));
+      const r = await P.bridge('/sortrun?dir=' + encodeURIComponent(dir) + '&del=' + encodeURIComponent(manualDel));
       if (r && r.ok) {
         log('ok', `posortowane · ${counts(r)} · usunięte pliki: ${r.other}`);
         toast('Folder posortowany', 'ok');

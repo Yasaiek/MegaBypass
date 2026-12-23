@@ -405,7 +405,7 @@
 "plik": "file",
 "Seria": "Series",
 "każdy link do osobnego folderu 1, 2, 3…": "each link to its own folder 1, 2, 3…",
-"rozdziel na Zdjęcia i Filmy": "split into Zdjęcia (photos) and Filmy (videos)",
+"rozdziel na Zdjęcia i Filmy": "split into Photos and Videos",
 "zmień nazwy plików na 1, 2, 3…": "rename files to 1, 2, 3…",
 "usuń pozostałe pliki (txt, reklamy i inne)": "delete the other files (txt, ads and more)",
 "{0} coś zmieniło": "{0} changed something",
@@ -428,5 +428,16 @@
 "Wersja {0}": "Version {0}",
 "Zaktualizuj do {0}": "Update to {0}",
 "Nie udało się zaktualizować": "The update failed",
-"Zaktualizowano do wersji {0}": "Updated to version {0}"
+"Zaktualizowano do wersji {0}": "Updated to version {0}",
+"usuń niepotrzebne pliki": "delete unneeded files",
+"wszystko poza zdjęciami i filmami": "everything except photos and videos",
+"W tym dwa pierwsze obrazki png, bo to zwykle reklamy.": "Including the first two png images, which are usually ads.",
+"tylko wybrane formaty": "only the formats I pick",
+"Inne formaty": "Other formats",
+"inne, np. psd, wav": "others, e.g. psd, wav",
+"Nie wybrano formatów, więc nic nie usunę.": "No formats picked, so nothing will be deleted.",
+"Do usunięcia na stałe: pliki {0} ({1}) oraz stare podfoldery.": "To be deleted permanently: {0} files ({1}) and the old subfolders.",
+"Zdjęcia": "Photos",
+"Filmy": "Videos",
+"Pobrane": "Downloads"
 }

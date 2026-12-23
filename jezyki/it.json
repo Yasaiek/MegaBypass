@@ -405,7 +405,7 @@
 "plik": "file",
 "Seria": "Serie",
 "każdy link do osobnego folderu 1, 2, 3…": "ogni link nella propria cartella 1, 2, 3…",
-"rozdziel na Zdjęcia i Filmy": "dividi in Zdjęcia (foto) e Filmy (video)",
+"rozdziel na Zdjęcia i Filmy": "dividi in Foto e Video",
 "zmień nazwy plików na 1, 2, 3…": "rinomina i file in 1, 2, 3…",
 "usuń pozostałe pliki (txt, reklamy i inne)": "elimina gli altri file (txt, pubblicità e altro)",
 "{0} coś zmieniło": "{0} changed something",
@@ -428,5 +428,16 @@
 "Wersja {0}": "Versione {0}",
 "Zaktualizuj do {0}": "Aggiorna alla {0}",
 "Nie udało się zaktualizować": "Aggiornamento non riuscito",
-"Zaktualizowano do wersji {0}": "Aggiornato alla versione {0}"
+"Zaktualizowano do wersji {0}": "Aggiornato alla versione {0}",
+"usuń niepotrzebne pliki": "elimina i file inutili",
+"wszystko poza zdjęciami i filmami": "tutto tranne foto e video",
+"W tym dwa pierwsze obrazki png, bo to zwykle reklamy.": "Comprese le prime due immagini png, di solito pubblicità.",
+"tylko wybrane formaty": "solo i formati scelti",
+"Inne formaty": "Altri formati",
+"inne, np. psd, wav": "altri, es. psd, wav",
+"Nie wybrano formatów, więc nic nie usunę.": "Nessun formato scelto, non elimino nulla.",
+"Do usunięcia na stałe: pliki {0} ({1}) oraz stare podfoldery.": "Da eliminare per sempre: file {0} ({1}) e le vecchie sottocartelle.",
+"Zdjęcia": "Foto",
+"Filmy": "Video",
+"Pobrane": "Download"
 }

@@ -405,7 +405,7 @@
 "plik": "файл",
 "Seria": "Сериал",
 "każdy link do osobnego folderu 1, 2, 3…": "каждая ссылка в свою папку 1, 2, 3…",
-"rozdziel na Zdjęcia i Filmy": "разделить на Zdjęcia (фото) и Filmy (видео)",
+"rozdziel na Zdjęcia i Filmy": "разделить на Фото и Видео",
 "zmień nazwy plików na 1, 2, 3…": "переименовать файлы в 1, 2, 3…",
 "usuń pozostałe pliki (txt, reklamy i inne)": "удалить остальные файлы (txt, реклама и другое)",
 "{0} coś zmieniło": "{0} changed something",
@@ -428,5 +428,16 @@
 "Wersja {0}": "Версия {0}",
 "Zaktualizuj do {0}": "Обновить до {0}",
 "Nie udało się zaktualizować": "Не удалось обновить",
-"Zaktualizowano do wersji {0}": "Обновлено до версии {0}"
+"Zaktualizowano do wersji {0}": "Обновлено до версии {0}",
+"usuń niepotrzebne pliki": "удалять ненужные файлы",
+"wszystko poza zdjęciami i filmami": "всё, кроме фото и видео",
+"W tym dwa pierwsze obrazki png, bo to zwykle reklamy.": "Включая первые две картинки png: обычно это реклама.",
+"tylko wybrane formaty": "только выбранные форматы",
+"Inne formaty": "Другие форматы",
+"inne, np. psd, wav": "другие, напр. psd, wav",
+"Nie wybrano formatów, więc nic nie usunę.": "Форматы не выбраны, ничего не удалю.",
+"Do usunięcia na stałe: pliki {0} ({1}) oraz stare podfoldery.": "Будут удалены навсегда: файлы {0} ({1}) и старые подпапки.",
+"Zdjęcia": "Фото",
+"Filmy": "Видео",
+"Pobrane": "Загрузки"
 }

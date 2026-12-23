@@ -27,7 +27,7 @@ from urllib.parse import unquote, urljoin
 
 APP_NAME = "MegaBypass by Yasaiek"
 APP_ID = "MegaBypassSowka"
-VERSION = "1.0.1"  # nowy numer wypchnięty na main = nowe wydanie na GitHubie
+VERSION = "1.0.2"  # nowy numer wypchnięty na main = nowe wydanie na GitHubie
 FROZEN = bool(getattr(sys, "frozen", False))  # działa jako .exe
 BASE = Path(__file__).resolve().parent         # pliki programu
 ROOT = Path(sys.executable).resolve().parent if FROZEN else BASE  # folder, który widzi użytkownik
@@ -124,7 +124,7 @@ class Settings:
     DEFAULTS = {"folder": "", "total": 0, "clip": False, "autostart": False, "tray": True, "sort": True, "thumbs": True,
                 "bypass": True, "proxyAuto": True, "cdaFolder": "", "anime": False, "animeName": "", "animeSeen": {},
                 "links": "", "queue": [], "queueRun": False, "win": "", "theme": "megabypass", "lang": "auto",
-                "smartproxy": False, "update": True, "lastVersion": ""}
+                "smartproxy": False, "update": True, "lastVersion": "", "delMode": "all", "delExt": "txt,url,lnk,html,nfo"}
 
     def __init__(self):
         self.path = data_dir() / "ustawienia.json"
@@ -1509,6 +1509,7 @@ class MainWindow(QMainWindow):
         self.proxy = ProxyTester()
         self.mega = mega.Engine(data_dir(), QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DownloadLocation),
                                 self.proxy.engine(), Episodes.of, start=False)
+        self.mega.names = lambda: mega.so.NAMES.get(tr.code, mega.so.NAMES["en"])
         self.mega.proxy_ok = bool(self.settings.values.get("smartproxy"))
         if not (data_dir() / "smartproxy.txt").exists():
             old = old_proxy_list()

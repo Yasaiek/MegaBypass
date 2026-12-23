@@ -405,7 +405,7 @@
 "plik": "Datei",
 "Seria": "Serie",
 "każdy link do osobnego folderu 1, 2, 3…": "jeder Link in einen eigenen Ordner 1, 2, 3…",
-"rozdziel na Zdjęcia i Filmy": "in Zdjęcia (Fotos) und Filmy (Videos) aufteilen",
+"rozdziel na Zdjęcia i Filmy": "in Fotos und Videos aufteilen",
 "zmień nazwy plików na 1, 2, 3…": "Dateien in 1, 2, 3… umbenennen",
 "usuń pozostałe pliki (txt, reklamy i inne)": "übrige Dateien löschen (txt, Werbung usw.)",
 "{0} coś zmieniło": "{0} changed something",
@@ -428,5 +428,16 @@
 "Wersja {0}": "Version {0}",
 "Zaktualizuj do {0}": "Auf {0} aktualisieren",
 "Nie udało się zaktualizować": "Update fehlgeschlagen",
-"Zaktualizowano do wersji {0}": "Auf Version {0} aktualisiert"
+"Zaktualizowano do wersji {0}": "Auf Version {0} aktualisiert",
+"usuń niepotrzebne pliki": "unnötige Dateien löschen",
+"wszystko poza zdjęciami i filmami": "alles außer Fotos und Videos",
+"W tym dwa pierwsze obrazki png, bo to zwykle reklamy.": "Auch die ersten zwei png-Bilder, meist ist das Werbung.",
+"tylko wybrane formaty": "nur ausgewählte Formate",
+"Inne formaty": "Andere Formate",
+"inne, np. psd, wav": "andere, z. B. psd, wav",
+"Nie wybrano formatów, więc nic nie usunę.": "Keine Formate ausgewählt, es wird nichts gelöscht.",
+"Do usunięcia na stałe: pliki {0} ({1}) oraz stare podfoldery.": "Endgültig gelöscht werden: Dateien {0} ({1}) und die alten Unterordner.",
+"Zdjęcia": "Fotos",
+"Filmy": "Videos",
+"Pobrane": "Downloads"
 }

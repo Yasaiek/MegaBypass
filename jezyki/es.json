@@ -405,7 +405,7 @@
 "plik": "archivo",
 "Seria": "Serie",
 "każdy link do osobnego folderu 1, 2, 3…": "cada enlace en su carpeta 1, 2, 3…",
-"rozdziel na Zdjęcia i Filmy": "separar en Zdjęcia (fotos) y Filmy (vídeos)",
+"rozdziel na Zdjęcia i Filmy": "separar en Fotos y Vídeos",
 "zmień nazwy plików na 1, 2, 3…": "renombrar los archivos a 1, 2, 3…",
 "usuń pozostałe pliki (txt, reklamy i inne)": "borrar los demás archivos (txt, anuncios, etc.)",
 "{0} coś zmieniło": "{0} changed something",
@@ -428,5 +428,16 @@
 "Wersja {0}": "Versión {0}",
 "Zaktualizuj do {0}": "Actualizar a {0}",
 "Nie udało się zaktualizować": "La actualización falló",
-"Zaktualizowano do wersji {0}": "Actualizado a la versión {0}"
+"Zaktualizowano do wersji {0}": "Actualizado a la versión {0}",
+"usuń niepotrzebne pliki": "eliminar archivos innecesarios",
+"wszystko poza zdjęciami i filmami": "todo menos fotos y vídeos",
+"W tym dwa pierwsze obrazki png, bo to zwykle reklamy.": "Incluidas las dos primeras imágenes png, que suelen ser anuncios.",
+"tylko wybrane formaty": "solo los formatos elegidos",
+"Inne formaty": "Otros formatos",
+"inne, np. psd, wav": "otros, p. ej. psd, wav",
+"Nie wybrano formatów, więc nic nie usunę.": "No hay formatos elegidos, no se eliminará nada.",
+"Do usunięcia na stałe: pliki {0} ({1}) oraz stare podfoldery.": "Se eliminarán para siempre: archivos {0} ({1}) y las subcarpetas antiguas.",
+"Zdjęcia": "Fotos",
+"Filmy": "Vídeos",
+"Pobrane": "Descargas"
 }

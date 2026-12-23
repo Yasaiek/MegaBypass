@@ -405,7 +405,7 @@
 "plik": "文件",
 "Seria": "剧集",
 "każdy link do osobnego folderu 1, 2, 3…": "每个链接放入各自的 1、2、3… 文件夹",
-"rozdziel na Zdjęcia i Filmy": "分为 Zdjęcia (照片) 和 Filmy (视频)",
+"rozdziel na Zdjęcia i Filmy": "分为照片和视频",
 "zmień nazwy plików na 1, 2, 3…": "将文件重命名为 1、2、3…",
 "usuń pozostałe pliki (txt, reklamy i inne)": "删除其他文件 (txt、广告等)",
 "{0} coś zmieniło": "{0} changed something",
@@ -428,5 +428,16 @@
 "Wersja {0}": "版本 {0}",
 "Zaktualizuj do {0}": "更新到 {0}",
 "Nie udało się zaktualizować": "更新失败",
-"Zaktualizowano do wersji {0}": "已更新到版本 {0}"
+"Zaktualizowano do wersji {0}": "已更新到版本 {0}",
+"usuń niepotrzebne pliki": "删除不需要的文件",
+"wszystko poza zdjęciami i filmami": "除照片和视频外的所有文件",
+"W tym dwa pierwsze obrazki png, bo to zwykle reklamy.": "包括前两张 png 图片，通常是广告。",
+"tylko wybrane formaty": "仅所选格式",
+"Inne formaty": "其他格式",
+"inne, np. psd, wav": "其他，如 psd、wav",
+"Nie wybrano formatów, więc nic nie usunę.": "未选择格式，不会删除任何文件。",
+"Do usunięcia na stałe: pliki {0} ({1}) oraz stare podfoldery.": "将永久删除：{0} 文件（{1}）和旧的子文件夹。",
+"Zdjęcia": "照片",
+"Filmy": "视频",
+"Pobrane": "下载"
 }

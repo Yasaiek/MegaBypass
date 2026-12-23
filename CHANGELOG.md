@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2
+- You choose what gets deleted after a mega download: everything except photos and videos, or only the formats you pick (txt, url, zip, your own…). Such files are not downloaded at all, so they do not use up the transfer quota.
+- The photo and video folders are named in the language of the program (Photos and Videos, Fotos and Videos, Фото and Видео…). Folders you already have stay as they are.
+- The rabbit and the cheetah are redrawn and run with proper legs.
+
+Windows may warn about an unknown publisher, because the file is not code-signed. The checksum is in `SHA256.txt`.
+
 ## 1.0.1
 - The program updates itself: a new version downloads in the background, its checksum is verified and it installs when nothing is downloading and the window is hidden, or when you click the button. It waits while a full-screen game is running. Can be turned off in the settings. Version 1.0.0 has no updater, so install this one by hand.
 - The download speed is now shown by an animal at the bottom of the menu: snail, turtle, rabbit, cheetah and finally a rocket. The faster the download, the faster it runs. Turning animations off in the settings stops it.

@@ -405,7 +405,7 @@
 "plik": "dosya",
 "Seria": "Dizi",
 "każdy link do osobnego folderu 1, 2, 3…": "her bağlantı kendi klasörüne 1, 2, 3…",
-"rozdziel na Zdjęcia i Filmy": "Zdjęcia (fotoğraf) ve Filmy (video) olarak ayır",
+"rozdziel na Zdjęcia i Filmy": "Fotoğraflar ve Videolar olarak ayır",
 "zmień nazwy plików na 1, 2, 3…": "dosyaları 1, 2, 3… diye adlandır",
 "usuń pozostałe pliki (txt, reklamy i inne)": "diğer dosyaları sil (txt, reklam ve diğerleri)",
 "{0} coś zmieniło": "{0} changed something",
@@ -428,5 +428,16 @@
 "Wersja {0}": "Sürüm {0}",
 "Zaktualizuj do {0}": "{0} sürümüne güncelle",
 "Nie udało się zaktualizować": "Güncelleme başarısız oldu",
-"Zaktualizowano do wersji {0}": "{0} sürümüne güncellendi"
+"Zaktualizowano do wersji {0}": "{0} sürümüne güncellendi",
+"usuń niepotrzebne pliki": "gereksiz dosyaları sil",
+"wszystko poza zdjęciami i filmami": "fotoğraf ve videolar dışındaki her şey",
+"W tym dwa pierwsze obrazki png, bo to zwykle reklamy.": "İlk iki png resmi de dahil, çünkü genelde reklamdır.",
+"tylko wybrane formaty": "yalnızca seçtiğim biçimler",
+"Inne formaty": "Diğer biçimler",
+"inne, np. psd, wav": "diğerleri, ör. psd, wav",
+"Nie wybrano formatów, więc nic nie usunę.": "Biçim seçilmedi, hiçbir şey silinmeyecek.",
+"Do usunięcia na stałe: pliki {0} ({1}) oraz stare podfoldery.": "Kalıcı olarak silinecek: {0} dosyaları ({1}) ve eski alt klasörler.",
+"Zdjęcia": "Fotoğraflar",
+"Filmy": "Videolar",
+"Pobrane": "İndirilenler"
 }

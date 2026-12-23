@@ -405,7 +405,7 @@
 "plik": "файл",
 "Seria": "Серіал",
 "każdy link do osobnego folderu 1, 2, 3…": "кожне посилання у свою папку 1, 2, 3…",
-"rozdziel na Zdjęcia i Filmy": "розділити на Zdjęcia (фото) і Filmy (відео)",
+"rozdziel na Zdjęcia i Filmy": "розділити на Фото й Відео",
 "zmień nazwy plików na 1, 2, 3…": "перейменувати файли на 1, 2, 3…",
 "usuń pozostałe pliki (txt, reklamy i inne)": "видалити решту файлів (txt, реклама тощо)",
 "{0} coś zmieniło": "{0} changed something",
@@ -428,5 +428,16 @@
 "Wersja {0}": "Версія {0}",
 "Zaktualizuj do {0}": "Оновити до {0}",
 "Nie udało się zaktualizować": "Не вдалося оновити",
-"Zaktualizowano do wersji {0}": "Оновлено до версії {0}"
+"Zaktualizowano do wersji {0}": "Оновлено до версії {0}",
+"usuń niepotrzebne pliki": "видаляти непотрібні файли",
+"wszystko poza zdjęciami i filmami": "усе, крім фото й відео",
+"W tym dwa pierwsze obrazki png, bo to zwykle reklamy.": "Зокрема перші дві картинки png: зазвичай це реклама.",
+"tylko wybrane formaty": "лише вибрані формати",
+"Inne formaty": "Інші формати",
+"inne, np. psd, wav": "інші, напр. psd, wav",
+"Nie wybrano formatów, więc nic nie usunę.": "Форматів не вибрано, нічого не видалю.",
+"Do usunięcia na stałe: pliki {0} ({1}) oraz stare podfoldery.": "Буде видалено назавжди: файли {0} ({1}) і старі підпапки.",
+"Zdjęcia": "Фото",
+"Filmy": "Відео",
+"Pobrane": "Завантаження"
 }

@@ -405,7 +405,7 @@
 "plik": "fichier",
 "Seria": "Série",
 "każdy link do osobnego folderu 1, 2, 3…": "chaque lien dans son dossier 1, 2, 3…",
-"rozdziel na Zdjęcia i Filmy": "séparer en Zdjęcia (photos) et Filmy (vidéos)",
+"rozdziel na Zdjęcia i Filmy": "séparer en Photos et Vidéos",
 "zmień nazwy plików na 1, 2, 3…": "renommer les fichiers en 1, 2, 3…",
 "usuń pozostałe pliki (txt, reklamy i inne)": "supprimer les autres fichiers (txt, pubs, etc.)",
 "{0} coś zmieniło": "{0} changed something",
@@ -428,5 +428,16 @@
 "Wersja {0}": "Version {0}",
 "Zaktualizuj do {0}": "Passer à la {0}",
 "Nie udało się zaktualizować": "La mise à jour a échoué",
-"Zaktualizowano do wersji {0}": "Mis à jour vers la version {0}"
+"Zaktualizowano do wersji {0}": "Mis à jour vers la version {0}",
+"usuń niepotrzebne pliki": "supprimer les fichiers inutiles",
+"wszystko poza zdjęciami i filmami": "tout sauf les photos et les vidéos",
+"W tym dwa pierwsze obrazki png, bo to zwykle reklamy.": "Y compris les deux premières images png, souvent des pubs.",
+"tylko wybrane formaty": "seulement les formats choisis",
+"Inne formaty": "Autres formats",
+"inne, np. psd, wav": "autres, p. ex. psd, wav",
+"Nie wybrano formatów, więc nic nie usunę.": "Aucun format choisi, rien ne sera supprimé.",
+"Do usunięcia na stałe: pliki {0} ({1}) oraz stare podfoldery.": "Seront supprimés définitivement : fichiers {0} ({1}) et les anciens sous-dossiers.",
+"Zdjęcia": "Photos",
+"Filmy": "Vidéos",
+"Pobrane": "Téléchargements"
 }
