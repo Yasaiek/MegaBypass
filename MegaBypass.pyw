@@ -27,7 +27,7 @@ from urllib.parse import unquote, urljoin
 
 APP_NAME = "MegaBypass by Yasaiek"
 APP_ID = "MegaBypassSowka"
-VERSION = "1.0.2"  # nowy numer wypchnięty na main = nowe wydanie na GitHubie
+VERSION = "1.0.3"  # nowy numer wypchnięty na main = nowe wydanie na GitHubie
 FROZEN = bool(getattr(sys, "frozen", False))  # działa jako .exe
 BASE = Path(__file__).resolve().parent         # pliki programu
 ROOT = Path(sys.executable).resolve().parent if FROZEN else BASE  # folder, który widzi użytkownik
@@ -122,7 +122,7 @@ def data_dir() -> Path:
 
 class Settings:
     DEFAULTS = {"folder": "", "total": 0, "clip": False, "autostart": False, "tray": True, "sort": True, "thumbs": True,
-                "bypass": True, "proxyAuto": True, "cdaFolder": "", "anime": False, "animeName": "", "animeSeen": {},
+                "bypass": True, "proxyAuto": True, "cdaFolder": "", "anime": False, "animeName": "", "animeStart": {}, "animeSeen": {},
                 "links": "", "queue": [], "queueRun": False, "win": "", "theme": "megabypass", "lang": "auto",
                 "smartproxy": False, "update": True, "lastVersion": "", "delMode": "all", "delExt": "txt,url,lnk,html,nfo"}
 
@@ -425,7 +425,7 @@ def update_ytdlp(pause=3600):
 
 
 class Episodes:
-    """Tryb anime: numery odcinków. Najwyższy odcinek w folderze + 1, z pominięciem obejrzanych i trwających."""
+    """Tryb anime: numery odcinków. Najwyższy odcinek w folderze + 1 albo od wybranego numeru, z pominięciem trwających."""
     VIDEO = {"mp4", "mkv", "avi", "mov", "wmv", "webm", "m4v", "flv", "mpg", "mpeg", "ts", "m2ts", "mts",
              "3gp", "ogv", "divx", "asf"}
     # te same wzory ma mostek (Bridge.java, EPISODE)
@@ -458,9 +458,8 @@ class Episodes:
         except OSError:
             return []
 
-    def last(self, folder, series):
-        return max([0] + [self.of(n, series) for n in self.names(folder)
-                          if os.path.splitext(n)[1][1:].lower() in self.VIDEO])
+    def have(self, folder, series):
+        return {self.of(n, series) for n in self.names(folder) if os.path.splitext(n)[1][1:].lower() in self.VIDEO} - {-1}
 
     def taken(self, folder, series, num):
         stem = ("%s odc. %d." % (series, num)).lower()
@@ -480,15 +479,16 @@ class Episodes:
         with self.lock:
             self.busy.get(self._key(folder, series), set()).discard(num)
 
-    def gaps(self, folder, series, seen=(), skip=()):
-        """Brakujące odcinki między pierwszym a ostatnim w folderze (bez obejrzanych i właśnie pobieranych) oraz następny."""
-        have = {self.of(n, series) for n in self.names(folder) if os.path.splitext(n)[1][1:].lower() in self.VIDEO} - {-1}
+    def gaps(self, folder, series, start=0, skip=()):
+        """Brakujące odcinki między pierwszym a ostatnim w folderze (od wybranego numeru, bez właśnie pobieranych) oraz następny."""
+        have = self.have(folder, series)
+        mine = {n for n in have if n >= start}
         with self.lock:
             busy = self.busy.setdefault(self._key(folder, series), set())
             self._forget(folder, busy)
-            gone = have | busy | set(seen)
-        missing = [n for n in range(min(have), max(have)) if n not in gone] if have else []
-        return {"missing": missing, "have": sorted(have), "busy": sorted(busy), "next": self.take(folder, series, skip, peek=True)[0]}
+            gone = have | busy
+        missing = [n for n in range(min(mine), max(mine)) if n not in gone] if mine else []
+        return {"missing": missing, "have": sorted(have), "busy": sorted(busy), "next": self.take(folder, series, skip, peek=True, start=start)[0]}
 
     @classmethod
     def hint(cls, text, series, nums):
@@ -500,16 +500,17 @@ class Episodes:
         found = {int(x) for x in re.findall(r"(?<!\d)(\d{1,4})(?![\dpx])", text)} & set(nums)
         return found.pop() if len(found) == 1 else 0
 
-    def take(self, folder, series, skip=(), count=1, peek=False):
+    def take(self, folder, series, skip=(), count=1, peek=False, start=0):
         """Kolejne wolne numery; peek=True tylko podgląda, niczego nie rezerwuje."""
         with self.lock:
             busy = self.busy.setdefault(self._key(folder, series), set())
             self._forget(folder, busy)
-            skip, n, out = set(skip), self.last(folder, series) + 1, []
+            n, over = mega.so.counter(self.have(folder, series), start)
+            skip, out = set(skip), []
             while len(out) < count:
                 if n not in busy and n not in skip and not self.taken(folder, series, n):
                     out.append(n)
-                n += 1
+                n = over(n + 1)
             if not peek:
                 busy.update(out)
             return out
@@ -597,7 +598,7 @@ class Cda:
     def _tmp(job):
         return Path(job["dir"]) / "_pobieranie_cda" / job["id"]
 
-    def add(self, url, folder, series="", skip=(), stream=None, title="", num=0):
+    def add(self, url, folder, series="", skip=(), stream=None, title="", num=0, start=0):
         """num: numer odcinka, gdy link naprawia wcześniejszy, nieudany (0 = następny wolny).
         stream: adres filmu złapany w przeglądarce (z rozszerzenia), title: tytuł karty, gdy strona nie poda własnego."""
         found, stream = self.parse(url), hosty.clean_stream(stream)
@@ -626,7 +627,7 @@ class Cda:
                         return {"ok": False, "error": "%s odc. %d już jest w folderze, więc nic nie zmieniam" % (series, num), "have": True}
                     self.episodes.reserve(folder, series, num)
                 else:
-                    num = self.episodes.take(folder, series, skip)[0] if series else 0
+                    num = self.episodes.take(folder, series, skip, start=start)[0] if series else 0
                 self._add(vid, page, folder, series, num, stream, re.sub(r"\s+", " ", str(title or "")).strip()[:200])
                 if series:
                     self._tmp(self.jobs[-1]).mkdir(parents=True, exist_ok=True)
@@ -1374,10 +1375,10 @@ class Backend(QObject):
 
     def m_episodes(self, _rid, a):
         return self.win.cda.episodes.take(a["dir"], a["series"], a.get("skip") or (), int(a.get("count", 1)),
-                                          bool(a.get("peek")))
+                                          bool(a.get("peek")), int(a.get("start") or 0))
 
     def m_gaps(self, _rid, a):
-        return self.win.cda.episodes.gaps(a["dir"], a["series"], a.get("seen") or (), a.get("skip") or ())
+        return self.win.cda.episodes.gaps(a["dir"], a["series"], int(a.get("start") or 0), a.get("skip") or ())
 
     def m_filmHint(self, rid, a):
         """Tytuł filmu (z Zen albo odczytany ze strony) i numer odcinka, na który wskazuje."""

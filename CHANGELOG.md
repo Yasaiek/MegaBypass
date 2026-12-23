@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3
+- The speed animals now move smoothly. A change of speed no longer makes them jump to another frame, their feet stay on the ground, and nothing is cut off at the edges.
+- Only one animal is on the track at a time, and short speed spikes or gaps between files no longer make it leave and run in again.
+- Series: instead of a list of watched episodes, you simply say which episode to start counting from. Leave it empty to continue after the last one in the folder.
+
+Windows may warn about an unknown publisher, because the file is not code-signed. The checksum is in `SHA256.txt`.
+
 ## 1.0.2
 - You choose what gets deleted after a mega download: everything except photos and videos, or only the formats you pick (txt, url, zip, your own…). Such files are not downloaded at all, so they do not use up the transfer quota.
 - The photo and video folders are named in the language of the program (Photos and Videos, Fotos and Videos, Фото and Видео…). Folders you already have stay as they are.

@@ -208,7 +208,7 @@ function set(it, status, msg) {
 }
 
 function setPill(mode, text, bps = 0, busy = false) {
-  $('pill').className = 'pill ' + mode;
+  $('pill').className = 'pill ' + mode + ($('pill').classList.contains('going') ? ' going' : ''); // o zwierzaku decyduje Tempo
   $('pillText').textContent = T(text);
   Tempo.show(bps, busy);
 }
@@ -246,16 +246,10 @@ function cleanFolder(name) {
     .map((p) => (/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(p) ? '_' + p : p))
     .join('\\');
 }
-/** "1, 2, 5-8" → [1, 2, 5, 6, 7, 8] */
-function parseSeen(text) {
-  const out = new Set();
-  for (const m of String(text || '').matchAll(/(\d{1,4})(?:\s*[-–]\s*(\d{1,4}))?/g)) {
-    const a = Number(m[1]);
-    const b = m[2] ? Number(m[2]) : a;
-    for (let n = Math.min(a, b); n <= Math.max(a, b); n++) out.add(n);
-  }
-  return [...out].sort((x, y) => x - y);
-}
+/** Od którego odcinka liczyć; 0 = następny po ostatnim w folderze. */
+const startNum = (text) => Number((String(text || '').match(/\d{1,4}/) || [0])[0]);
+/** Starsza wersja pamiętała obejrzane odcinki: po obejrzanych 1, 2, 3 liczę od 4. */
+const afterSeen = (seen) => { const n = String(seen || '').match(/\d{1,4}/g); return n ? Math.max(...n.map(Number)) + 1 : 0; };
 const SORTS = { folders: 'optFolders', split: 'optSplit', rename: 'optRename', clean: 'optClean' };
 /** Co zrobić z plikami po pobraniu, np. "folders,split"; pusty = zostają tak, jak w mega. */
 const sortPicked = () => Object.keys(SORTS).filter((k) => $(SORTS[k]).checked).join(',');
@@ -280,7 +274,7 @@ function paintClean() {
   }));
 }
 const getDest = () => ({
-  series: animeOn() ? cleanFolder($('animeName').value).split('\\')[0] : '', seen: parseSeen($('animeSeen').value),
+  series: animeOn() ? cleanFolder($('animeName').value).split('\\')[0] : '', start: startNum($('animeStart').value),
   folder: $('folder').value.trim(), cda: $('cdaFolder').value.trim(),
   anime: animeOn() ? cleanFolder($('animeName').value) : '', sort: animeOn() ? '' : sortReal(), del: delPicked(),
 });
@@ -299,7 +293,7 @@ function paintDest() {
   const auto = cdaDir({ ...d, cda: '' });
   $('cdaFolder').placeholder = on ? auto || T('folder z mega + nazwa serii') : `${auto || 'CDA'} · ${T('reszta stron osobno')}`;
   document.body.classList.toggle('anime', on);
-  for (const id of ['animeName', 'animeSeen']) $(id).parentElement.hidden = !on;
+  for (const id of ['animeName', 'animeStart']) $(id).parentElement.hidden = !on;
   $('animeInfo').hidden = !on;
   $('sorts').disabled = on;
   const m = megaDir(d);
@@ -316,8 +310,8 @@ async function paintNext(d, dir) {
   if (!P || P.name !== 'app') return;
   const seq = ++nextSeq;
   try {
-    const [n] = await P.appCall('episodes', { dir, series: d.series, skip: skipFor(d), peek: true });
-    const g = await P.appCall('gaps', { dir, series: d.series, seen: d.seen, skip: skipFor(d) });
+    const [n] = await P.appCall('episodes', { dir, series: d.series, skip: skipFor(d), start: d.start, peek: true });
+    const g = await P.appCall('gaps', { dir, series: d.series, start: d.start, skip: skipFor(d) });
     if (seq === nextSeq && animeOn()) $('animeInfo').textContent += T(` · następny: ${d.series} odc. ${n}`) + (g.missing.length ? T(` · brakuje: ${g.missing.slice(0, 20).join(', ')}`) : '');
   } catch (e) { /* tylko podpowiedź */ }
 }
@@ -346,11 +340,11 @@ async function deliver(it, mega) {
       if (single.length === 1 && single[0] && !it.eps && await askNum(it, where)) return;
       if (!it.eps && it.num) it.eps = [it.num];
       if (!it.eps && P.name === 'app') {
-        const nums = await P.appCall('episodes', { dir: where, series, skip: skipFor(it.dest, it), count: single.filter(Boolean).length });
+        const nums = await P.appCall('episodes', { dir: where, series, skip: skipFor(it.dest, it), start: it.dest.start, count: single.filter(Boolean).length });
         it.eps = single.map((s) => (s ? nums.shift() : 0));
       }
       if (single.length === 1 && single[0] && it.eps && it.eps[0]) { it.num = it.eps[0]; it.name = `${series} odc. ${it.num}`; }
-      extra = `&anime=${encodeURIComponent(series)}&ep=${(it.eps || []).join(',')}&skip=${skipFor(it.dest, it).join(',')}`;
+      extra = `&anime=${encodeURIComponent(series)}&ep=${(it.eps || []).join(',')}&skip=${skipFor(it.dest, it).join(',')}&start=${it.dest.start || 0}`;
     }
     const j = await P.bridge('/add?path=' + encodeURIComponent(where) + extra, { method: 'POST', body: it.mega.join('\n') });
     if (j && j.ok) {
@@ -745,9 +739,8 @@ const MAX_TRIES = 5;
 const failed = (it) => it.status === 'err' && (isFilm(it) || !!it.num);
 const sameDir = (a, b) => !!a && !!b && a.series.toLowerCase() === b.series.toLowerCase() && joinDir(a.cda || baseDir(a), a.anime).toLowerCase() === joinDir(b.cda || baseDir(b), b.anime).toLowerCase();
 
-/** Numery, których nie wolno dać nowym linkom: obejrzane i te, które czekają na naprawę. */
-const skipFor = (dest, me) => [...new Set([...(dest.seen || []),
-  ...items.filter((i) => i !== me && i.num && failed(i) && sameDir(i.dest, dest)).map((i) => i.num)])].sort((a, b) => a - b);
+/** Numery, których nie wolno dać nowym linkom: czekają na naprawę. */
+const skipFor = (dest, me) => [...new Set(items.filter((i) => i !== me && i.num && failed(i) && sameDir(i.dest, dest)).map((i) => i.num))].sort((a, b) => a - b);
 
 function willRetry(it) {
   if ((it.tries || 0) >= MAX_TRIES) return '';
@@ -766,7 +759,7 @@ const brokenNum = (it, n) => items.find((i) => i !== it && i.num === n && failed
 async function askNum(it, dir) {
   if (P.name !== 'app' || !it.dest.series || it.num || it.next) return false;
   let g;
-  try { g = await P.appCall('gaps', { dir, series: it.dest.series, seen: it.dest.seen, skip: skipFor(it.dest, it) }); } catch (e) { return false; }
+  try { g = await P.appCall('gaps', { dir, series: it.dest.series, start: it.dest.start, skip: skipFor(it.dest, it) }); } catch (e) { return false; }
   const lost = items.filter((i) => i !== it && i.num && failed(i) && i.retry !== 'soon' && sameDir(i.dest, it.dest)
     && (i.failedAt || 0) < (it.addedAt || 0) && !g.have.includes(i.num)).map((i) => i.num);
   const nums = [...new Set([...g.missing, ...lost])].sort((a, b) => a - b);
@@ -927,7 +920,7 @@ function guessNum(it) {
   while (r < same.length && !numOf(same[r])) r++;
   if (l < 0 || r >= same.length) return 0;
   const free = [];
-  for (let n = numOf(same[l]) + 1; n < numOf(same[r]); n++) if (!(it.dest.seen || []).includes(n)) free.push(n);
+  for (let n = numOf(same[l]) + 1; n < numOf(same[r]); n++) free.push(n);
   return free.length === r - l - 1 ? free[at - l - 1] : 0;
 }
 
@@ -960,7 +953,7 @@ async function startCda(it) {
   if (it.dest.anime && !dir) { set(it, 'err', NO_BASE); log('err', NO_BASE); return; }
   if (await askNum(it, dir)) return;
   try {
-    const r = await P.appCall('cdaAdd', { url: it.src, dir, series: it.dest.series, skip: skipFor(it.dest, it), stream: it.stream, title: it.title, num: it.num || 0 });
+    const r = await P.appCall('cdaAdd', { url: it.src, dir, series: it.dest.series, skip: skipFor(it.dest, it), start: it.dest.start, stream: it.stream, title: it.title, num: it.num || 0 });
     if (r.have) { it.retry = ''; set(it, 'got', r.error); return; }
     if (!r.ok) { it.retry = ''; it.tries = 0; set(it, 'err', `${site}: ${r.error}`); log('err', `„${label(it)}” — ${it.msg}`); return; }
     it.cda = r.id;
@@ -1394,14 +1387,14 @@ function start() {
   if (added || items.some((i) => i.status === 'wait')) run();
 }
 
-// obejrzane odcinki pamiętam osobno dla każdej nazwy
-let seenBySeries = {};
-const seenKey = () => cleanFolder($('animeName').value).toLowerCase();
-function rememberSeen() {
-  const k = seenKey();
-  const v = $('animeSeen').value.trim();
+// od którego odcinka liczyć, pamiętam osobno dla każdej nazwy
+let startBySeries = {};
+const startKey = () => cleanFolder($('animeName').value).toLowerCase();
+function rememberStart() {
+  const k = startKey();
+  const v = startNum($('animeStart').value);
   if (!k) return;
-  if (v) seenBySeries[k] = v; else delete seenBySeries[k];
+  if (v) startBySeries[k] = v; else delete startBySeries[k];
 }
 
 // ------------------------------------------------ pamięć między uruchomieniami
@@ -1439,6 +1432,7 @@ async function restoreQueue(list, wasRunning) {
   const roots = [];
   for (const q of list) {
     if (!q || typeof q.src !== 'string' || !LABEL[q.status]) continue;
+    if (q.dest && q.dest.seen && q.dest.start === undefined) q.dest.start = afterSeen(q.dest.seen);
     const root = roots[q.root] || (roots[q.root] = { visited: new Set(q.visited || []) });
     const it = { id: nextId++, src: q.src, depth: q.depth || 0, root, status: q.status, msg: q.msg || '', mega: q.mega || [],
       other: q.other || null, dest: q.dest || getDest(), cda: q.cda, jobs: q.jobs, stream: q.stream, title: q.title, page: q.page, name: q.name, num: q.num, next: q.next, addedAt: q.addedAt, failedAt: q.failedAt,
@@ -1494,7 +1488,7 @@ function panelState() {
   return {
     folder: $('folder').value.trim(), cdaFolder: $('cdaFolder').value.trim(), 
     clip: $('optClip').checked, autostart: $('optAuto').checked, tray: $('optTray').checked, sort: sortPicked(), delMode: $('delPick').checked ? 'pick' : 'all', delExt: delExt.join(','), thumbs: $('optThumbs').checked,
-    bypass: useBypass(), proxyAuto: $('pxAuto').checked, smartproxy: $('optSmart').checked, update: $('optUpdate').checked, anim: $('optAnim').checked, theme, lang: langPref, anime: animeOn(), animeName: $('animeName').value.trim(), animeSeen: seenBySeries,
+    bypass: useBypass(), proxyAuto: $('pxAuto').checked, smartproxy: $('optSmart').checked, update: $('optUpdate').checked, anim: $('optAnim').checked, theme, lang: langPref, anime: animeOn(), animeName: $('animeName').value.trim(), animeStart: startBySeries, animeSeen: {},
     links: $('links').value, queue: packQueue(), queueRun: running && !stopReq,
   };
 }
@@ -1579,14 +1573,16 @@ async function boot() {
   }
   P.attention = () => P.appCall('attention', {});
 
-  const s = await P.settingsGet({ folder: '', cdaFolder: '', anime: false, animeName: '', animeSeen: {}, total: 0, clip: false, autostart: false, tray: true, sort: true, thumbs: true, bypass: true, proxyAuto: true, links: '', queue: [], queueRun: false, theme: 'megabypass', lang: 'auto', anim: true, smartproxy: false, delMode: 'all', delExt: 'txt,url,lnk,html,nfo' });
+  const s = await P.settingsGet({ folder: '', cdaFolder: '', anime: false, animeName: '', animeStart: {}, animeSeen: {}, total: 0, clip: false, autostart: false, tray: true, sort: true, thumbs: true, bypass: true, proxyAuto: true, links: '', queue: [], queueRun: false, theme: 'megabypass', lang: 'auto', anim: true, smartproxy: false, delMode: 'all', delExt: 'txt,url,lnk,html,nfo' });
   applyTheme(s.theme);
   await chooseLang(s.lang || 'auto', true);
   $('folder').value = s.folder || '';
   $('cdaFolder').value = s.cdaFolder || '';
   $('animeName').value = s.animeName || '';
-  seenBySeries = s.animeSeen && typeof s.animeSeen === 'object' ? s.animeSeen : {};
-  $('animeSeen').value = seenBySeries[seenKey()] || '';
+  startBySeries = {};
+  for (const [k, v] of Object.entries(s.animeSeen || {})) if (afterSeen(v)) startBySeries[k] = afterSeen(v);
+  Object.assign(startBySeries, s.animeStart || {});
+  $('animeStart').value = startBySeries[startKey()] || '';
   $('animeBtn').setAttribute('aria-pressed', String(!!s.anime));
   $('optClip').checked = !!s.clip; $('optAuto').checked = !!s.autostart; $('optTray').checked = s.tray !== false;
   for (const k in SORTS) $(SORTS[k]).checked = s.sort === true || (typeof s.sort === 'string' && s.sort.split(',').includes(k)); $('optThumbs').checked = s.thumbs !== false;
@@ -1609,16 +1605,16 @@ async function boot() {
   $('links').value = s.links || '';
   const goOn = await restoreQueue(Array.isArray(s.queue) ? s.queue : [], !!s.queueRun);
 
-  $('animeName').addEventListener('input', () => { $('animeSeen').value = seenBySeries[seenKey()] || ''; });
-  $('animeSeen').addEventListener('input', rememberSeen);
-  ['folder', 'cdaFolder', 'animeName', 'animeSeen'].forEach((id) => $(id).addEventListener('input', () => { paintDest(); saveSoon(); }));
+  $('animeName').addEventListener('input', () => { $('animeStart').value = startBySeries[startKey()] || ''; });
+  $('animeStart').addEventListener('input', () => { const v = $('animeStart').value.replace(/\D/g, ''); if (v !== $('animeStart').value) $('animeStart').value = v; rememberStart(); });
+  ['folder', 'cdaFolder', 'animeName', 'animeStart'].forEach((id) => $(id).addEventListener('input', () => { paintDest(); saveSoon(); }));
   $('animeBtn').addEventListener('click', () => {
     $('animeBtn').setAttribute('aria-pressed', String(!animeOn()));
     paintDest();
     saveSettings();
     if (animeOn()) { $('animeName').focus(); $('animeName').select(); }
   });
-  ['folder', 'cdaFolder', 'animeName', 'animeSeen', 'optClip', 'optAuto', 'optTray', ...Object.values(SORTS), 'optThumbs'].forEach((id) => $(id).addEventListener('change', saveSettings));
+  ['folder', 'cdaFolder', 'animeName', 'animeStart', 'optClip', 'optAuto', 'optTray', ...Object.values(SORTS), 'optThumbs'].forEach((id) => $(id).addEventListener('change', saveSettings));
   ['modeBypass', 'modeMega'].forEach((id) => $(id).addEventListener('change', changeMode));
   $('proxyBtn').addEventListener('click', async () => {
     try {

@@ -227,9 +227,20 @@ def clear_link(job, folder, root, png_rule, temp, taken, moved=lambda p: None):
 
 
 # ------------------------------------------------------------------ seria
+def counter(have, start=0):
+    """Od którego odcinka liczyć: (pierwszy numer, funkcja przeskakująca nad tym, co już leży w folderze).
+    have: numery z folderu; start: od ilu kazał liczyć użytkownik (0 = po prostu następny po ostatnim)."""
+    have = [n for n in have if n >= max(start, 0)]
+    low, top = min(have, default=0), max(have, default=0)
+
+    def over(n):
+        return top + 1 if have and low <= n <= top else n
+    return (over(start) if start > 0 else max(top, 0) + 1), over
+
+
 def finish_series(job, episode_of, busy, moved=lambda p: None):
     """Filmy z linku -> "Seria odc. N", napisy z nazwą swojego odcinka, reszta pod własną nazwą.
-    job: base, staging, series, ep, skip, missing (ścieżki, których mega nie oddało – ich numery zostają wolne).
+    job: base, staging, series, ep, start, skip, missing (ścieżki, których mega nie oddało – ich numery zostają wolne).
     busy: numery nadane innym, trwającym linkom tej serii."""
     base, series = str(job.base), job.series
     gone = {str(p) for p in job.missing}
@@ -256,12 +267,15 @@ def finish_series(job, episode_of, busy, moved=lambda p: None):
         return any(x.lower().startswith(stem) for x in names())
 
     blocked = (set(job.skip) | set(busy)) - {job.ep}
-    n = job.ep or max([0] + [episode_of(x, series) for x in names() if ext_of(x) in VIDEO_EXT]) + 1
+    n, over = counter([episode_of(x, series) for x in names() if ext_of(x) in VIDEO_EXT], job.start)
+    if job.ep:
+        n, over = job.ep, lambda x: x
     by_stem = {}
     for v in videos:
         while True:
+            n = over(n)
             while n in blocked or taken(n):
-                n += 1
+                n = over(n + 1)
             if v in gone:
                 break
             dst = os.path.join(base, "%s odc. %d%s" % (series, n, os.path.splitext(v)[1]))
