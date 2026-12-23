@@ -61,7 +61,7 @@ Rozszerzenie łączy się tylko z programem na Twoim komputerze (`127.0.0.1`).
 
 Mega daje każdemu ograniczony darmowy transfer. Gdy się skończy, SmartProxy może pobierać dalej przez proxy. **Domyślnie jest wyłączone i najpierw musisz zaakceptować ryzyko:**
 
-- łamie regulamin mega; mega może zablokować Twój adres IP, link albo konto,
+- łamie regulamin mega i może łamać zasady innych stron; strona może zablokować Twój adres IP, link albo konto,
 - darmowe proxy należą do obcych ludzi, którzy widzą Twój adres IP i to, że łączysz się z mega,
 - treść plików pozostaje zaszyfrowana, a każdy plik jest sprawdzany, więc podmieniony zostanie odrzucony.
 

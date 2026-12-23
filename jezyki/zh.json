@@ -25,7 +25,7 @@
 "Nic się teraz nie pobiera.": "当前没有下载任务。",
 "Pomaga pobierać dalej, gdy skończy się darmowy limit transferu mega. Domyślnie jest wyłączone.": "mega 免费流量用完时帮助继续下载。默认关闭。",
 "Używasz na własne ryzyko": "风险自负",
-"Obchodzenie limitu transferu przez proxy łamie regulamin mega. Mega może zablokować Twój adres IP, link albo konto.": "用代理绕过流量限制违反 mega 的服务条款。mega 可能封锁你的 IP、链接或账号。",
+"Omijanie limitu transferu przez proxy łamie regulamin mega i może łamać zasady innych stron. Strona może zablokować Twój adres IP, link albo konto.": "用代理绕过流量限制违反 mega 的条款，也可能违反其他网站的规则。网站可能会封锁你的 IP 地址、链接或账号。",
 "Darmowe proxy należą do obcych ludzi. Widzą Twój adres IP i to, że łączysz się z mega.": "免费代理属于陌生人。他们能看到你的 IP 以及你在连接 mega。",
 "Treść plików jest szyfrowana, a każdy plik po pobraniu jest sprawdzany, więc podmieniony zostanie odrzucony.": "内容是加密的，每个文件下载后都会校验，被篡改的会被丢弃。",
 "Bez SmartProxy nic nie tracisz: program sam poczeka, aż limit minie, i pobierze resztę.": "不用 SmartProxy 也没有损失：程序会等限制结束再下载剩余部分。",

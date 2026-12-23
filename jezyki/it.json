@@ -25,7 +25,7 @@
 "Nic się teraz nie pobiera.": "Al momento non si scarica nulla.",
 "Pomaga pobierać dalej, gdy skończy się darmowy limit transferu mega. Domyślnie jest wyłączone.": "Aiuta a continuare quando finisce il limite gratuito di mega. È disattivato di default.",
 "Używasz na własne ryzyko": "A tuo rischio",
-"Obchodzenie limitu transferu przez proxy łamie regulamin mega. Mega może zablokować Twój adres IP, link albo konto.": "Aggirare il limite di traffico con i proxy viola i termini di mega. Mega può bloccare il tuo IP, il link o l'account.",
+"Omijanie limitu transferu przez proxy łamie regulamin mega i może łamać zasady innych stron. Strona może zablokować Twój adres IP, link albo konto.": "Aggirare il limite di trasferimento con i proxy viola i termini di mega e può violare le regole di altri siti. Un sito può bloccare il tuo indirizzo IP, il link o il tuo account.",
 "Darmowe proxy należą do obcych ludzi. Widzą Twój adres IP i to, że łączysz się z mega.": "I proxy gratuiti sono di sconosciuti. Vedono il tuo IP e che ti colleghi a mega.",
 "Treść plików jest szyfrowana, a każdy plik po pobraniu jest sprawdzany, więc podmieniony zostanie odrzucony.": "Il contenuto è cifrato e ogni file viene verificato alla fine, quindi uno alterato viene scartato.",
 "Bez SmartProxy nic nie tracisz: program sam poczeka, aż limit minie, i pobierze resztę.": "Senza SmartProxy non perdi nulla: il programma aspetta la fine del limite e scarica il resto.",

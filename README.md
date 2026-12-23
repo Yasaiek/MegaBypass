@@ -65,7 +65,7 @@ The extension talks only to the program on your computer (`127.0.0.1`).
 
 Mega gives everyone a limited free transfer quota. SmartProxy can continue through proxies when it runs out. **It is off by default, and you have to accept the risk first:**
 
-- it breaks mega's terms of service; mega may block your IP address, the link or your account,
+- it breaks mega's terms of service and may break the rules of other sites; a site may block your IP address, the link or your account,
 - free proxies belong to strangers, who can see your IP address and that you are connecting to mega,
 - file contents stay encrypted and every file is verified, so a tampered one is rejected.
 

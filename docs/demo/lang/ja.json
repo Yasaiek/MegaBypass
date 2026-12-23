@@ -25,7 +25,7 @@
 "Nic się teraz nie pobiera.": "現在ダウンロード中のものはありません。",
 "Pomaga pobierać dalej, gdy skończy się darmowy limit transferu mega. Domyślnie jest wyłączone.": "megaの無料転送量を使い切ったときに続行を助けます。初期状態ではオフです。",
 "Używasz na własne ryzyko": "自己責任でご利用ください",
-"Obchodzenie limitu transferu przez proxy łamie regulamin mega. Mega może zablokować Twój adres IP, link albo konto.": "プロキシで転送制限を回避することはmegaの利用規約違反です。IPアドレス、リンク、アカウントが停止される場合があります。",
+"Omijanie limitu transferu przez proxy łamie regulamin mega i może łamać zasady innych stron. Strona może zablokować Twój adres IP, link albo konto.": "プロキシで転送量制限を回避する行為はmegaの利用規約に違反し、他のサイトの規約にも違反する可能性があります。サイトがIPアドレス、リンク、アカウントをブロックすることがあります。",
 "Darmowe proxy należą do obcych ludzi. Widzą Twój adres IP i to, że łączysz się z mega.": "無料プロキシは他人のものです。あなたのIPアドレスとmegaへの接続が見えます。",
 "Treść plików jest szyfrowana, a każdy plik po pobraniu jest sprawdzany, więc podmieniony zostanie odrzucony.": "中身は暗号化され、ファイルごとに完了後の検査があるため、改ざんされたものは破棄されます。",
 "Bez SmartProxy nic nie tracisz: program sam poczeka, aż limit minie, i pobierze resztę.": "SmartProxyなしでも損はありません。制限が解けるまで待ち、残りをダウンロードします。",

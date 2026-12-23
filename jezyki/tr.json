@@ -25,7 +25,7 @@
 "Nic się teraz nie pobiera.": "Şu anda indirilen bir şey yok.",
 "Pomaga pobierać dalej, gdy skończy się darmowy limit transferu mega. Domyślnie jest wyłączone.": "mega'nın ücretsiz aktarım kotası bitince devam etmeye yardım eder. Varsayılan olarak kapalıdır.",
 "Używasz na własne ryzyko": "Risk size aittir",
-"Obchodzenie limitu transferu przez proxy łamie regulamin mega. Mega może zablokować Twój adres IP, link albo konto.": "Kotayı proxy ile aşmak mega'nın kurallarını ihlal eder. mega IP adresinizi, bağlantıyı veya hesabınızı engelleyebilir.",
+"Omijanie limitu transferu przez proxy łamie regulamin mega i może łamać zasady innych stron. Strona może zablokować Twój adres IP, link albo konto.": "Aktarım sınırını proxy ile aşmak mega'nın kurallarını ihlal eder ve diğer sitelerin kurallarını da ihlal edebilir. Site IP adresinizi, bağlantıyı veya hesabınızı engelleyebilir.",
 "Darmowe proxy należą do obcych ludzi. Widzą Twój adres IP i to, że łączysz się z mega.": "Ücretsiz proxy'ler yabancılara aittir. IP adresinizi ve mega'ya bağlandığınızı görürler.",
 "Treść plików jest szyfrowana, a każdy plik po pobraniu jest sprawdzany, więc podmieniony zostanie odrzucony.": "İçerik şifrelidir ve her dosya indirildikten sonra denetlenir, değiştirilmiş dosya reddedilir.",
 "Bez SmartProxy nic nie tracisz: program sam poczeka, aż limit minie, i pobierze resztę.": "SmartProxy olmadan bir şey kaybetmezsiniz: program kotanın dolmasını bekler ve kalanını indirir.",
