@@ -184,7 +184,12 @@ time.sleep(3)
 u.MoveWindow(h, 100, 60, 900, 640, True)
 time.sleep(1)
 u.PostMessageW(h, 0x10, 0, 0)
-assert p.wait(15) == 0
+try:
+    assert p.wait(15) == 0
+except subprocess.TimeoutExpired:
+    raise RuntimeError(f"program nie wyszedł: okno {u.IsWindow(h)}, widoczne {u.IsWindowVisible(h)}, zasobnik {settings()['tray']}")
+if (data / "zamykanie.txt").exists():
+    print("::warning::zamykanie: " + (data / "zamykanie.txt").read_text(encoding="utf-8"))
 s = settings()
 assert s["win"] == "100,60,1000,700,0" and "AbCdEfGh" in json.dumps(s), s
 ok("bez zasobnika krzyżyk zamyka program, a miejsce okna i kolejka są zapisane")

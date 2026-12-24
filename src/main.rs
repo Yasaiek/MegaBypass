@@ -29,7 +29,7 @@ fn main() {
     let core = app::Core::new(app::data_dir(), hidden, port);
     let c = core.clone();
     window::start(core, hidden, |w| { window::start_updates(w); util::spawn(move || c.started()) });
-    std::process::exit(0);
+    window::leave();
 }
 
 /// Sprawdzenie gotowego programu (installer/check.py): osobne dane, bez okna i bez sieci. Wynik trafia do pliku.
@@ -62,5 +62,5 @@ fn selftest(out: &str) {
         window::run(|w| w.quit());
     }));
     let _ = std::fs::remove_dir_all(&data);
-    std::process::exit(0);
+    window::leave();
 }

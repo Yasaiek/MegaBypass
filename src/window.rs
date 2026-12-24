@@ -27,6 +27,13 @@ impl HasWindowHandle for Handle {
         Ok(unsafe { WindowHandle::borrow_raw(RawWindowHandle::Win32(h)) })
     }
 }
+/// Koniec procesu, gdy wszystko jest już zapisane. Zwykłe wyjście zwalnia po kolei biblioteki, a te od WebView2 potrafią
+/// się przy tym zablokować na zawsze (inne wątki już nie żyją) i program zostawał w tle.
+pub fn leave() -> ! {
+    use windows::Win32::System::Threading::{GetCurrentProcess, TerminateProcess};
+    unsafe { let _ = TerminateProcess(GetCurrentProcess(), 0); }
+    std::process::exit(0)
+}
 pub struct Win { hwnd: HWND, icon: HICON, core: Arc<Core>, ui: OnceCell<WebView>, web: OnceCell<WebView>, waking: Cell<bool>, clip_tries: Cell<u32>, wanted: RefCell<String>, tester: RefCell<Option<(HWND, WebView)>>, web_shown: Cell<bool>, side: Cell<i32>, drag: Cell<bool>, busy: Cell<bool>, quitting: Cell<bool>, hinted: Cell<bool>, calm: Cell<i32>, upd_left: Cell<i32>, last_clip: RefCell<String>, last_url: RefCell<String>, data: PathBuf }
 
 type Task = Box<dyn FnOnce(&Rc<Win>) + Send>;
@@ -271,6 +278,7 @@ impl Win {
     /// Najpierw panel oddaje linki, kolejkę i ustawienia, dopiero potem wszystko się zamyka.
     pub fn quit(&self) {
         if self.quitting.replace(true) { return }
+        self.deadline(10.0, "panel albo silnik nie oddał sterowania");
         self.core.settings.set("win", json!(self.geometry()));
         unsafe { SetTimer(Some(self.hwnd), EXIT, 1500, None); } // panel nie odpowiada: zostaje to, co zapisał na bieżąco
         let asked = self.ui.get().is_some_and(|v| v.evaluate_script_with_callback("typeof exitState === 'function' ? exitState() : ''", |r| run(move |w| {
@@ -286,7 +294,16 @@ impl Win {
         self.tray(NIM_DELETE, "");
         unsafe { let _ = ShowWindow(self.hwnd, SW_HIDE); }
         self.core.close();
-        unsafe { PostQuitMessage(0) }
+        leave() // bez PostQuitMessage: strona w trakcie tworzenia ma własną pętlę komunikatów i połknęłaby WM_QUIT
+    }
+    /// Zamykany program nie może zostać w tle: po czasie kończy się sam i zapisuje, gdzie stanął.
+    fn deadline(&self, s: f64, why: &'static str) {
+        let file = self.core.data.join("zamykanie.txt");
+        spawn(move || {
+            nap(s);
+            let _ = std::fs::write(file, why);
+            leave()
+        });
     }
     fn geometry(&self) -> String {
         let mut p = WINDOWPLACEMENT { length: size_of::<WINDOWPLACEMENT>() as u32, ..Default::default() };

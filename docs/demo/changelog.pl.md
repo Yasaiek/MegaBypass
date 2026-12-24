@@ -4,6 +4,7 @@ Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG
 
 ## 2.0.4
 - ⚡ **Czytelniejszy podgląd układania.** Foldery i pliki mają ikonki, kolor pokazuje, z którego linku jest plik, a przy nowej nazwie widać starą.
+- 🐞 Program zamyka się do końca także wtedy, gdy zamkniesz go zaraz po uruchomieniu.
 
 ## 2.0.3
 - 🔧 **Sprawdzanie aktualizacji bez limitu.** GitHub pozwalał na 60 zapytań na godzinę z całego łącza, więc czasem wyskakiwało „Nie udało się sprawdzić aktualizacji”. Teraz program pyta w sposób, który nie ma takiego limitu.

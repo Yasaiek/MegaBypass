@@ -2,6 +2,7 @@
 
 ## 2.0.4
 - ⚡ **Clearer sorting preview.** Folders and files now have icons, colours show which link a file comes from, and next to a new name you see the old one.
+- 🐞 The program now closes completely even if you close it right after starting it.
 
 Windows may warn about an unknown publisher, because the file is not code-signed. The checksum is in `SHA256.txt`.
 
