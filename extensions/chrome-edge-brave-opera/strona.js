@@ -16,7 +16,7 @@
         if (v.startsWith('//')) v = location.protocol + v;
         if (!/^https?:\/\//i.test(v)) continue;
         v = MB.plain(v.trim());
-        if (seen.has(v) || !(MB.isMega(v) || MB.isVideo(v)) || (el.tagName === 'A' && MB.isYt(v))) continue; // polecane filmy z YouTube to nie to, co jest na stronie
+        if (seen.has(v) || !(MB.isMega(v) || MB.isVideo(v)) || (el.tagName === 'A' && MB.isOwn(v))) continue; // polecane filmy z YouTube itp. to nie to, co jest na stronie
         seen.add(v);
         found.push({ url: v, frame: el.tagName === 'IFRAME' });
       }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.2
+- ✨ **18+ sites.** The program now also downloads videos from adult sites. Paste the link as usual and pick the quality and format.
+- ✨ **Why is it slow?** When a download crawls, its card says whether your internet or the site is to blame. To find out, the program downloads a few MB from a test server.
+- ✨ **Update now.** A button in Settings → Updates checks, downloads and installs the new version at once, without waiting for the automatic update.
+- ✨ **Christmas themes.** Two new themes, Christmas and Christmas tree, with fairy lights and snow. In December the decorations appear in every theme; you can turn them off in Settings.
+- ⚡ **Smoother window.** Animations and progress bars take much less work, and file previews no longer freeze the window.
+- 🔧 **Clearer errors.** When a video from another site fails, the program says why: removed, paid, private or a server problem.
+
+Windows may warn about an unknown publisher, because the file is not code-signed. The checksum is in `SHA256.txt`.
+
 ## 1.1.1
 - ✨ **Conversion progress.** While a file is being converted, its card shows the percentage, the time left and how much space the finished file will take.
 - ✨ **Size before you download.** Under the format and quality you see how much an hour of video or sound usually takes.

@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "MegaBypass by Yasaiek",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Łapie linki i filmy z otwartej strony i wysyła je jednym kliknięciem do aplikacji MegaBypass.",
   "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" },
   "browser_specific_settings": {

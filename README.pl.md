@@ -27,6 +27,7 @@ Sprawdzone **23 grudnia 2026**. Strony często się zmieniają, więc gdy która
 | **Vidmoly** | ✅ działa | wystarczy link |
 | **Dood** | ✅ działa | wystarczy link |
 | **Dtube** | ✅ działa | wystarczy link |
+| **Strony 18+** | ✅ działa | wystarczy link; tylko dla dorosłych |
 | **Lulustream** | 🟡 z rozszerzeniem | przeglądarka z rozszerzeniem musi być włączona |
 | **Byse (Filemoon)** | 🟡 z rozszerzeniem | puść film i wyślij go rozszerzeniem |
 

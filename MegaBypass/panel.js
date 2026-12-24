@@ -188,7 +188,7 @@ function summary() {
   const done = items.filter((i) => FINISHED.includes(i.status)).length;
   $('empty').style.display = items.length ? 'none' : '';
   $('counter').textContent = items.length ? `${done}/${items.length}` : '';
-  $('barFill').style.width = items.length ? `${Math.round((done / items.length) * 100)}%` : '0';
+  $('barFill').style.transform = `translateX(${items.length ? Math.round((done / items.length) * 100) - 100 : -100}%)`;
   $('stop').disabled = !running;
   document.body.classList.toggle('busy', running);
   const n = MB.parseInput($('links').value).length;
@@ -536,7 +536,7 @@ function paintThumbs(j) {
       t = { key, kind, live: true, el: null, shown: false, tries: 0, nextTry: 0, busy: false };
       thumbTiles.set(key, t);
     }
-    if (t.el && d.size > 0) t.el.querySelector('.bar i').style.width = Math.min(100, (d.done / d.size) * 100).toFixed(1) + '%';
+    if (t.el && d.size > 0) t.el.querySelector('.bar i').style.transform = `translateX(${(Math.min(100, (d.done / d.size) * 100) - 100).toFixed(1)}%)`;
     liveThumb(t, d.file);
   }
   for (const [key, t] of thumbTiles) {
@@ -590,7 +590,7 @@ function paintDownloads(j) {
     let li = dlRows.get(d.id);
     if (!li) {
       li = document.createElement('li');
-      li.innerHTML = '<span class="nm"></span><span class="chip"></span><div class="pb"><div class="pf"></div></div><div class="meta"><span></span><span></span></div>';
+      li.innerHTML = '<span class="nm"></span><span class="chip"></span><div class="pb"><div class="pf"></div></div><div class="meta"><span></span><span></span></div><div class="why" hidden></div>';
       dlRows.set(d.id, li);
       list.append(li);
     }
@@ -600,10 +600,13 @@ function paintDownloads(j) {
     li.querySelector('.nm').textContent = d.name || 'plik';
     li.querySelector('.nm').title = d.name || '';
     li.querySelector('.chip').textContent = T(DL_LABEL[conv ? 'conv' : d.state] || d.state);
-    li.querySelector('.pf').style.width = pct.toFixed(1) + '%';
+    li.querySelector('.pf').style.transform = `translateX(${(pct - 100).toFixed(1)}%)`;
     const meta = li.querySelectorAll('.meta span');
     meta[0].textContent = T(d.state === 'err' ? (d.error || d.status || '') : conv ? (Number.isFinite(d.left) ? `zostało ${clock(d.left)}` : 'liczę, ile to potrwa…') : realText(d.speed));
     meta[1].textContent = conv ? `${d.fmt} · ${pct}%${d.will ? ` · ≈ ${fmtSize(d.will)}` : ''}` : d.size > 0 ? `${fmtSize(d.done) || '0 B'} / ${fmtSize(d.size)} · ${Math.floor(pct)}%` : '';
+    const why = li.querySelector('.why');
+    why.hidden = !(d.slow && d.state === 'run' && !conv);
+    if (!why.hidden) { why.textContent = T(d.slow); why.title = T('Program pobiera na próbę kilka MB z szybkiego serwera i porównuje prędkość.'); }
     if (d.state === 'err' && Date.now() > quietUntil) {
       const key = (d.file || d.name || d.id) + '|' + (d.error || d.status || '');
       if (!errSeen.has(key)) {
@@ -1230,10 +1233,12 @@ function paintUpdate(u) {
   $('updVer').textContent = T(`Wersja ${u.version}`);
   $('updText').textContent = T(text);
   const b = $('updBtn'), busy = u.state === 'downloading' && updAsked;
-  b.hidden = !(u.state === 'found' || u.state === 'ready' || busy);
+  b.hidden = !['found', 'ready', 'downloading'].includes(u.state);
   b.disabled = busy;
   b.title = b.lastElementChild.textContent = T(busy ? text : `Zaktualizuj do ${u.new}`);
   $('updCheck').disabled = u.state === 'checking' || u.state === 'downloading';
+  $('updNow').disabled = u.state === 'checking' || busy;
+  if (u.state === 'latest' && updAsked) { updAsked = false; toast('Masz najnowszą wersję', 'ok'); }
   if (u.state === 'error') { if (updAsked) toast('Nie udało się zaktualizować', 'err'); updAsked = false; log('warn', 'aktualizacja: ' + u.error); }
 }
 let updLast = null;
@@ -1632,7 +1637,7 @@ function panelState() {
   return {
     folder: $('folder').value.trim(), cdaFolder: $('cdaFolder').value.trim(), 
     clip: $('optClip').checked, autostart: $('optAuto').checked, tray: $('optTray').checked, sort: sortPicked(), delMode: $('delPick').checked ? 'pick' : 'all', delExt: delExt.join(','), filmFormat: filmSet.fmt, filmQuality: filmSet.video, filmRate: filmSet.audio, thumbs: $('optThumbs').checked,
-    bypass: useBypass(), proxyAuto: $('pxAuto').checked, smartproxy: $('optSmart').checked, update: $('optUpdate').checked, anim: $('optAnim').checked, theme, lang: langPref, anime: animeOn(), animeName: $('animeName').value.trim(), animeStart: startBySeries, animeSeen: {},
+    bypass: useBypass(), proxyAuto: $('pxAuto').checked, smartproxy: $('optSmart').checked, update: $('optUpdate').checked, anim: $('optAnim').checked, theme, deco, lang: langPref, anime: animeOn(), animeName: $('animeName').value.trim(), animeStart: startBySeries, animeSeen: {},
     links: $('links').value, queue: packQueue(), queueRun: running && !stopReq,
   };
 }
@@ -1647,7 +1652,7 @@ function saveSettings() {
 const REPO = 'https://github.com/Yasaiek/MegaBypass';
 /** Obsługiwane strony: nazwa, uwaga, czy potrzebne jest rozszerzenie. */
 const SITES = [['Mega', 'pliki i całe foldery'], ['YouTube', 'filmy, shorts i playlisty'], ['CDA', 'bez Premium i DRM'], ['VK', 'filmy publiczne'], ['Vidara', ''], ['Streamcash', ''], ['Yourupload', ''], ['Mp4upload', ''],
-  ['Vidmoly', ''], ['Dood', ''], ['Dtube', ''], ['Lulustream', 'wymaga włączonej przeglądarki z rozszerzeniem', 1], ['Byse (Filemoon)', 'puść film i wyślij go rozszerzeniem', 1]];
+  ['Vidmoly', ''], ['Dood', ''], ['Dtube', ''], ['Strony 18+', ''], ['Lulustream', 'wymaga włączonej przeglądarki z rozszerzeniem', 1], ['Byse (Filemoon)', 'puść film i wyślij go rozszerzeniem', 1]];
 function paintSites() {
   $('sites').textContent = '';
   for (const [name, note, ext] of SITES) {
@@ -1655,7 +1660,7 @@ function paintSites() {
     const b = document.createElement('b');
     const s = document.createElement('small');
     d.className = ext ? 'ext' : '';
-    b.textContent = name;
+    b.textContent = T(name);
     s.textContent = T(note || 'wystarczy link');
     d.append(b, s);
     $('sites').append(d);
@@ -1748,6 +1753,8 @@ async function boot() {
   paintDest();
   $('optSmart').checked = !!s.smartproxy;
   $('optAnim').checked = s.anim !== false;
+  $('optDeco').checked = deco = s.deco !== false;
+  paintDeco();
   $('optUpdate').checked = s.update !== false;
   document.body.classList.toggle('calm', s.anim === false);
   await ping();
@@ -1792,6 +1799,7 @@ async function boot() {
     }
     summary();
   });
+  $('optDeco').addEventListener('change', () => { deco = $('optDeco').checked; paintDeco(); saveSettings(); });
   $('optAnim').addEventListener('change', () => { document.body.classList.toggle('calm', !$('optAnim').checked); saveSettings(); });
   $('optSmart').addEventListener('change', async () => {
     await P.settingsSet(panelState());
@@ -1807,7 +1815,7 @@ async function boot() {
   $('extState').addEventListener('click', () => { showTab('about'); $('cardExt').scrollIntoView({ block: 'start' }); });
   refreshList(document.querySelector('[data-refresh]'));
   $('updCheck').addEventListener('click', async () => { try { onUpdate(await P.appCall('update', { do: 'check' })); } catch (e) { log('err', 'aktualizacja: ' + (e.message || e)); } });
-  $('updBtn').addEventListener('click', async () => { updAsked = true; try { onUpdate(await P.appCall('update', { do: 'install' })); } catch (e) { log('err', 'aktualizacja: ' + (e.message || e)); } });
+  for (const id of ['updBtn', 'updNow']) $(id).addEventListener('click', async () => { updAsked = true; try { onUpdate(await P.appCall('update', { do: 'install' })); } catch (e) { log('err', 'aktualizacja: ' + (e.message || e)); } });
   P.appCall('update', {}).then(onUpdate).catch(() => {});
   if (s.updatedFrom) { log('ok', `Zaktualizowano do wersji ${s.version}`); if (!s.hiddenStart) toast(`Zaktualizowano do wersji ${s.version}`, 'ok'); showNews(s.updatedFrom); }
   $('langBtn').addEventListener('click', (e) => { e.stopPropagation(); langMenu($('langList').hidden); });

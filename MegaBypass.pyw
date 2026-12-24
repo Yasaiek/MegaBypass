@@ -8,6 +8,7 @@ Wklejasz linki -> bypass.city (także przez pasty z kolejnym linkiem) -> link me
 Aplikacja siedzi w zasobniku, a stronę bypass.city pokazuje po prawej tylko wtedy, gdy captchę trzeba kliknąć.
 Interfejs: folder MegaBypass. Języki: folder jezyki.
 """
+import concurrent.futures
 import base64
 import html
 import json
@@ -27,7 +28,7 @@ from urllib.parse import unquote, urljoin
 
 APP_NAME = "MegaBypass by Yasaiek"
 APP_ID = "MegaBypassSowka"
-VERSION = "1.1.1"  # nowy numer wypchnięty na main = nowe wydanie na GitHubie
+VERSION = "1.1.2"  # nowy numer wypchnięty na main = nowe wydanie na GitHubie
 FROZEN = bool(getattr(sys, "frozen", False))  # działa jako .exe
 BASE = Path(__file__).resolve().parent         # pliki programu
 ROOT = Path(sys.executable).resolve().parent if FROZEN else BASE  # folder, który widzi użytkownik
@@ -99,6 +100,7 @@ import aktualizacje  # noqa: E402
 import hosty  # noqa: E402
 import konwersja as kw  # noqa: E402
 import mega  # noqa: E402
+import wolno  # noqa: E402
 from PySide6.QtCore import (QByteArray, QFile, QIODevice, QLocale, QObject, QStandardPaths, QTimer, QUrl, Qt,  # noqa: E402
                             Signal, Slot)
 from PySide6.QtGui import QAction, QColor, QDesktopServices, QIcon, QPalette  # noqa: E402
@@ -124,7 +126,7 @@ def data_dir() -> Path:
 class Settings:
     DEFAULTS = {"folder": "", "total": 0, "clip": False, "autostart": False, "tray": True, "sort": True, "thumbs": True,
                 "bypass": True, "proxyAuto": True, "cdaFolder": "", "anime": False, "animeName": "", "filmFormat": "mp4", "filmQuality": "best", "filmRate": "best", "animeStart": {}, "animeSeen": {},
-                "links": "", "queue": [], "queueRun": False, "win": "", "theme": "megabypass", "lang": "auto",
+                "links": "", "queue": [], "queueRun": False, "win": "", "theme": "megabypass", "deco": True, "lang": "auto",
                 "smartproxy": False, "update": True, "lastVersion": "", "delMode": "all", "delExt": "txt,url,lnk,html,nfo"}
 
     def __init__(self):
@@ -533,6 +535,7 @@ class Cda:
 
     def __init__(self, browser=None):
         self.browser = browser  # LinkServer: droga do Zen
+        self.slow_why = lambda _id: ""  # czemu pobiera się wolno (wolno.py)
         self.episodes = Episodes()
         self.lock = threading.RLock()
         self.jobs = []        # czekające i pobierane
@@ -830,7 +833,7 @@ class Cda:
                     self.jobs.remove(job)
                     self.seq += 1
                     ok = code == 0
-                    error = "" if ok else reason or self.why("\n".join(lines), self.site(job["vid"]), bool(job["stream"]), via)
+                    error = "" if ok else reason or self.why("\n".join(lines), self.site(job["vid"]), bool(job["stream"]) and job["vid"].partition("-")[0] not in hosty.OWN, via)
                     self.done += ok
                     if job["series"]:
                         self.episodes.release(job["dir"], job["series"], job["num"])
@@ -884,6 +887,15 @@ class Cda:
             return "pobieranie przez przeglądarkę przerwane — zostaw ją włączoną"
         if caught and re.search(r"HTTP Error (401|403|404|410)", text):
             return "adres z przeglądarki już wygasł — " + hosty.IN_ZEN
+        if site == hosty.OTHER:  # bez nazwy strony
+            for rx, msg in ((r"HTTP Error (404|410)|said:.*(removed|disabled|deleted|no longer|not available|unavailable)", "filmu już nie ma na tej stronie"),
+                            (r"said:.*private", "film jest prywatny"),
+                            (r"said:.*(premium|purchase|paid)", "film jest płatny"),
+                            (r"HTTP Error (429|5\d\d)", "strona ma chwilowy kłopot z serwerem"),
+                            (r"HTTP Error 403", "strona odmówiła dostępu do filmu"),
+                            (r"getaddrinfo|timed out|Connection|Unable to connect", "problem z połączeniem ze stroną")):
+                if re.search(rx, text, re.I):
+                    return msg
         for rx, msg in ((r"premium" if site == "CDA" else r"(?!)", "film tylko dla CDA Premium"),
                         (r"\[vk\].*(Access (denied|restricted)|private|registered users|log in|No video formats)",
                          "film z VK jest prywatny, ukryty albo tylko dla zalogowanych"),
@@ -909,6 +921,8 @@ class Cda:
                     return site + " coś zmieniło — odświeżam yt-dlp"
                 return msg
         err = [ln for ln in text.splitlines() if ln.startswith("ERROR")]
+        if err and site == hosty.OTHER:
+            err[-1] = re.sub(r"^ERROR:\s*(?:\[[^\]]+\]\s*)?(?:[\w-]+:\s+)?(?:\w+ said:\s*)?", "", err[-1])
         return re.sub(r"^ERROR:\s*", "", err[-1])[:200] if err else "yt-dlp zakończył się błędem"
 
     def _clean(self, job):
@@ -971,13 +985,24 @@ class Cda:
         self.closing = True
         self._halt()
 
+    def active(self):
+        """Co się teraz naprawdę pobiera, dla wolno.py: bez czekających, zamiany formatu i łączenia gotowych części."""
+        out = []
+        with self.lock:
+            for j in self.jobs:
+                parts = list(j["parts"].values())
+                done, size = sum(p[0] for p in parts), sum(p[1] for p in parts)
+                if j["state"] == "run" and not self.paused and j["conv"] is None and done and not 0 < size <= done:
+                    out.append({"id": "cda" + j["id"], "done": done})
+        return out
+
     def state(self):
         with self.lock:
             items = []
             for j in self.jobs:
                 got = sum(p[0] for p in j["parts"].values())
                 size = sum(p[1] for p in j["parts"].values())
-                items.append({"id": "cda" + j["id"], "name": j["name"], "named": j["named"], "done": got, "size": size, "speed": j["speed"], "site": self.site(j["vid"]), "conv": j["conv"], "left": j["left"], "will": j["will"], "fmt": j["fmt"],
+                items.append({"id": "cda" + j["id"], "name": j["name"], "named": j["named"], "done": got, "size": size, "speed": j["speed"], "site": self.site(j["vid"]), "conv": j["conv"], "left": j["left"], "will": j["will"], "fmt": j["fmt"], "slow": self.slow_why("cda" + j["id"]),
                               "state": "pause" if self.paused else j["state"]})
             return {"items": items, "finished": list(self.finished), "done": self.done, "paused": self.paused}
 
@@ -1285,10 +1310,13 @@ def shell_thumbnail(path, out, size=260):
 
 class Thumbs(QObject):
     """Miniatury: najpierw systemowa z Windows (dla gotowych plików), potem pierwsza klatka filmu."""
+    _fromShell = Signal(int, str, str)  # numer pytania, plik, adres gotowej miniatury
 
     def __init__(self, backend):
         super().__init__()
         self.backend = backend
+        self._fromShell.connect(self._after_shell)
+        self.shell = concurrent.futures.ThreadPoolExecutor(1)  # Windows potrafi liczyć miniaturę długo, a okno w tym czasie by stało
         self.queue = []
         self.busy = False
         self.cache = {}
@@ -1317,25 +1345,43 @@ class Thumbs(QObject):
         if not path or not os.path.isfile(path):
             return self._reply(rid, None)
         partial = path.lower().endswith(".mctemp")
-        if not partial:
-            out = self._out()
-            if shell_thumbnail(path, out):
-                url = QUrl.fromLocalFile(str(out)).toString()
-                self.cache[path] = url
-                return self._reply(rid, url)
-            # zdjęcie w formacie, którego nie pokaże przeglądarka w panelu
+        if partial:
+            return self._frame(rid, path)
+        out = self._out()
+
+        def work():
             try:
-                from PySide6.QtGui import QImageReader
-                reader = QImageReader(path)
-                reader.setAutoTransform(True)
-                if reader.canRead():
-                    img = reader.read()
-                    if not img.isNull() and img.scaledToWidth(260, Qt.TransformationMode.SmoothTransformation).save(str(out), "JPG", 82):
-                        url = QUrl.fromLocalFile(str(out)).toString()
-                        self.cache[path] = url
-                        return self._reply(rid, url)
+                url = QUrl.fromLocalFile(str(out)).toString() if shell_thumbnail(path, out) or self._picture(path, out) else ""
             except Exception:  # noqa: BLE001
+                url = ""
+            try:
+                self._fromShell.emit(rid, path, url)
+            except RuntimeError:  # program właśnie się zamyka
                 pass
+        self.shell.submit(work)
+        return None
+
+    @staticmethod
+    def _picture(path, out):
+        """Zdjęcie w formacie, którego nie pokaże przeglądarka w panelu."""
+        try:
+            from PySide6.QtGui import QImageReader
+            reader = QImageReader(path)
+            reader.setAutoTransform(True)
+            if reader.canRead():
+                img = reader.read()
+                return not img.isNull() and img.scaledToWidth(260, Qt.TransformationMode.SmoothTransformation).save(str(out), "JPG", 82)
+        except Exception:  # noqa: BLE001
+            pass
+        return False
+
+    def _after_shell(self, rid, path, url):
+        if url:
+            self.cache[path] = url
+            return self._reply(rid, url)
+        return self._frame(rid, path)
+
+    def _frame(self, rid, path):
         if len(self.queue) >= 6:
             return self._reply(rid, None)
         self.queue.append((rid, path))
@@ -1672,6 +1718,8 @@ class MainWindow(QMainWindow):
         self.updater = aktualizacje.Updater(VERSION, data_dir() / "aktualizacja", FROZEN and (ROOT / "unins000.exe").exists(), self._update_state)
         self.backend.updated.connect(self._update_ready)
         self.cda = Cda(self.links)
+        self.slow = wolno.Slow(lambda: self.mega.active() + self.cda.active()).start()
+        self.mega.slow_why = self.cda.slow_why = self.slow.why
         self.channel = QWebChannel(self)
         self.channel.registerObject("backend", self.backend)
         self.ui.page().setWebChannel(self.channel)
@@ -1844,6 +1892,8 @@ class MainWindow(QMainWindow):
         return not self.mega.busy() and not self.cda.state()["items"] and not self.proxy.state().get("running")
 
     def _update_state(self, state):  # z wątku
+        if state["state"] in ("latest", "error"):
+            self.want_update = False  # nie ma czego instalować: następna wersja nie może zamknąć programu bez pytania
         self.backend.emit_event("update", state)
         if state["state"] == "ready":
             self.backend.updated.emit()

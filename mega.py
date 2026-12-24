@@ -297,6 +297,7 @@ class Engine:
         self.dirty = False
         self.proxies, self.banned, self.proxy_text, self.proxy_at = [], {}, "", 0.0
         self.names = lambda: so.NAMES["pl"]  # foldery na zdjęcia i filmy w języku programu
+        self.slow_why = lambda _id: ""  # czemu pobiera się wolno (wolno.py)
         self.proxy_ok = False   # SmartProxy działa tylko, gdy użytkownik je włączył
         self._load_proxies()
         self._load()
@@ -1056,6 +1057,15 @@ class Engine:
             self.resume.set()
         return {"ok": True}
 
+    def active(self):
+        """Co się teraz naprawdę pobiera, dla wolno.py."""
+        if not self.resume.is_set():
+            return []
+        proxy = bool(self.proxy_ok and self.quota_until)
+        with self.lock:
+            return [{"id": f.id, "group": "mega", "done": f.done, "proxy": proxy} for j in self.jobs if j.state == "run" for f in j.files
+                    if f.live and not f.note and f.state != "err"]
+
     def r_downloads(self, _q, _m, _b):
         paused = not self.resume.is_set()
         with self.lock:
@@ -1066,7 +1076,7 @@ class Engine:
             left = sum(f.size - f.done for f in files if f.state not in ("done", "skip"))
             items = [{"id": f.id, "name": os.path.basename(f.path), "size": f.size, "done": f.done,
                       "state": "err" if f.state == "err" else "pause" if paused else "run", "status": f.note,
-                      "speed": f.note or fmt(f.speed, "/s"), "path": os.path.dirname(f.path), "file": f.path + ".mctemp", "error": f.error}
+                      "speed": f.note or fmt(f.speed, "/s"), "path": os.path.dirname(f.path), "file": f.path + ".mctemp", "error": f.error, "slow": self.slow_why(f.id)}
                      for f in live[:12]]
             speed = 0 if paused or not live else self.speed
             eta = ""

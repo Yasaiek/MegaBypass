@@ -208,6 +208,7 @@ const Tempo = (() => {
   };
   const tick = (dt) => { for (const s of scenes) if (s.seen && (s.pet || s.want >= 0)) { advance(s, dt); paint(s); } };
   const loop = (now) => {
+    if (last && now - last < 12.5) { frame = requestAnimationFrame(loop); return; } // ekran 144 Hz nie potrzebuje podwójnej pracy
     frame = 0;
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; // po przycięciu komputera rusza dalej, zamiast przeskakiwać
     last = now;

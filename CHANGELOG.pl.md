@@ -2,6 +2,14 @@
 
 Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG.md.
 
+## 1.1.2
+- ✨ **Strony 18+.** Program pobiera teraz także filmy ze stron dla dorosłych. Wklejasz link jak zwykle i wybierasz jakość i format.
+- ✨ **Czemu tak wolno?** Gdy pobieranie się wlecze, na karcie widać, czy to wina Twojego internetu, czy strony. Żeby to sprawdzić, program pobiera kilka MB z serwera testowego.
+- ✨ **Zaktualizuj teraz.** Przycisk w Ustawienia → Aktualizacje od razu sprawdza, pobiera i instaluje nową wersję, bez czekania na automat.
+- ✨ **Motywy świąteczne.** Dwa nowe motywy, Święta i Choinka, z lampkami i śniegiem. W grudniu ozdoby są w każdym motywie, a wyłączysz je w Ustawieniach.
+- ⚡ **Płynniejsze okno.** Animacje i paski postępu mniej obciążają komputer, a miniatury plików nie zatrzymują już okna.
+- 🔧 **Jaśniejsze błędy.** Gdy film z innej strony się nie pobierze, program napisze dlaczego: usunięty, płatny, prywatny albo kłopot z serwerem.
+
 ## 1.1.1
 - ✨ **Postęp zamiany plików.** Gdy program zamienia plik na inny format, na karcie widać procent, ile czasu zostało i ile miejsca zajmie gotowy plik.
 - ✨ **Rozmiar jeszcze przed pobraniem.** Pod wyborem formatu i jakości widać, ile zwykle zajmuje godzina filmu albo dźwięku.

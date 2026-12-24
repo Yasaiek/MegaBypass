@@ -64,12 +64,14 @@
   /** Strona z listy hosty.js → { key, name, play, via, code } albo null. */
   MB.host = (url) => {
     const u = String(url).trim();
-    for (const h of HOSTS) { const m = u.match(h.rx); if (m) return { key: h.key, name: h.name, play: !!h.play, via: !!h.via, code: m[1] }; }
+    for (const h of HOSTS) { const m = u.match(h.rx); if (m) return { key: h.key, name: h.name, play: !!h.play, via: !!h.via, own: !!h.own, code: m[1] }; }
     return null;
   };
   /** Osadzony odtwarzacz mega → zwykły link do pliku. */
   MB.plain = (url) => String(url).replace(/^(https?:\/\/mega(?:\.co)?\.nz\/)embed\/?(?:(#!)|([\w-]+#))/i, (_m, base, old, id) => base + (old || 'file/' + id));
   MB.isYt = (url) => (MB.host(url) || {}).key === 'yt';
+  /** Duży serwis z filmami (YouTube itp.): link do niego na cudzej stronie to zwykle reklama albo polecany film. */
+  MB.isOwn = (url) => !!(MB.host(url) || {}).own;
   /** Cała playlista z YouTube (link do filmu z playlisty to nadal jeden film). */
   MB.isYtList = (url) => /^https?:\/\/(?:(?:www|m|music)\.)?youtube\.com\/(?:playlist|embed\/videoseries)\/?\?(?:\S*&)?list=[\w-]+/i.test(String(url).trim());
   /** Filmy, które aplikacja pobiera sama przez yt-dlp. */
@@ -102,7 +104,7 @@
     const out = [];
     for (const u of urls || []) {
       const k = MB.kind(u);
-      if (k !== 'short' && k !== 'paste' && !(MB.isVideo(u) && !MB.isYt(u) && MB.platform && MB.platform.name === 'app')) continue;
+      if (k !== 'short' && k !== 'paste' && !(MB.isVideo(u) && !MB.isOwn(u) && MB.platform && MB.platform.name === 'app')) continue;
       const n = MB.norm(u);
       if (seen.has(n)) continue;
       // ucięta kopia linku, który już przerabiam (strony lubią pokazywać adres w skrócie)

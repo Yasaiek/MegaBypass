@@ -27,6 +27,7 @@ Checked on **23 December 2026**. Sites change often, so please report any that s
 | **Vidmoly** | ✅ works | the link is enough |
 | **Dood** | ✅ works | the link is enough |
 | **Dtube** | ✅ works | the link is enough |
+| **18+ sites** | ✅ works | the link is enough; for adults only |
 | **Lulustream** | 🟡 with the extension | the browser with the extension must be running |
 | **Byse (Filemoon)** | 🟡 with the extension | play the video, then send it with the extension |
 

@@ -11,21 +11,47 @@ const THEMES = {
   cherry: { acc: '255,120,130', g1: '232,62,84', g2: '255,140,90', on: '#2d0006', bg: [14, 9, 12], card: [30, 19, 25] },
   autumn: { acc: '255,176,72', g1: '240,128,48', g2: '208,78,60', on: '#2e1800', bg: [10, 10, 17], card: [23, 21, 33] },
   winter: { acc: '170,218,255', g1: '118,188,255', g2: '188,168,255', on: '#0a2236', bg: [9, 12, 18], card: [19, 25, 36] },
+  swieta: { acc: '255,206,122', g1: '214,46,60', g2: '242,158,62', on: '#2e0a06', bg: [8, 14, 12], card: [18, 29, 26] },
+  choinka: { acc: '132,226,160', g1: '26,146,92', g2: '226,178,72', on: '#04260f', bg: [15, 9, 11], card: [31, 19, 23] },
   graphite: { acc: '222,226,236', g1: '150,160,188', g2: '108,118,158', on: '#10131c', bg: [8, 8, 10], card: [20, 20, 24] },
 };
 const THEME_NAMES = { auto: 'Auto (pora roku)', megabypass: 'MegaBypass', loorek: 'Loorek', aurora: 'Zorza', sunset: 'Zachód słońca', sakura: 'Sakura',
-  ocean: 'Ocean', forest: 'Las', cherry: 'Wiśnia', autumn: 'Jesień', winter: 'Zima', graphite: 'Grafit' };
+  ocean: 'Ocean', forest: 'Las', cherry: 'Wiśnia', autumn: 'Jesień', winter: 'Zima', swieta: 'Święta', choinka: 'Choinka', graphite: 'Grafit' };
 let theme = 'megabypass';
+let deco = true; // ozdoby świąteczne
+const isXmas = (d = new Date()) => d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
+
+/** Lampki u góry i śnieg za kartami. Śnieg przesuwa karta graficzna, a lampki to jedna zmiana klasy na sekundę, więc nie zwalniają okna. */
+function paintDeco() {
+  if (!document.body) return;
+  const on = deco && (isXmas() || theme === 'swieta' || theme === 'choinka');
+  let box = document.getElementById('xmas');
+  if (!on) { if (box) box.remove(); return; }
+  if (box) return;
+  box = document.createElement('div');
+  box.id = 'xmas';
+  box.setAttribute('aria-hidden', 'true');
+  for (const c of ['snow far', 'snow near', 'wire', 'bulbs a', 'bulbs b']) box.append(Object.assign(document.createElement('i'), { className: c }));
+  document.body.append(box);
+}
+setInterval(() => {
+  const box = document.getElementById('xmas');
+  if (!box || document.hidden) return;
+  const live = document.hasFocus() && !document.body.classList.contains('calm'); // okno w tle nie zajmuje karty graficznej
+  box.classList.toggle('still', !live);
+  if (live) box.classList.toggle('blink');
+}, 1000);
 
 function applyTheme(name) {
   if (name) theme = name === 'auto' || THEMES[name] ? name : 'megabypass';
   const m = new Date().getMonth();
-  const t = THEMES[theme] || THEMES[m === 11 || m < 2 ? 'winter' : m < 5 ? 'sakura' : m < 8 ? 'forest' : 'autumn'];
+  const t = THEMES[theme] || THEMES[isXmas() ? 'swieta' : m === 11 || m < 2 ? 'winter' : m < 5 ? 'sakura' : m < 8 ? 'forest' : 'autumn'];
   const s = document.documentElement.style;
   const shade = (k) => `rgb(${t.card.map((x) => Math.round(x * k)).join(',')})`;
   const vars = { '--acc-rgb': t.acc, '--g1-rgb': t.g1, '--g2-rgb': t.g2, '--on': t.on, '--bg': `rgb(${t.bg})`, '--side': `rgb(${t.bg.map((x) => Math.round(x * 0.72))})`,
     '--card': shade(1), '--card2': shade(1.3), '--card3': shade(1.65), '--line': shade(1.75) };
   for (const k in vars) s.setProperty(k, vars[k]);
+  paintDeco();
 }
 
 /** Kafelki motywów; pick(nazwa) po wyborze. */
