@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1
+- ✨ **See what's new before you update.** When a new version is out, a window shows its changelog, the download progress and the "Update now" button.
+
+Windows may warn about an unknown publisher, because the file is not code-signed. The checksum is in `SHA256.txt`.
+
 ## 2.0.0
 - ⚡ **Rewritten from scratch in Rust.** It takes up less than half the disk space. Settings, the queue and unfinished downloads carry over by themselves.
 - ✨ **Clearer file sorting.** Every option now says what it does, and next to it you see right away which folders and names you will get.

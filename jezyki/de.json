@@ -613,5 +613,10 @@
 "W jakiej postaci skopiować albo zapisać adresy. ip:port pasuje prawie wszędzie, a „MegaBasterd” do programu o tej nazwie.": "In welcher Form die Adressen kopiert oder gespeichert werden. ip:port passt fast überall, „MegaBasterd“ für das gleichnamige Programm.",
 "Wyjaśnienie": "Erklärung",
 "pełny tester": "voller Tester",
-"Wyłączone: zdjęcia i filmy leżą razem. Inne pliki, np. txt, zostają obok, o ile ich nie usuniesz.": "Aus: Fotos und Videos liegen zusammen. Andere Dateien wie txt bleiben daneben, wenn du sie nicht löschst."
+"Wyłączone: zdjęcia i filmy leżą razem. Inne pliki, np. txt, zostają obok, o ile ich nie usuniesz.": "Aus: Fotos und Videos liegen zusammen. Andere Dateien wie txt bleiben daneben, wenn du sie nicht löschst.",
+"Później": "Später",
+"Wczytuję listę zmian…": "Änderungsliste wird geladen…",
+"Nie udało się wczytać listy zmian. Zobaczysz ją po aktualizacji.": "Die Änderungsliste konnte nicht geladen werden. Du siehst sie nach dem Update.",
+"Otwórz stronę pobierania": "Download-Seite öffnen",
+"Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "Das Programm schließt sich kurz und startet von selbst wieder. Unfertige Downloads laufen weiter."
 }

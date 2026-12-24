@@ -37,6 +37,13 @@ impl Updater {
         let host = net::Url::parse(&u).filter(|u| u.https).map_or(String::new(), |u| u.host.to_lowercase());
         if host == "github.com" || host == "api.github.com" || host.ends_with(".githubusercontent.com") { Ok(r) } else { Err(E::msg(format!("zły adres: {host}"))) }
     }
+    /// Lista zmian z GitHuba dla wersji, której jeszcze nie ma na dysku (oba pliki naraz, puste = nie udało się).
+    pub fn news(&self) -> J {
+        let new = lock(&self.s).new.clone();
+        if new.is_empty() { return json!({"en": "", "pl": ""}) }
+        let get = |f: &str| self.open(&format!("https://raw.githubusercontent.com/{REPO}/v{new}/{f}")).ok().and_then(|mut r| r.read_all(1 << 20).ok()).map_or(String::new(), |b| String::from_utf8_lossy(&b).into_owned());
+        std::thread::scope(|t| { let pl = t.spawn(|| get("CHANGELOG.pl.md")); json!({"en": get("CHANGELOG.md"), "pl": pl.join().unwrap_or_default()}) })
+    }
     /// W tle: sprawdza i, gdy download, od razu pobiera. Drugie wywołanie w trakcie nic nie robi.
     pub fn check(self: &Arc<Self>, download: bool) {
         if self.busy.swap(true, SeqCst) { return }
@@ -100,3 +107,20 @@ impl Updater {
     }
 }
 fn sum(path: &std::path::Path) -> std::io::Result<String> { let mut h = Sha256::new(); std::io::copy(&mut std::fs::File::open(path)?, &mut h)?; Ok(hex(&h.finalize())) }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// Prawdziwy GitHub, więc tylko na żądanie: cargo test news -- --ignored
+    #[test]
+    #[ignore]
+    fn news() {
+        let u = Updater::new(std::env::temp_dir().join("mb-news"), Box::new(|_| {}));
+        assert_eq!(js(&u.news(), "en"), "");
+        lock(&u.s).new = "2.0.0".into();
+        let n = u.news();
+        assert!(js(&n, "en").contains("## 2.0.0\n- ⚡ **Rewritten") && js(&n, "pl").contains("## 2.0.0\n- ⚡ **Napisany"));
+        lock(&u.s).new = "99.0.0".into();
+        assert_eq!(js(&u.news(), "pl"), "");
+    }
+}

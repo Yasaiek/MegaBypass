@@ -613,5 +613,10 @@
 "W jakiej postaci skopiować albo zapisać adresy. ip:port pasuje prawie wszędzie, a „MegaBasterd” do programu o tej nazwie.": "复制或保存地址的格式。ip:port 几乎到处通用，“MegaBasterd”用于同名程序。",
 "Wyjaśnienie": "说明",
 "pełny tester": "完整测试器",
-"Wyłączone: zdjęcia i filmy leżą razem. Inne pliki, np. txt, zostają obok, o ile ich nie usuniesz.": "关闭时：照片和视频放在一起。txt 等其他文件会留在旁边，除非你删除它们。"
+"Wyłączone: zdjęcia i filmy leżą razem. Inne pliki, np. txt, zostają obok, o ile ich nie usuniesz.": "关闭时：照片和视频放在一起。txt 等其他文件会留在旁边，除非你删除它们。",
+"Później": "稍后",
+"Wczytuję listę zmian…": "正在加载更新日志…",
+"Nie udało się wczytać listy zmian. Zobaczysz ją po aktualizacji.": "无法加载更新日志。更新后即可查看。",
+"Otwórz stronę pobierania": "打开下载页面",
+"Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "程序会短暂关闭并自动重新打开。未完成的下载会继续。"
 }

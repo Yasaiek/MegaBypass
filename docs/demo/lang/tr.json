@@ -613,5 +613,10 @@
 "W jakiej postaci skopiować albo zapisać adresy. ip:port pasuje prawie wszędzie, a „MegaBasterd” do programu o tej nazwie.": "Adreslerin hangi biçimde kopyalanıp kaydedileceği. ip:port neredeyse her yerde olur, “MegaBasterd” aynı adlı program içindir.",
 "Wyjaśnienie": "Açıklama",
 "pełny tester": "tam test aracı",
-"Wyłączone: zdjęcia i filmy leżą razem. Inne pliki, np. txt, zostają obok, o ile ich nie usuniesz.": "Kapalı: fotoğraf ve videolar bir arada durur. txt gibi diğer dosyalar silmezsen yanlarında kalır."
+"Wyłączone: zdjęcia i filmy leżą razem. Inne pliki, np. txt, zostają obok, o ile ich nie usuniesz.": "Kapalı: fotoğraf ve videolar bir arada durur. txt gibi diğer dosyalar silmezsen yanlarında kalır.",
+"Później": "Daha sonra",
+"Wczytuję listę zmian…": "Değişiklik listesi yükleniyor…",
+"Nie udało się wczytać listy zmian. Zobaczysz ją po aktualizacji.": "Değişiklik listesi yüklenemedi. Güncellemeden sonra göreceksin.",
+"Otwórz stronę pobierania": "İndirme sayfasını aç",
+"Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "Program kısa süreliğine kapanır ve kendiliğinden geri gelir. Yarım kalan indirmeler devam eder."
 }

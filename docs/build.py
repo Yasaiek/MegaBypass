@@ -14,7 +14,8 @@ hosts = (OUT / "hosty.js").read_text(encoding="utf-8")
 (OUT / "hosty.js").write_text("".join(ln for ln in hosts.splitlines(True) if '"quiet": true' not in ln), encoding="utf-8", newline="\n")
 page = (ROOT / "MegaBypass" / "panel.html").read_text(encoding="utf-8")
 assert '<script src="platform.js">' in page
-shutil.copy(HERE / "sim.js", OUT / "sim.js")
+version = re.search(r'(?m)^version = "([\d.]+)"', (ROOT / "Cargo.toml").read_text(encoding="utf-8")).group(1)
+(OUT / "sim.js").write_text(re.sub(r"version: '[\d.]+'", "version: '%s'" % version, (HERE / "sim.js").read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
 shutil.copy(ROOT / "CHANGELOG.md", OUT / "changelog.md")
 shutil.copy(ROOT / "CHANGELOG.pl.md", OUT / "changelog.pl.md")
 # same zwierzaki (bez reszty panelu) dla strony głównej

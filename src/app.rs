@@ -164,6 +164,7 @@ impl Core {
             })),
             "notify" => { if !w.active() { w.balloon(&js(&a, "text").chars().take(200).collect::<String>()) } ok() }
             "cdaState" => { let mut s = self.films.state(); s["zen"] = json!(self.links.on()); s["ext"] = self.links.extension(); s }
+            "updNews" => return later(Box::new(move || me.updater.news())),
             "news" => json!({"en": include_str!("../CHANGELOG.md"), "pl": include_str!("../CHANGELOG.pl.md")}),
             "cdaPause" => return later(Box::new(move || me.films.pause(jb(&a, "on")))),
             "cdaReset" => return later(Box::new(move || me.films.reset())),

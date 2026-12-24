@@ -613,5 +613,10 @@
 "W jakiej postaci skopiować albo zapisać adresy. ip:port pasuje prawie wszędzie, a „MegaBasterd” do programu o tej nazwie.": "How the addresses are copied or saved. ip:port fits almost everywhere; “MegaBasterd” is for the program of that name.",
 "Wyjaśnienie": "What is this?",
 "pełny tester": "full tester",
-"Wyłączone: zdjęcia i filmy leżą razem. Inne pliki, np. txt, zostają obok, o ile ich nie usuniesz.": "Off: photos and videos stay together. Other files, such as txt, stay next to them unless you delete them."
+"Wyłączone: zdjęcia i filmy leżą razem. Inne pliki, np. txt, zostają obok, o ile ich nie usuniesz.": "Off: photos and videos stay together. Other files, such as txt, stay next to them unless you delete them.",
+"Później": "Later",
+"Wczytuję listę zmian…": "Loading the changelog…",
+"Nie udało się wczytać listy zmian. Zobaczysz ją po aktualizacji.": "Could not load the changelog. You will see it after the update.",
+"Otwórz stronę pobierania": "Open the download page",
+"Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "The program closes for a moment and comes back by itself. Unfinished downloads continue."
 }

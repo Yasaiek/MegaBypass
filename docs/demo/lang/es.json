@@ -613,5 +613,10 @@
 "W jakiej postaci skopiować albo zapisać adresy. ip:port pasuje prawie wszędzie, a „MegaBasterd” do programu o tej nazwie.": "En qué forma copiar o guardar las direcciones. ip:port sirve casi en todas partes; «MegaBasterd», para el programa de ese nombre.",
 "Wyjaśnienie": "Explicación",
 "pełny tester": "probador completo",
-"Wyłączone: zdjęcia i filmy leżą razem. Inne pliki, np. txt, zostają obok, o ile ich nie usuniesz.": "Desactivado: fotos y vídeos quedan juntos. Los demás archivos, como txt, se quedan al lado si no los borras."
+"Wyłączone: zdjęcia i filmy leżą razem. Inne pliki, np. txt, zostają obok, o ile ich nie usuniesz.": "Desactivado: fotos y vídeos quedan juntos. Los demás archivos, como txt, se quedan al lado si no los borras.",
+"Później": "Más tarde",
+"Wczytuję listę zmian…": "Cargando la lista de cambios…",
+"Nie udało się wczytać listy zmian. Zobaczysz ją po aktualizacji.": "No se pudo cargar la lista de cambios. La verás después de actualizar.",
+"Otwórz stronę pobierania": "Abrir la página de descarga",
+"Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "El programa se cierra un momento y vuelve solo. Las descargas sin terminar continúan."
 }

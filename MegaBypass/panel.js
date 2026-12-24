@@ -1322,20 +1322,91 @@ function readNews(md) {
   return out;
 }
 const vnum = (v) => String(v).split('.').reduce((s, n) => s * 1000 + Number(n), 0);
+const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+const icon = (d) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); p.setAttribute('d', d); s.append(p); return s; };
+/** Wersje nowsze niż from (puste = wszystkie): po polsku, gdy jest polski opis, inaczej po angielsku. */
+const newsList = (r, from) => { const own = LANG === 'pl' ? readNews(r.pl) : []; return readNews(r.en).map((x) => own.find((y) => y.v === x.v) || x).filter((x) => x.items.length && (!from || vnum(x.v) > vnum(from))); };
+const newsRows = (list) => list.map((x, i) => {
+  const d = mk('details'), s = mk('summary');
+  d.open = i < 3;
+  s.append(mk('b', '', x.v)); d.append(s);
+  for (const [k, , name, path] of NEWS_KINDS) {
+    const its = x.items.filter((n) => n.k === k);
+    if (!its.length) continue;
+    const c = mk('span', 'n ' + k); c.append(icon(path), String(its.length)); c.title = T(name); s.append(c);
+    for (const n of its) { const row = mk('div', 'it ' + k), ic = mk('i'), tx = mk('div'); ic.append(icon(path)); tx.append(mk('small', '', T(name)), mk('b', '', n.title)); if (n.text) tx.append(mk('p', '', n.text)); row.append(ic, tx); d.append(row); }
+  }
+  return d;
+});
+/** Wspólne okno: nagłówek, lista, przyciski. Zamyka je Esc, kliknięcie obok i przyciski. */
+function newsBox(title, sub, all, buttons, closed) {
+  const shade = mk('div', 'news'), box = mk('div', 'box'), head = mk('header'), img = mk('img'), tt = mk('div'), foot = mk('footer');
+  box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', title);
+  img.src = 'icon128.png'; img.alt = '';
+  tt.append(mk('h3', '', title), mk('p', '', sub));
+  head.append(img, tt);
+  const key = (e) => { if (e.key === 'Escape') shut(); };
+  const shut = () => { shade.remove(); document.removeEventListener('keydown', key); if (closed) closed(); };
+  document.addEventListener('keydown', key);
+  shade.onclick = (e) => { if (e.target === shade) shut(); };
+  foot.append(...buttons(shut));
+  box.append(head, all, foot); shade.append(box); document.body.append(shade);
+  foot.lastElementChild.focus({ preventScroll: true });
+  return { box, foot, shut };
+}
+
+/** Okno nowej wersji: co się zmieni (z GitHuba), postęp pobierania i przycisk. */
+let updBox = null;
+async function showUpd() {
+  const u = updLast;
+  if (!u || !u.new || document.querySelector('.news')) return;
+  try { localStorage.setItem('mb-upd', u.new); } catch (e) {}
+  const all = mk('div', 'list'), wait = mk('p', 'wait', T('Wczytuję listę zmian…'));
+  all.append(wait);
+  const now = mk('button', 'primary'), later = mk('button', 'ghost', T('Później')), line = mk('div', 'upline'), text = mk('small'), bar = mk('i');
+  now.type = later.type = 'button';
+  now.onclick = askUpdate;
+  text.setAttribute('aria-live', 'polite');
+  line.append(text, bar);
+  updBox = { v: u.new, now, text, bar, asked: false };
+  newsBox(T(`Jest nowa wersja ${u.new}`), `${u.version} → ${u.new}`, all, (shut) => { later.onclick = shut; return [line, later, now]; }, () => { updBox = null; });
+  paintUpd(updLast);
+  let list = [];
+  try { list = newsList(await P.appCall('updNews', {}), u.version); } catch (e) {}
+  if (list.length) all.replaceChildren(...newsRows(list)); else wait.textContent = T('Nie udało się wczytać listy zmian. Zobaczysz ją po aktualizacji.');
+}
+function paintUpd(u) {
+  if (!updBox) return;
+  const load = u.state === 'downloading', busy = updAsked && u.state !== 'error';
+  if (busy) updBox.asked = true;
+  updBox.now.textContent = T(u.install === false ? 'Otwórz stronę pobierania' : 'Zaktualizuj teraz');
+  updBox.now.disabled = busy && u.install !== false;
+  updBox.bar.hidden = !load;
+  updBox.bar.style.setProperty('--p', (load ? u.pct : 0) + '%');
+  updBox.text.textContent = T(u.state === 'error' && updBox.asked ? 'Nie udało się zaktualizować' : load ? `Pobieram wersję ${u.new}: ${u.pct}%` : u.install === false ? '' : 'Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.');
+}
+async function askUpdate() {
+  updAsked = true;
+  try { onUpdate(await P.appCall('update', { do: 'install' })); } catch (e) { log('err', 'aktualizacja: ' + (e.message || e)); }
+  if (updLast && updLast.install === false) updAsked = false;
+}
+/** Samo okno pokazuje się raz na wersję i tylko, gdy ktoś patrzy na program. */
+function offerUpd() {
+  const u = updLast;
+  if (!u || !u.new || !['found', 'downloading', 'ready'].includes(u.state) || document.hidden) return;
+  let seen = '';
+  try { seen = localStorage.getItem('mb-upd'); } catch (e) {}
+  if (updAsked ? !updBox : seen !== u.new) showUpd();
+}
+document.addEventListener('visibilitychange', offerUpd);
+
 /** Okno z listą zmian: po aktualizacji tylko nowe wersje (od from), z ustawień wszystkie. */
 async function showNews(from) {
   let r;
   try { r = await P.appCall('news', {}); } catch (e) { return; }
-  const own = LANG === 'pl' ? readNews(r.pl) : [];
-  const list = readNews(r.en).map((x) => own.find((y) => y.v === x.v) || x).filter((x) => x.items.length && (!from || vnum(x.v) > vnum(from)));
+  const list = newsList(r, from);
   if (!list.length || document.querySelector('.news')) return;
-  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
-  const icon = (d) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); p.setAttribute('d', d); s.append(p); return s; };
-  const shade = mk('div', 'news'), box = mk('div', 'box'), head = mk('header'), img = mk('img'), tt = mk('div'), all = mk('div', 'list');
-  box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', T('Co nowego'));
-  img.src = 'icon128.png'; img.alt = '';
-  tt.append(mk('h3', '', T(from ? `Co nowego w wersji ${list[0].v}` : 'Co nowego')), mk('p', '', from ? `${from} → ${list[0].v}` : `MegaBypass ${list[0].v}`));
-  head.append(img, tt);
+  const all = mk('div', 'list');
   // po aktualizacji przeglądarka dalej trzyma stare rozszerzenie
   const ext = mk('div', 'ext'), et = mk('div'), ul = mk('ul'), open = mk('button', 'mini', T('Otwórz folder z rozszerzeniami'));
   refreshList(ul);
@@ -1343,29 +1414,11 @@ async function showNews(from) {
   et.append(mk('b', '', T('Masz rozszerzenie w przeglądarce? Odśwież je, żeby wczytała się nowa wersja.')), ul, open);
   ext.append(icon('M20 11a8 8 0 1 0-2.3 6M20 5v6h-6'), et);
   all.append(ext);
-  list.forEach((x, i) => {
-    const d = mk('details'), s = mk('summary');
-    d.open = i < 3;
-    s.append(mk('b', '', x.v)); d.append(s);
-    for (const [k, , name, path] of NEWS_KINDS) {
-      const its = x.items.filter((n) => n.k === k);
-      if (!its.length) continue;
-      const c = mk('span', 'n ' + k); c.append(icon(path), String(its.length)); c.title = T(name); s.append(c);
-      for (const n of its) { const row = mk('div', 'it ' + k), ic = mk('i'), tx = mk('div'); ic.append(icon(path)); tx.append(mk('small', '', T(name)), mk('b', '', n.title)); if (n.text) tx.append(mk('p', '', n.text)); row.append(ic, tx); d.append(row); }
-    }
-    all.append(d);
-  });
-  const foot = mk('footer'), ok = mk('button', 'primary', T('Zamknij'));
-  const key = (e) => { if (e.key === 'Escape') shut(); };
-  const shut = () => { shade.remove(); document.removeEventListener('keydown', key); };
-  ok.type = 'button'; ok.onclick = shut; foot.append(ok);
-  document.addEventListener('keydown', key);
-  shade.onclick = (e) => { if (e.target === shade) shut(); };
-  box.append(head, all, foot); shade.append(box); document.body.append(shade);
+  all.append(...newsRows(list));
+  newsBox(T(from ? `Co nowego w wersji ${list[0].v}` : 'Co nowego'), from ? `${from} → ${list[0].v}` : `MegaBypass ${list[0].v}`, all, (shut) => { const ok = mk('button', 'primary', T('Zamknij')); ok.type = 'button'; ok.onclick = shut; return [ok]; });
   if (extLast) paintExt(JSON.parse(extLast), true);
-  ok.focus({ preventScroll: true });
 }
-const onUpdate = (u) => { updLast = u; paintUpdate(u); };
+const onUpdate = (u) => { updLast = u; paintUpdate(u); paintUpd(u); offerUpd(); };
 
 async function pxSmart() {
   if (P.name !== 'app') return;
@@ -1854,7 +1907,8 @@ async function boot() {
   $('extState').addEventListener('click', () => { showTab('about'); $('cardExt').scrollIntoView({ block: 'start' }); });
   refreshList(document.querySelector('[data-refresh]'));
   $('updCheck').addEventListener('click', async () => { try { onUpdate(await P.appCall('update', { do: 'check' })); } catch (e) { log('err', 'aktualizacja: ' + (e.message || e)); } });
-  for (const id of ['updBtn', 'updNow']) $(id).addEventListener('click', async () => { updAsked = true; try { onUpdate(await P.appCall('update', { do: 'install' })); } catch (e) { log('err', 'aktualizacja: ' + (e.message || e)); } });
+  $('updBtn').addEventListener('click', showUpd);
+  $('updNow').addEventListener('click', askUpdate);
   P.appCall('update', {}).then(onUpdate).catch(() => {});
   if (s.updatedFrom) { log('ok', `Zaktualizowano do wersji ${s.version}`); if (!s.hiddenStart) toast(`Zaktualizowano do wersji ${s.version}`, 'ok'); showNews(s.updatedFrom); }
   $('langBtn').addEventListener('click', (e) => { e.stopPropagation(); langMenu($('langList').hidden); });

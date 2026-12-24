@@ -613,5 +613,10 @@
 "W jakiej postaci skopiować albo zapisać adresy. ip:port pasuje prawie wszędzie, a „MegaBasterd” do programu o tej nazwie.": "アドレスをコピー・保存するときの形式です。ip:portはほぼどこでも使え、「MegaBasterd」は同名のプログラム用です。",
 "Wyjaśnienie": "説明",
 "pełny tester": "詳細テスター",
-"Wyłączone: zdjęcia i filmy leżą razem. Inne pliki, np. txt, zostają obok, o ile ich nie usuniesz.": "オフ：写真と動画は同じ場所に入ります。txtなどのファイルは、削除しなければそのまま残ります。"
+"Wyłączone: zdjęcia i filmy leżą razem. Inne pliki, np. txt, zostają obok, o ile ich nie usuniesz.": "オフ：写真と動画は同じ場所に入ります。txtなどのファイルは、削除しなければそのまま残ります。",
+"Później": "後で",
+"Wczytuję listę zmian…": "変更履歴を読み込み中…",
+"Nie udało się wczytać listy zmian. Zobaczysz ją po aktualizacji.": "変更履歴を読み込めませんでした。更新後に表示されます。",
+"Otwórz stronę pobierania": "ダウンロードページを開く",
+"Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "プログラムはいったん閉じて自動で戻ります。途中のダウンロードは続きから再開します。"
 }

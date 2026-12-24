@@ -2,6 +2,9 @@
 
 Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG.md.
 
+## 2.0.1
+- ✨ **Lista zmian jeszcze przed aktualizacją.** Gdy wyjdzie nowa wersja, zobaczysz okno z tym, co się zmieni, postępem pobierania i przyciskiem „Zaktualizuj teraz”.
+
 ## 2.0.0
 - ⚡ **Napisany od nowa w Ruście.** Zajmuje na dysku ponad połowę mniej. Ustawienia, kolejka i niedokończone pobierania przechodzą same.
 - ✨ **Jaśniejsze układanie plików.** Przy każdej opcji jest napisane, co robi, a obok od razu widać, jakie będą foldery i nazwy.
