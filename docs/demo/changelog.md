@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.3
+- 🔧 **Update check without a limit.** GitHub allows only 60 of the old checks per hour for a whole internet connection, so "Could not check for updates" could appear. The program now asks in a way that has no such limit.
+
+Windows may warn about an unknown publisher, because the file is not code-signed. The checksum is in `SHA256.txt`.
+
 ## 2.0.2
 - ✨ **The browser extension updates itself.** From extension 1.5.0 on, Chrome, Edge, Brave and Opera get it together with the program and Zen within a day. Refresh your current one by hand one last time.
 - 🔧 **Readable extension tip.** In the "What's new" window the steps for refreshing the browser extension were squeezed into one word per line.

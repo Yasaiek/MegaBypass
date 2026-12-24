@@ -42,8 +42,8 @@
       const code = a.code !== 'auto' && LANGS[a.code] ? a.code : LANGS[(navigator.language || 'en').slice(0, 2)] ? navigator.language.slice(0, 2) : 'en';
       return { code, dict: code === 'pl' ? {} : await (await fetch(`lang/${code}.json`)).json() };
     }
-    if (m === 'update') return { state: 'latest', version: '2.0.2', new: '', pct: 0, error: '' };
-    if (m === 'cdaState') return { ...cda, zen: false, ext: { on: true, newest: '1.5.0', list: [{ name: 'Chrome', version: '2.0.2', old: false }] } };
+    if (m === 'update') return { state: 'latest', version: '2.0.3', new: '', pct: 0, error: '' };
+    if (m === 'cdaState') return { ...cda, zen: false, ext: { on: true, newest: '1.5.0', list: [{ name: 'Chrome', version: '2.0.3', old: false }] } };
     if (m === 'news') { const get = (f) => fetch(f).then((r) => (r.ok ? r.text() : '')).catch(() => ''); return { en: await get('changelog.md'), pl: await get('changelog.pl.md') }; }
     if (m === 'ytList') return { ok: true, urls: ['aqz-KE-bpKQ', 'eRsGyueVLvQ', 'R6MlUcmOul8'].map((x) => 'https://www.youtube.com/watch?v=' + x) };
     if (m === 'cdaAdd') { const id = 'x' + seq++, site = (MB.host(a.url) || { name: 'CDA' }).name; cda.items.push({ id: 'cda' + id, name: `Film ${seq}`, named: true, done: 0, size: 300 * M, speed: 14 * M, conv: null, fmt: a.fmt || 'mp4', site, state: 'run' }); return { ok: true, id, dir: a.dir, name: '', num: 0 }; }

@@ -32,10 +32,18 @@ impl Updater {
     /// Po udanej aktualizacji instalator jest już niepotrzebny.
     pub fn clean(&self) { if matches!(self.is(), "idle" | "latest") { delete_tree(&self.folder.to_string_lossy()) } }
 
-    fn open(&self, url: &str) -> R<net::Resp> {
+    fn open(&self, url: &str) -> R<net::Resp> { self.open_at(url).map(|x| x.1) }
+    fn open_at(&self, url: &str) -> R<(String, net::Resp)> {
         let (u, r) = net::open(url, &[("User-Agent", "MegaBypass")], None, 30.0)?;
         let host = net::Url::parse(&u).filter(|u| u.https).map_or(String::new(), |u| u.host.to_lowercase());
-        if host == "github.com" || host == "api.github.com" || host.ends_with(".githubusercontent.com") { Ok(r) } else { Err(E::msg(format!("zły adres: {host}"))) }
+        if host == "github.com" || host == "api.github.com" || host.ends_with(".githubusercontent.com") { Ok((u, r)) } else { Err(E::msg(format!("zły adres: {host}"))) }
+    }
+    /// Numer najnowszego wydania. Zwykła strona przekierowuje na nie i nie ma limitu, a API pozwala tylko
+    /// na 60 zapytań na godzinę z całego łącza, więc zostaje na zapas.
+    fn latest(&self) -> R<String> {
+        if let Some(m) = self.open_at(&format!("https://github.com/{REPO}/releases/latest")).ok().and_then(|(u, _)| cap(r"/releases/tag/(v?\d+\.\d+\.\d+)$", &u)) { return Ok(m[1].clone()) }
+        let info: J = serde_json::from_slice(&self.open(&self.api)?.read_all(1 << 20)?)?;
+        Ok(js(&info, "tag_name").into())
     }
     /// Lista zmian z GitHuba dla wersji, której jeszcze nie ma na dysku (oba pliki naraz, puste = nie udało się).
     pub fn news(&self) -> J {
@@ -52,8 +60,7 @@ impl Updater {
     }
     fn work(&self, download: bool) -> R<()> {
         if self.is() != "ready" { self.set(|s| { s.state = "checking"; s.error.clear() }) }
-        let info: J = serde_json::from_slice(&self.open(&self.api)?.read_all(1 << 20)?)?;
-        let new = numbers(js(&info, "tag_name")).filter(|n| Some(*n) > numbers(&self.version));
+        let new = numbers(&self.latest()?).filter(|n| Some(*n) > numbers(&self.version));
         let Some([a, b, c]) = new else { self.set(|s| { s.state = "latest"; s.new.clear() }); return Ok(()) };
         let name = format!("{a}.{b}.{c}");
         { let s = lock(&self.s); if s.state == "ready" && s.new == name { return Ok(()) } }
@@ -111,6 +118,16 @@ fn sum(path: &std::path::Path) -> std::io::Result<String> { let mut h = Sha256::
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Musi działać także wtedy, gdy API odmawia (403 po 60 zapytaniach na godzinę).
+    #[test]
+    #[ignore]
+    fn latest() {
+        let u = Updater::new(std::env::temp_dir().join("mb-latest"), Box::new(|_| {}));
+        println!("API: {}", self::Updater::open(&u, &u.api).map_or_else(|e| e.text(), |_| "działa".into()));
+        let v = u.latest().map_err(|e| e.text()).unwrap();
+        println!("najnowsza: {v}");
+        assert!(numbers(&v) >= Some([2, 0, 1]));
+    }
     /// Prawdziwy GitHub, więc tylko na żądanie: cargo test news -- --ignored
     #[test]
     #[ignore]
