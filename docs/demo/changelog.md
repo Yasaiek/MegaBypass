@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.0
+- ⚡ **Rewritten from scratch in Rust.** The program is much smaller and lighter. Settings, the queue and unfinished downloads carry over by themselves.
+- ✨ **Clearer file sorting.** Every option now says what it does, and next to it you see right away which folders and names you will get.
+- ✨ **New proxy tester window.** It looks like the rest of the program and works in every language.
+- 🔧 **Tidier disk.** After the update the program removes leftovers of the old version by itself.
+
+Windows may warn about an unknown publisher, because the file is not code-signed. The checksum is in `SHA256.txt`.
+
 ## 1.1.2
 - ✨ **18+ sites.** The program now also downloads videos from adult sites. Paste the link as usual and pick the quality and format.
 - ✨ **Why is it slow?** When a download crawls, its card says whether your internet or the site is to blame. To find out, the program downloads a few MB from a test server.

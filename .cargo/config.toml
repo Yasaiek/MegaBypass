@@ -2,3 +2,7 @@
 [target.x86_64-pc-windows-gnu]
 linker = "rust-lld"
 rustflags = ["-C", "linker-flavor=ld.lld"]
+
+# Wydanie (GitHub Actions): biblioteka C w środku .exe, żeby nie trzeba było niczego doinstalowywać.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

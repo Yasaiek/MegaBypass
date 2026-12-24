@@ -294,7 +294,45 @@ let delExt = [];
 const delPicked = () => ($('delPick').checked ? delExt.join(',') : '');
 /** Tylko wybrane formaty, ale żadnego nie wybrano = nie usuwaj nic. */
 const sortReal = () => ($('delPick').checked && !delExt.length ? sortPicked().split(',').filter((k) => k !== 'clean').join(',') : sortPicked());
+/** Podgląd układania: ten sam przepis co w programie (sort.rs), na dwóch przykładowych linkach. */
+const SPLIT_NAMES = { pl: ['Zdjęcia', 'Filmy'], de: ['Fotos', 'Videos'], fr: ['Photos', 'Vidéos'], es: ['Fotos', 'Vídeos'], it: ['Foto', 'Video'], pt: ['Fotos', 'Vídeos'], ru: ['Фото', 'Видео'], uk: ['Фото', 'Відео'], tr: ['Fotoğraflar', 'Videolar'], ja: ['写真', '動画'], zh: ['照片', '视频'] };
+const DEMO = [['Wakacje', ['IMG_2041.jpg', 'IMG_2042.jpg', 'VID_0007.mp4', 'info.txt']], ['Urodziny', ['IMG_0310.jpg', 'VID_0007.mp4']]];
+function sortDemo(o, del) {
+  const files = [], gone = [], next = {}, taken = new Set();
+  const has = (k) => o.includes(k), [pics, vids] = SPLIT_NAMES[LANG] || ['Photos', 'Videos'];
+  DEMO.forEach(([link, list], i) => list.forEach((name) => {
+    const [, stem, ext] = name.match(/^(.*)\.(\w+)$/), kind = ext === 'txt' ? '' : ext === 'mp4' ? vids : pics;
+    if (has('clean') && (del.length ? del.includes(ext) : !kind)) return gone.push(name);
+    const tidy = has('split') || has('rename'), dir = has('folders') ? [String(i + 1)] : [];
+    if (!tidy && !has('folders')) dir.push(T(link));
+    if (kind && has('split')) dir.push(kind);
+    const at = dir.join('/');
+    let out = name;
+    if (kind && has('rename')) out = `${next[at] = (next[at] || 0) + 1}.${ext}`;
+    else for (let n = 2; taken.has(at + '/' + out); n++) out = `${stem} (${n}).${ext}`;
+    taken.add(at + '/' + out);
+    files.push([...dir, out]);
+  }));
+  return { files, gone };
+}
+/** Ścieżki -> drzewko; foldery przed plikami. */
+function drawTree(box, files) {
+  const root = new Map();
+  for (const path of files) { let at = root; path.forEach((p, i) => { if (!at.has(p)) at.set(p, i < path.length - 1 ? new Map() : null); at = at.get(p); }); }
+  box.textContent = '';
+  const walk = (m, pad) => [...m].sort((a, b) => !a[1] - !b[1]).forEach(([name, kids]) => {
+    if (kids) { const e = document.createElement('em'); e.textContent = pad + name + '\\'; box.append(e, '\n'); walk(kids, pad + '   '); } else box.append(pad + name + '\n');
+  });
+  walk(root, '');
+}
+function paintSorts() {
+  const r = sortDemo(sortReal().split(','), $('delPick').checked ? delExt : []);
+  drawTree($('demoFrom'), DEMO.flatMap(([link, list]) => list.map((f) => [T(link), f])));
+  drawTree($('demoTo'), r.files);
+  $('demoGone').textContent = r.gone.length ? T(`usunięte: ${r.gone.join(', ')}`) : '';
+}
 function paintClean() {
+  paintSorts();
   $('cleanBox').hidden = !$('optClean').checked;
   $('delWhat').hidden = !$('delPick').checked;
   $('delNote').hidden = delExt.length > 0;
@@ -329,7 +367,7 @@ function paintDest() {
   document.body.classList.toggle('anime', on);
   for (const id of ['animeName', 'animeStart']) $(id).parentElement.hidden = !on;
   $('animeInfo').hidden = !on;
-  $('sorts').disabled = on;
+  $('sorts').disabled = on; $('sortsOff').hidden = !on; $('sortsHint').hidden = on;
   const m = megaDir(d);
   const c = cdaDir(d);
   $('animeInfo').textContent = T(!d.anime ? 'Wpisz nazwę folderu — utworzę go i tam trafią następne linki.'
@@ -442,8 +480,8 @@ const THUMB_SHOW_MS = 1200;
 const thumbTiles = new Map();
 let thumbSeq = -1;
 
-const fileUrl = (p) => 'file:///' + String(p).replace(/\\/g, '/').replace(/^\/+/, '').split('/')
-  .map((seg, i) => (i === 0 && /^[A-Za-z]:$/.test(seg) ? seg : encodeURIComponent(seg))).join('/');
+const fileUrl = (p) => '/plik/' + String(p).replace(/\\/g, '/').replace(/^\/+/, '').split('/')
+  .map(encodeURIComponent).join('/');
 
 function loadImage(url) {
   return new Promise((resolve) => {
@@ -1677,7 +1715,7 @@ async function chooseLang(code, quiet) {
   langPref = code;
   let r = { code: 'pl', dict: {} };
   try { r = await P.appCall('lang', { code }); } catch (e) { /* zostaje polski */ }
-  setLang(r.code, r.dict);
+  setLang(r.code, r.dict); paintSorts();
   $('langFlag').src = `flagi/${LANG}.svg`;
   $('langName').textContent = LANGS[LANG];
   $('langBtn').title = LANGS[LANG];
@@ -1746,6 +1784,7 @@ async function boot() {
   delExt = extList(s.delExt);
   $('delOwn').value = delExt.filter((x) => !DEL_READY.includes(x)).join(', ');
   paintClean();
+  for (const id of ['optFolders', 'optSplit', 'optRename']) $(id).addEventListener('change', paintSorts);
   for (const id of ['optClean', 'delAll', 'delPick']) $(id).addEventListener('change', () => { paintClean(); saveSettings(); });
   $('delOwn').addEventListener('input', () => { delExt = [...new Set([...delExt.filter((x) => DEL_READY.includes(x)), ...extList($('delOwn').value)])]; paintClean(); saveSettings(); });
   $(s.bypass === false ? 'modeMega' : 'modeBypass').checked = true;

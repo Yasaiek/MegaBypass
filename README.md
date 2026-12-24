@@ -52,7 +52,7 @@ Link shorteners and pastes (linkvertise, work.ink, rentry, pastebin and others) 
 
 1. Download [**MegaBypass-Setup.exe**](https://github.com/Yasaiek/MegaBypass/releases/latest/download/MegaBypass-Setup.exe) and run it.
 2. Windows may warn about an unknown publisher, because the file is not signed: *More info* → *Run anyway*. Every release is built from this source by GitHub Actions; the checksum is in `SHA256.txt` next to it.
-3. Done. Python, yt-dlp and ffmpeg are inside, nothing else to install, no administrator rights needed. yt-dlp keeps itself up to date, because sites change often.
+3. Done. yt-dlp and ffmpeg are inside, nothing else to install, no administrator rights needed. yt-dlp keeps itself up to date, because sites change often.
 
 The program updates itself from the releases on GitHub: it downloads a new version in the background, verifies its checksum and installs it when nothing is downloading and the window is hidden (or when you click *Update*). You can turn this off in the settings.
 
@@ -87,13 +87,14 @@ Without SmartProxy you lose nothing: the program waits for the quota to reset an
 
 ## For developers
 
-Run from source: Python 3.10+, `pip install PySide6 cryptography`, yt-dlp and ffmpeg (`winget install yt-dlp.yt-dlp`), then `Start MegaBypass.bat`. Build: `pyinstaller installer/megabypass.spec`, `python installer/pack.py`, then Inno Setup with `installer/megabypass.iss`.
+Written in Rust; the window uses Microsoft Edge WebView2, which is part of Windows. Run from source: [Rust](https://rustup.rs) with the Visual Studio build tools, yt-dlp and ffmpeg (`winget install yt-dlp.yt-dlp`), then `cargo run --release`. The whole build with the installer is in [release.yml](.github/workflows/release.yml). Versions 1.x were written in Python, their source is under the tag [v1.1.2](https://github.com/Yasaiek/MegaBypass/tree/v1.1.2).
 
 | File | What it is |
 | --- | --- |
-| `MegaBypass.pyw` | the app: window, tray, queue of videos, link receiver |
-| `mega.py`, `sortowanie.py` | the mega engine and sorting |
-| `hosty.py`, `MegaBypass/hosty.js` | video sites |
+| `src/window.rs`, `src/app.rs` | window, tray and commands from the panel |
+| `src/mega.rs`, `src/sort.rs` | the mega engine and sorting |
+| `src/films.rs`, `src/hosts.rs`, `MegaBypass/hosty.js` | videos and video sites |
+| `src/update.rs`, `installer/` | updates and the installer |
 | `MegaBypass/`, `jezyki/` | interface and translations (the key is the Polish text) |
 | `extensions/build.py`, `docs/build.py` | rebuild the extensions and the website demo |
 

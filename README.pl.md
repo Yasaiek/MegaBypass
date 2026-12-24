@@ -48,7 +48,7 @@ Skracacze i pasty (linkvertise, work.ink, rentry, pastebin i inne) idą przez by
 
 1. Pobierz [**MegaBypass-Setup.exe**](https://github.com/Yasaiek/MegaBypass/releases/latest/download/MegaBypass-Setup.exe) i uruchom go.
 2. Windows może ostrzec o nieznanym wydawcy, bo plik nie jest podpisany: *Więcej informacji* → *Uruchom mimo to*. Każde wydanie buduje z tego kodu GitHub Actions, a suma kontrolna jest obok, w `SHA256.txt`.
-3. Gotowe. Python, yt-dlp i ffmpeg są w środku, niczego nie trzeba doinstalowywać, uprawnienia administratora też nie są potrzebne. yt-dlp sam się odświeża, bo strony często się zmieniają.
+3. Gotowe. yt-dlp i ffmpeg są w środku, niczego nie trzeba doinstalowywać, uprawnienia administratora też nie są potrzebne. yt-dlp sam się odświeża, bo strony często się zmieniają.
 
 Program sam się aktualizuje z wydań na GitHubie: pobiera nową wersję w tle, sprawdza jej sumę kontrolną i instaluje, gdy nic się nie pobiera, a okno jest schowane (albo gdy klikniesz *Zaktualizuj*). Możesz to wyłączyć w ustawieniach.
 

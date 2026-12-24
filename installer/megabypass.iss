@@ -48,11 +48,13 @@ Name: "ja"; MessagesFile: "compiler:Languages\Japanese.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [InstallDelete]
+; wersje 1.x: Python i Qt, już niepotrzebne
 Type: filesandordirs; Name: "{app}\_internal"
 Type: filesandordirs; Name: "{app}\extensions"
 
 [Files]
 Source: "..\dist\MegaBypass\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\dist\webview2.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Check: NeedsWebView
 
 [Icons]
 Name: "{autoprograms}\MegaBypass"; Filename: "{app}\MegaBypass.exe"
@@ -62,6 +64,7 @@ Name: "{autodesktop}\MegaBypass"; Filename: "{app}\MegaBypass.exe"; Tasks: deskt
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "MegaBypassSowka"; Flags: uninsdeletevalue dontcreatekey
 
 [Run]
+Filename: "{tmp}\webview2.exe"; Parameters: "/silent /install"; StatusMsg: "Microsoft Edge WebView2"; Flags: waituntilterminated; Check: NeedsWebView
 Filename: "{app}\MegaBypass.exe"; Description: "{cm:LaunchProgram,MegaBypass}"; Flags: nowait postinstall skipifsilent
 ; po cichej aktualizacji z programu: włącz go z powrotem tak, jak był (okno albo tylko ikona przy zegarze)
 Filename: "{app}\MegaBypass.exe"; Parameters: "{code:RelaunchArgs}"; Flags: nowait; Check: Relaunch
@@ -70,6 +73,15 @@ Filename: "{app}\MegaBypass.exe"; Parameters: "{code:RelaunchArgs}"; Flags: nowa
 function OpenProcess(Access: DWORD; Inherit: BOOL; Pid: DWORD): THandle; external 'OpenProcess@kernel32.dll stdcall';
 function WaitForSingleObject(Handle: THandle; Ms: DWORD): DWORD; external 'WaitForSingleObject@kernel32.dll stdcall';
 function CloseHandle(Handle: THandle): BOOL; external 'CloseHandle@kernel32.dll stdcall';
+
+{ WebView2 jest w Windows 11 i w aktualnym Windows 10; na starszych trzeba go dołożyć }
+function NeedsWebView(): Boolean;
+var
+  V: String;
+begin
+  Result := not ((RegQueryStringValue(HKLM32, 'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', V) and (V <> '') and (V <> '0.0.0.0'))
+    or (RegQueryStringValue(HKCU, 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', V) and (V <> '') and (V <> '0.0.0.0')));
+end;
 
 function InitializeSetup(): Boolean;
 var

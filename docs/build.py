@@ -8,7 +8,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT, OUT = HERE.parent, HERE / "demo"
 shutil.rmtree(OUT, ignore_errors=True)
-shutil.copytree(ROOT / "MegaBypass", OUT, ignore=shutil.ignore_patterns("hook.js", "relay.js", "platform.js", "panel.html", "__pycache__"))
+shutil.copytree(ROOT / "MegaBypass", OUT, ignore=shutil.ignore_patterns("hook.js", "relay.js", "platform.js", "panel.html", "tester.*", "__pycache__"))
 shutil.copytree(ROOT / "jezyki", OUT / "lang")
 hosts = (OUT / "hosty.js").read_text(encoding="utf-8")
 (OUT / "hosty.js").write_text("".join(ln for ln in hosts.splitlines(True) if '"quiet": true' not in ln), encoding="utf-8", newline="\n")

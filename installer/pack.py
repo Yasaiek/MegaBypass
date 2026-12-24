@@ -50,6 +50,8 @@ if hashlib.sha256(data).hexdigest() != want:
     raise SystemExit("zła suma kontrolna: " + name)
 with zipfile.ZipFile(io.BytesIO(data)) as z:
     (tools / "deno.exe").write_bytes(z.read("deno.exe"))
+# składnik Windows, w którym program pokazuje okno; Windows 11 już go ma, instalator dokłada go tylko tam, gdzie go brak
+(OUT.parent / "webview2.exe").write_bytes(get("https://go.microsoft.com/fwlink/p/?LinkId=2124703"))
 shutil.rmtree(OUT / "extensions", ignore_errors=True)
 for d in ("chrome-edge-brave-opera", "firefox-zen"):
     shutil.copytree(ROOT / "extensions" / d, OUT / "extensions" / d)
@@ -58,9 +60,8 @@ for f in ("LICENSE", "README.md", "README.pl.md"):
 (OUT / "THIRD-PARTY.txt").write_text("""MegaBypass is licensed under GNU GPL 3 (see LICENSE). Source: https://github.com/Yasaiek/MegaBypass
 
 It is distributed together with:
-- Python, PSF License, https://www.python.org
-- Qt 6 / PySide6 (with Chromium), LGPL 3 and other licences, https://code.qt.io, https://doc.qt.io/qt-6/licensing.html
-- cryptography, Apache 2.0 / BSD, https://github.com/pyca/cryptography
+- Rust libraries: wry, windows-rs, webview2-com, native-tls, RustCrypto, serde_json, fancy-regex, include_dir, winreg, rfd and others, MIT / Apache 2.0, exact list and versions: Cargo.lock, https://crates.io
+- Microsoft Edge WebView2 (loader and, only when Windows does not have it, Microsoft's own installer), https://developer.microsoft.com/microsoft-edge/webview2
 - yt-dlp, Unlicense; the .exe build is covered by GPL 3, https://github.com/yt-dlp/yt-dlp
 - FFmpeg, GPL 3 build, https://github.com/yt-dlp/FFmpeg-Builds, source: https://git.ffmpeg.org/ffmpeg.git
 - Deno, MIT, https://github.com/denoland/deno
