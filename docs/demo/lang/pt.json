@@ -523,7 +523,6 @@
 "Tak będzie u Ciebie": "No seu computador",
 "Wakacje": "Férias",
 "Urodziny": "Aniversário",
-"usunięte: {0}": "excluído: {0}",
 "Ułóż to, co już masz na dysku": "Organize o que você já tem",
 "Na wypadek, gdy paczki z mega pobrały się bez układania. Wskaż folder, w którym leżą: każdy podfolder to jedna paczka.": "Para pacotes do mega que foram baixados sem organizar. Escolha a pasta onde estão: cada subpasta é um pacote.",
 "Każda paczka dostanie numer: 1, 2, 3…": "Cada pacote recebe um número: 1, 2, 3…",
@@ -618,5 +617,9 @@
 "Otwórz stronę pobierania": "Abrir a página de download",
 "Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "O programa fecha por um instante e volta sozinho. Os downloads inacabados continuam.",
 "Masz w przeglądarce rozszerzenie starsze niż 1.5.0? Odśwież je ostatni raz, potem będzie aktualizować się samo.": "A extensão no seu navegador é mais antiga que a 1.5.0? Atualize-a uma última vez, depois ela se atualiza sozinha.",
-"Wersja {0} zainstaluje się sama.": "A versão {0} será instalada sozinha."
+"Wersja {0} zainstaluje się sama.": "A versão {0} será instalada sozinha.",
+"Link {0}": "Link {0}",
+"do usunięcia": "será excluído",
+"było: {0}": "antes: {0}",
+"wybrany folder": "pasta escolhida"
 }

@@ -523,7 +523,6 @@
 "Tak będzie u Ciebie": "Chez vous",
 "Wakacje": "Vacances",
 "Urodziny": "Anniversaire",
-"usunięte: {0}": "supprimé : {0}",
 "Ułóż to, co już masz na dysku": "Ranger ce que vous avez déjà",
 "Na wypadek, gdy paczki z mega pobrały się bez układania. Wskaż folder, w którym leżą: każdy podfolder to jedna paczka.": "Pour les paquets mega téléchargés sans rangement. Choisissez le dossier où ils se trouvent : chaque sous-dossier est un paquet.",
 "Każda paczka dostanie numer: 1, 2, 3…": "Chaque paquet reçoit un numéro : 1, 2, 3…",
@@ -618,5 +617,9 @@
 "Otwórz stronę pobierania": "Ouvrir la page de téléchargement",
 "Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "Le programme se ferme un instant et revient tout seul. Les téléchargements inachevés reprennent.",
 "Masz w przeglądarce rozszerzenie starsze niż 1.5.0? Odśwież je ostatni raz, potem będzie aktualizować się samo.": "L’extension de votre navigateur est plus ancienne que la 1.5.0 ? Actualisez-la une dernière fois, ensuite elle se mettra à jour toute seule.",
-"Wersja {0} zainstaluje się sama.": "La version {0} s’installera toute seule."
+"Wersja {0} zainstaluje się sama.": "La version {0} s’installera toute seule.",
+"Link {0}": "Lien {0}",
+"do usunięcia": "sera supprimé",
+"było: {0}": "avant : {0}",
+"wybrany folder": "dossier choisi"
 }

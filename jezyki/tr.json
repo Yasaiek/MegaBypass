@@ -523,7 +523,6 @@
 "Tak będzie u Ciebie": "Bilgisayarında",
 "Wakacje": "Tatil",
 "Urodziny": "Doğum günü",
-"usunięte: {0}": "silindi: {0}",
 "Ułóż to, co już masz na dysku": "Elindekileri düzenle",
 "Na wypadek, gdy paczki z mega pobrały się bez układania. Wskaż folder, w którym leżą: każdy podfolder to jedna paczka.": "Düzenlenmeden inmiş mega paketleri için. Bulundukları klasörü seç: her alt klasör bir pakettir.",
 "Każda paczka dostanie numer: 1, 2, 3…": "Her paket bir numara alır: 1, 2, 3…",
@@ -618,5 +617,9 @@
 "Otwórz stronę pobierania": "İndirme sayfasını aç",
 "Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "Program kısa süreliğine kapanır ve kendiliğinden geri gelir. Yarım kalan indirmeler devam eder.",
 "Masz w przeglądarce rozszerzenie starsze niż 1.5.0? Odśwież je ostatni raz, potem będzie aktualizować się samo.": "Tarayıcındaki eklenti 1.5.0’dan eski mi? Son bir kez yenile, sonrasında kendini günceller.",
-"Wersja {0} zainstaluje się sama.": "Sürüm {0} kendiliğinden yüklenecek."
+"Wersja {0} zainstaluje się sama.": "Sürüm {0} kendiliğinden yüklenecek.",
+"Link {0}": "Bağlantı {0}",
+"do usunięcia": "silinecek",
+"było: {0}": "önceki: {0}",
+"wybrany folder": "seçtiğin klasör"
 }

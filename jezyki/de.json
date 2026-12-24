@@ -523,7 +523,6 @@
 "Tak będzie u Ciebie": "Bei dir",
 "Wakacje": "Urlaub",
 "Urodziny": "Geburtstag",
-"usunięte: {0}": "gelöscht: {0}",
 "Ułóż to, co już masz na dysku": "Ordne, was du schon hast",
 "Na wypadek, gdy paczki z mega pobrały się bez układania. Wskaż folder, w którym leżą: każdy podfolder to jedna paczka.": "Für mega-Pakete, die ohne Ordnen geladen wurden. Wähle den Ordner, in dem sie liegen: jeder Unterordner ist ein Paket.",
 "Każda paczka dostanie numer: 1, 2, 3…": "Jedes Paket bekommt eine Nummer: 1, 2, 3…",
@@ -618,5 +617,9 @@
 "Otwórz stronę pobierania": "Download-Seite öffnen",
 "Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "Das Programm schließt sich kurz und startet von selbst wieder. Unfertige Downloads laufen weiter.",
 "Masz w przeglądarce rozszerzenie starsze niż 1.5.0? Odśwież je ostatni raz, potem będzie aktualizować się samo.": "Ist die Erweiterung in deinem Browser älter als 1.5.0? Aktualisiere sie ein letztes Mal, danach macht sie das selbst.",
-"Wersja {0} zainstaluje się sama.": "Version {0} installiert sich von selbst."
+"Wersja {0} zainstaluje się sama.": "Version {0} installiert sich von selbst.",
+"Link {0}": "Link {0}",
+"do usunięcia": "wird gelöscht",
+"było: {0}": "vorher: {0}",
+"wybrany folder": "gewählter Ordner"
 }

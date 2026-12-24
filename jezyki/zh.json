@@ -523,7 +523,6 @@
 "Tak będzie u Ciebie": "在你的电脑上",
 "Wakacje": "旅行",
 "Urodziny": "生日",
-"usunięte: {0}": "已删除：{0}",
 "Ułóż to, co już masz na dysku": "整理硬盘上已有的文件",
 "Na wypadek, gdy paczki z mega pobrały się bez układania. Wskaż folder, w którym leżą: każdy podfolder to jedna paczka.": "适用于下载时没有整理的 mega 资源包。选择它们所在的文件夹：每个子文件夹算一个包。",
 "Każda paczka dostanie numer: 1, 2, 3…": "每个包都会得到编号：1、2、3…",
@@ -618,5 +617,9 @@
 "Otwórz stronę pobierania": "打开下载页面",
 "Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "程序会短暂关闭并自动重新打开。未完成的下载会继续。",
 "Masz w przeglądarce rozszerzenie starsze niż 1.5.0? Odśwież je ostatni raz, potem będzie aktualizować się samo.": "浏览器中的扩展低于 1.5.0？请最后手动刷新一次，之后它会自动更新。",
-"Wersja {0} zainstaluje się sama.": "版本 {0} 会自动安装。"
+"Wersja {0} zainstaluje się sama.": "版本 {0} 会自动安装。",
+"Link {0}": "链接 {0}",
+"do usunięcia": "将被删除",
+"było: {0}": "原名：{0}",
+"wybrany folder": "所选文件夹"
 }

@@ -523,7 +523,6 @@
 "Tak będzie u Ciebie": "У тебе",
 "Wakacje": "Відпустка",
 "Urodziny": "День народження",
-"usunięte: {0}": "видалено: {0}",
 "Ułóż to, co już masz na dysku": "Упорядкувати те, що вже є на диску",
 "Na wypadek, gdy paczki z mega pobrały się bez układania. Wskaż folder, w którym leżą: każdy podfolder to jedna paczka.": "Для пакетів із mega, завантажених без упорядкування. Вкажи папку, де вони лежать: кожна вкладена папка це один пакет.",
 "Każda paczka dostanie numer: 1, 2, 3…": "Кожен пакет отримає номер: 1, 2, 3…",
@@ -618,5 +617,9 @@
 "Otwórz stronę pobierania": "Відкрити сторінку завантаження",
 "Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "Програма закриється на хвилину й повернеться сама. Незавершені завантаження продовжаться.",
 "Masz w przeglądarce rozszerzenie starsze niż 1.5.0? Odśwież je ostatni raz, potem będzie aktualizować się samo.": "Розширення в браузері старіше за 1.5.0? Оновіть його востаннє, далі воно оновлюватиметься саме.",
-"Wersja {0} zainstaluje się sama.": "Версія {0} встановиться сама."
+"Wersja {0} zainstaluje się sama.": "Версія {0} встановиться сама.",
+"Link {0}": "Посилання {0}",
+"do usunięcia": "буде видалено",
+"było: {0}": "було: {0}",
+"wybrany folder": "вибрана папка"
 }

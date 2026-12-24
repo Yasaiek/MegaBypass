@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.4
+- ⚡ **Clearer sorting preview.** Folders and files now have icons, colours show which link a file comes from, and next to a new name you see the old one.
+
+Windows may warn about an unknown publisher, because the file is not code-signed. The checksum is in `SHA256.txt`.
+
 ## 2.0.3
 - 🔧 **Update check without a limit.** GitHub allows only 60 of the old checks per hour for a whole internet connection, so "Could not check for updates" could appear. The program now asks in a way that has no such limit.
 

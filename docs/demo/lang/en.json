@@ -523,7 +523,6 @@
 "Tak będzie u Ciebie": "On your computer",
 "Wakacje": "Holiday",
 "Urodziny": "Birthday",
-"usunięte: {0}": "deleted: {0}",
 "Ułóż to, co już masz na dysku": "Sort what you already have",
 "Na wypadek, gdy paczki z mega pobrały się bez układania. Wskaż folder, w którym leżą: każdy podfolder to jedna paczka.": "For mega packages that were downloaded without sorting. Pick the folder they are in: each subfolder is one package.",
 "Każda paczka dostanie numer: 1, 2, 3…": "Each package gets a number: 1, 2, 3…",
@@ -618,5 +617,9 @@
 "Otwórz stronę pobierania": "Open the download page",
 "Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "The program closes for a moment and comes back by itself. Unfinished downloads continue.",
 "Masz w przeglądarce rozszerzenie starsze niż 1.5.0? Odśwież je ostatni raz, potem będzie aktualizować się samo.": "Is the extension in your browser older than 1.5.0? Refresh it one last time, after that it updates itself.",
-"Wersja {0} zainstaluje się sama.": "Version {0} will install by itself."
+"Wersja {0} zainstaluje się sama.": "Version {0} will install by itself.",
+"Link {0}": "Link {0}",
+"do usunięcia": "will be deleted",
+"było: {0}": "was: {0}",
+"wybrany folder": "the folder you chose"
 }

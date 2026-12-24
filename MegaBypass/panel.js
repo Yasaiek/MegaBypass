@@ -302,7 +302,7 @@ function sortDemo(o, del) {
   const has = (k) => o.includes(k), [pics, vids] = SPLIT_NAMES[LANG] || ['Photos', 'Videos'];
   DEMO.forEach(([link, list], i) => list.forEach((name) => {
     const [, stem, ext] = name.match(/^(.*)\.(\w+)$/), kind = ext === 'txt' ? '' : ext === 'mp4' ? vids : pics;
-    if (has('clean') && (del.length ? del.includes(ext) : !kind)) return gone.push(name);
+    if (has('clean') && (del.length ? del.includes(ext) : !kind)) return gone.push(`${i}/${name}`);
     const tidy = has('split') || has('rename'), dir = has('folders') ? [String(i + 1)] : [];
     if (!tidy && !has('folders')) dir.push(T(link));
     if (kind && has('split')) dir.push(kind);
@@ -311,25 +311,50 @@ function sortDemo(o, del) {
     if (kind && has('rename')) out = `${next[at] = (next[at] || 0) + 1}.${ext}`;
     else for (let n = 2; taken.has(at + '/' + out); n++) out = `${stem} (${n}).${ext}`;
     taken.add(at + '/' + out);
-    files.push([...dir, out]);
+    files.push({ dir, name: out, from: name, link: i });
   }));
   return { files, gone };
 }
-/** Ścieżki -> drzewko; foldery przed plikami. */
-function drawTree(box, files) {
-  const root = new Map();
-  for (const path of files) { let at = root; path.forEach((p, i) => { if (!at.has(p)) at.set(p, i < path.length - 1 ? new Map() : null); at = at.get(p); }); }
-  box.textContent = '';
-  const walk = (m, pad) => [...m].sort((a, b) => !a[1] - !b[1]).forEach(([name, kids]) => {
-    if (kids) { const e = document.createElement('em'); e.textContent = pad + name + '\\'; box.append(e, '\n'); walk(kids, pad + '   '); } else box.append(pad + name + '\n');
-  });
-  walk(root, '');
+const DEMO_ICONS = {
+  dir: 'M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+  pic: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM4 16l4.5-4.5L13 16l2.5-2.5L20 18M15.5 8.5h.01',
+  vid: 'M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM10 9v6l5-3z',
+  txt: 'M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v5h5M9.5 13h5M9.5 16.5h5',
+};
+/** Wiersz podglądu: ikonka, nazwa i dopisek. link = z którego linku jest plik (kolor). */
+function demoRow(kind, name, note, link) {
+  const e = mk('div', 'f ' + kind), n = mk('span', '', name);
+  if (link !== undefined) e.dataset.link = link;
+  e.append(icon(DEMO_ICONS[kind]), n);
+  if (note) e.append(mk('small', '', note));
+  return e;
 }
+const demoKind = (name) => (/\.jpg$/.test(name) ? 'pic' : /\.mp4$/.test(name) ? 'vid' : 'txt');
+const demoTag = (i) => { const e = mk('em', '', T(`Link ${i + 1}`)); e.dataset.link = i; return e; };
+/** Górą linki z mega, pod nimi foldery, które z nich powstaną. Kolor pokazuje, z którego linku jest plik. */
 function paintSorts() {
-  const r = sortDemo(sortReal().split(','), $('delPick').checked ? delExt : []);
-  drawTree($('demoFrom'), DEMO.flatMap(([link, list]) => list.map((f) => [T(link), f])));
-  drawTree($('demoTo'), r.files);
-  $('demoGone').textContent = r.gone.length ? T(`usunięte: ${r.gone.join(', ')}`) : '';
+  const o = sortReal().split(','), r = sortDemo(o, $('delPick').checked ? delExt : []);
+  $('demoFrom').replaceChildren(...DEMO.map(([link, list], i) => {
+    const box = mk('div', 'fold'), head = demoRow('dir', T(link));
+    head.append(demoTag(i));
+    box.append(head, ...list.map((f) => { const gone = r.gone.includes(`${i}/${f}`), e = demoRow(demoKind(f), f, gone ? T('do usunięcia') : '', i); e.classList.toggle('gone', gone); return e; }));
+    return box;
+  }));
+  const tops = new Map(); // folder na górze -> { podfolder -> pliki }
+  for (const f of r.files) {
+    const [top = '', sub = ''] = f.dir;
+    if (!tops.has(top)) tops.set(top, new Map());
+    const m = tops.get(top);
+    if (!m.has(sub)) m.set(sub, []);
+    m.get(sub).push(f);
+  }
+  $('demoTo').replaceChildren(...[...tops].sort((a, b) => !a[0] - !b[0]).map(([top, subs]) => {
+    const box = mk('div', top ? 'fold' : 'fold loose'), head = demoRow('dir', top || T('wybrany folder')), rows = (l) => l.map((f) => demoRow(demoKind(f.name), f.name, f.name === f.from ? '' : T(`było: ${f.from}`), f.link));
+    if (top && o.includes('folders')) head.append(demoTag(Number(top) - 1));
+    box.append(head);
+    for (const [sub, list] of [...subs].sort((a, b) => !a[0] - !b[0])) if (sub) { const d = mk('div', 'sub'); d.append(demoRow('dir', sub), ...rows(list)); box.append(d); } else box.append(...rows(list));
+    return box;
+  }));
 }
 function paintClean() {
   paintSorts();

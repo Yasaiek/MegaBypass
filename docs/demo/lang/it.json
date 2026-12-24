@@ -523,7 +523,6 @@
 "Tak będzie u Ciebie": "Sul tuo computer",
 "Wakacje": "Vacanze",
 "Urodziny": "Compleanno",
-"usunięte: {0}": "eliminato: {0}",
 "Ułóż to, co już masz na dysku": "Ordina quello che hai già",
 "Na wypadek, gdy paczki z mega pobrały się bez układania. Wskaż folder, w którym leżą: każdy podfolder to jedna paczka.": "Per i pacchetti mega scaricati senza ordinarli. Scegli la cartella in cui si trovano: ogni sottocartella è un pacchetto.",
 "Każda paczka dostanie numer: 1, 2, 3…": "Ogni pacchetto riceve un numero: 1, 2, 3…",
@@ -618,5 +617,9 @@
 "Otwórz stronę pobierania": "Apri la pagina di download",
 "Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "Il programma si chiude un attimo e torna da solo. I download incompleti riprendono.",
 "Masz w przeglądarce rozszerzenie starsze niż 1.5.0? Odśwież je ostatni raz, potem będzie aktualizować się samo.": "L’estensione nel browser è più vecchia della 1.5.0? Aggiornala un’ultima volta, poi lo farà da sola.",
-"Wersja {0} zainstaluje się sama.": "La versione {0} si installerà da sola."
+"Wersja {0} zainstaluje się sama.": "La versione {0} si installerà da sola.",
+"Link {0}": "Link {0}",
+"do usunięcia": "verrà eliminato",
+"było: {0}": "prima: {0}",
+"wybrany folder": "cartella scelta"
 }

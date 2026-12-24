@@ -523,7 +523,6 @@
 "Tak będzie u Ciebie": "あなたのPCでは",
 "Wakacje": "旅行",
 "Urodziny": "誕生日",
-"usunięte: {0}": "削除：{0}",
 "Ułóż to, co już masz na dysku": "既にあるファイルを整理",
 "Na wypadek, gdy paczki z mega pobrały się bez układania. Wskaż folder, w którym leżą: każdy podfolder to jedna paczka.": "整理せずにダウンロードしたmegaのパック用です。入っているフォルダーを選んでください。サブフォルダー1つが1パックです。",
 "Każda paczka dostanie numer: 1, 2, 3…": "各パックに番号が付きます：1、2、3…",
@@ -618,5 +617,9 @@
 "Otwórz stronę pobierania": "ダウンロードページを開く",
 "Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "プログラムはいったん閉じて自動で戻ります。途中のダウンロードは続きから再開します。",
 "Masz w przeglądarce rozszerzenie starsze niż 1.5.0? Odśwież je ostatni raz, potem będzie aktualizować się samo.": "ブラウザーの拡張機能が1.5.0より古い場合は、最後に一度だけ更新してください。その後は自動で更新されます。",
-"Wersja {0} zainstaluje się sama.": "バージョン {0} は自動でインストールされます。"
+"Wersja {0} zainstaluje się sama.": "バージョン {0} は自動でインストールされます。",
+"Link {0}": "リンク {0}",
+"do usunięcia": "削除されます",
+"było: {0}": "元: {0}",
+"wybrany folder": "選んだフォルダー"
 }
