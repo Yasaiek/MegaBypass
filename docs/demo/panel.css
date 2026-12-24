@@ -445,3 +445,14 @@ body.calm #xmas .snow { display: none; }
 @keyframes snowfall { to { transform: translateY(520px); } }
 @media (max-width: 760px) { #xmas .wire, #xmas .bulbs { left: 0; } }
 @media (min-width: 761px) { body:has(#xmas) main { padding-top: 42px; } }
+
+/* znaki zapytania przy ustawieniach */
+q-h { display: flex; align-items: center; gap: 7px; min-width: 0; }
+q-h > label { margin: 0; }
+div > q-h:first-child:has(> label), .card > q-h:has(> label) { margin-bottom: 8px; }
+.mode q-h { justify-content: center; }
+.pickone > q-h { min-width: 82px; }
+q-h > button.q { flex: none; width: 17px; height: 17px; min-width: 0; min-height: 0; align-self: center; padding: 0; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; font-weight: 700; line-height: 1; color: var(--dim); background: var(--card3); border: 1px solid var(--line); cursor: help; position: relative; }
+.q::after { content: ""; position: absolute; inset: -5px; } /* łatwiej trafić */
+.q:hover:not(:disabled), .q:focus-visible, .q[aria-describedby] { color: var(--text); border-color: rgba(var(--acc-rgb), .8); transform: none; }
+#qTip { position: fixed; z-index: 60; width: max-content; max-width: min(320px, calc(100vw - 20px)); padding: 10px 13px; border-radius: 12px; background: var(--card2); border: 1px solid rgba(var(--acc-rgb), .45); box-shadow: 0 14px 40px rgba(0, 0, 0, .55); color: var(--text); font-size: 13px; font-weight: 400; line-height: 1.45; text-align: left; pointer-events: none; }

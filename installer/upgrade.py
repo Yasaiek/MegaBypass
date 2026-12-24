@@ -58,7 +58,7 @@ for _ in range(60):  # instalator ma sam włączyć nową wersję, a ta zapisuje
     if s.get("lastVersion") == version:
         break
 time.sleep(10)
-print("po aktualizacji:", s.get("lastVersion"), "| rozmiar", before, "->", size(), "MB | pamięć", ram, "->", memory(), "MB")
+print("::notice::po aktualizacji:", s.get("lastVersion"), "| rozmiar", before, "->", size(), "MB | pamięć", ram, "->", memory(), "MB")
 assert s["lastVersion"] == version and s["folder"] == "C:\\pobrane" and s["theme"] == "ocean" and s["lang"] == "de", s
 names = subprocess.run(["tasklist", "/fi", "imagename eq MegaBypass.exe", "/fo", "csv", "/nh"], capture_output=True, text=True).stdout
 assert names.count("MegaBypass.exe") == 1, names

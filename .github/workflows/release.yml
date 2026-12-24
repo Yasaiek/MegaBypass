@@ -65,6 +65,10 @@ jobs:
         if: steps.v.outputs.exists != '1'
         shell: bash
         run: python installer/upgrade.py dist/MegaBypass-Setup.exe ${{ steps.v.outputs.v }}
+      - name: Window and tray
+        if: steps.v.outputs.exists != '1'
+        shell: bash
+        run: python installer/window.py dist/MegaBypass
       - name: Publish release
         if: steps.v.outputs.exists != '1' && github.ref == 'refs/heads/main'
         shell: bash
