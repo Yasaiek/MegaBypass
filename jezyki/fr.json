@@ -477,7 +477,6 @@
 "Rozszerzenie działa": "Extension active",
 "Chrome, Edge, Brave, Opera: wejdź na chrome://extensions i przy MegaBypass kliknij strzałkę odświeżania.": "Chrome, Edge, Brave, Opera : ouvrez chrome://extensions et cliquez sur la flèche d'actualisation à côté de MegaBypass.",
 "Zen i Firefox: wgraj jeszcze raz plik firefox-zen\\MegaBypass.xpi, tak jak za pierwszym razem.": "Zen et Firefox : installez de nouveau firefox-zen\\MegaBypass.xpi, comme la première fois.",
-"Masz rozszerzenie w przeglądarce? Odśwież je, żeby wczytała się nowa wersja.": "Vous utilisez l'extension du navigateur ? Actualisez-la pour charger la nouvelle version.",
 "Po aktualizacji programu": "Après une mise à jour du programme",
 "zostało {0}": "reste {0}",
 "liczę, ile to potrwa…": "calcul du temps restant…",
@@ -491,7 +490,6 @@
 "Godzina filmu to zwykle ok. 1,3 GB w 1080p, 7 GB w 4K i 60–140 MB jako mp3.": "Une heure de vidéo fait en général environ 1,3 Go en 1080p, 7 Go en 4K et 60–140 Mo en mp3.",
 "Filmów z YouTube, które wymagają zalogowania (np. 18+), program nie pobierze. Napisze wtedy dlaczego.": "Les vidéos YouTube qui exigent une connexion (p. ex. 18+) ne seront pas téléchargées. Le programme vous dira pourquoi.",
 "Podczas zamiany widać procent, ile czasu zostało i ile miejsca zajmie gotowy plik.": "Pendant la conversion, vous voyez le pourcentage, le temps restant et la place que prendra le fichier final.",
-"Po aktualizacji programu odśwież też rozszerzenie: w Chrome, Edge, Brave i Operze strzałką na chrome://extensions, a w Zen i Firefoksie wgraj plik jeszcze raz. W menu programu widać, czy rozszerzenie działa.": "Après une mise à jour du programme, actualisez aussi l'extension : avec la flèche sur chrome://extensions dans Chrome, Edge, Brave et Opera, ou en réinstallant le fichier dans Zen et Firefox. Le menu du programme indique si l'extension fonctionne.",
 "Zaktualizuj teraz": "Mettre à jour maintenant",
 "Program pobiera na próbę kilka MB z szybkiego serwera i porównuje prędkość.": "Le programme télécharge quelques Mo depuis un serveur rapide et compare la vitesse.",
 "wolno, sprawdzam dlaczego…": "lent, je cherche pourquoi…",
@@ -618,5 +616,7 @@
 "Wczytuję listę zmian…": "Chargement de la liste des changements…",
 "Nie udało się wczytać listy zmian. Zobaczysz ją po aktualizacji.": "Impossible de charger la liste des changements. Vous la verrez après la mise à jour.",
 "Otwórz stronę pobierania": "Ouvrir la page de téléchargement",
-"Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "Le programme se ferme un instant et revient tout seul. Les téléchargements inachevés reprennent."
+"Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "Le programme se ferme un instant et revient tout seul. Les téléchargements inachevés reprennent.",
+"Masz w przeglądarce rozszerzenie starsze niż 1.5.0? Odśwież je ostatni raz, potem będzie aktualizować się samo.": "L’extension de votre navigateur est plus ancienne que la 1.5.0 ? Actualisez-la une dernière fois, ensuite elle se mettra à jour toute seule.",
+"Wersja {0} zainstaluje się sama.": "La version {0} s’installera toute seule."
 }

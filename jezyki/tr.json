@@ -477,7 +477,6 @@
 "Rozszerzenie działa": "Eklenti çalışıyor",
 "Chrome, Edge, Brave, Opera: wejdź na chrome://extensions i przy MegaBypass kliknij strzałkę odświeżania.": "Chrome, Edge, Brave, Opera: chrome://extensions sayfasını açın ve MegaBypass'ın yanındaki yenileme okuna tıklayın.",
 "Zen i Firefox: wgraj jeszcze raz plik firefox-zen\\MegaBypass.xpi, tak jak za pierwszym razem.": "Zen ve Firefox: firefox-zen\\MegaBypass.xpi dosyasını ilk seferki gibi yeniden yükleyin.",
-"Masz rozszerzenie w przeglądarce? Odśwież je, żeby wczytała się nowa wersja.": "Tarayıcı eklentisini kullanıyor musunuz? Yeni sürümün yüklenmesi için yenileyin.",
 "Po aktualizacji programu": "Program güncellendikten sonra",
 "zostało {0}": "{0} kaldı",
 "liczę, ile to potrwa…": "ne kadar süreceği hesaplanıyor…",
@@ -491,7 +490,6 @@
 "Godzina filmu to zwykle ok. 1,3 GB w 1080p, 7 GB w 4K i 60–140 MB jako mp3.": "Bir saatlik video genelde 1080p'de yaklaşık 1,3 GB, 4K'da 7 GB ve mp3 olarak 60–140 MB'tır.",
 "Filmów z YouTube, które wymagają zalogowania (np. 18+), program nie pobierze. Napisze wtedy dlaczego.": "Oturum açmayı gerektiren YouTube videoları (ör. 18+) indirilmez. Program nedenini söyler.",
 "Podczas zamiany widać procent, ile czasu zostało i ile miejsca zajmie gotowy plik.": "Dönüştürme sırasında yüzde, kalan süre ve biten dosyanın ne kadar yer kaplayacağı görünür.",
-"Po aktualizacji programu odśwież też rozszerzenie: w Chrome, Edge, Brave i Operze strzałką na chrome://extensions, a w Zen i Firefoksie wgraj plik jeszcze raz. W menu programu widać, czy rozszerzenie działa.": "Program güncellendikten sonra eklentiyi de yenileyin: Chrome, Edge, Brave ve Opera'da chrome://extensions sayfasındaki okla, Zen ve Firefox'ta dosyayı yeniden yükleyerek. Eklentinin çalışıp çalışmadığı programın menüsünde görünür.",
 "Zaktualizuj teraz": "Şimdi güncelle",
 "Program pobiera na próbę kilka MB z szybkiego serwera i porównuje prędkość.": "Program hızlı bir sunucudan birkaç MB indirip hızı karşılaştırır.",
 "wolno, sprawdzam dlaczego…": "yavaş, nedenine bakıyorum…",
@@ -618,5 +616,7 @@
 "Wczytuję listę zmian…": "Değişiklik listesi yükleniyor…",
 "Nie udało się wczytać listy zmian. Zobaczysz ją po aktualizacji.": "Değişiklik listesi yüklenemedi. Güncellemeden sonra göreceksin.",
 "Otwórz stronę pobierania": "İndirme sayfasını aç",
-"Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "Program kısa süreliğine kapanır ve kendiliğinden geri gelir. Yarım kalan indirmeler devam eder."
+"Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "Program kısa süreliğine kapanır ve kendiliğinden geri gelir. Yarım kalan indirmeler devam eder.",
+"Masz w przeglądarce rozszerzenie starsze niż 1.5.0? Odśwież je ostatni raz, potem będzie aktualizować się samo.": "Tarayıcındaki eklenti 1.5.0’dan eski mi? Son bir kez yenile, sonrasında kendini günceller.",
+"Wersja {0} zainstaluje się sama.": "Sürüm {0} kendiliğinden yüklenecek."
 }

@@ -1,0 +1,18 @@
+{
+  "addons": {
+    "megabypass@yasaiek": {
+      "updates": [
+        {
+          "version": "1.5.0",
+          "update_link": "https://yasaiek.github.io/MegaBypass/ext/MegaBypass-1.5.0.xpi",
+          "update_hash": "sha256:8bfc8a8ea0d9a1f581b8453343cef00d55e64cbcf8b7fdee04ac4eb8c9921ed5",
+          "applications": {
+            "gecko": {
+              "strict_min_version": "128.0"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

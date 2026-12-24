@@ -6,8 +6,10 @@
   const seen = new Set();
   let timer = null;
 
+  let watch = null;
   const scan = () => {
     timer = null;
+    if (!(api.runtime && api.runtime.id)) { if (watch) watch.disconnect(); return; } // rozszerzenie właśnie się zaktualizowało: nową wersję wczyta odświeżenie strony
     const found = [];
     for (const el of document.querySelectorAll(SEL)) {
       for (const a of ATTRS) {
@@ -24,6 +26,6 @@
     if (found.length) Promise.resolve(api.runtime.sendMessage({ kind: 'found', list: found.slice(0, 200) })).catch(() => {});
   };
   scan();
-  new MutationObserver(() => { if (!timer) timer = setTimeout(scan, 700); })
-    .observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ATTRS });
+  watch = new MutationObserver(() => { if (!timer) timer = setTimeout(scan, 700); });
+  watch.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ATTRS });
 })();

@@ -14,7 +14,8 @@
 "Im szybciej pobiera, tym szybszy zwierzak": "The faster the download, the faster the animal",
 "Lista zmian": "Changelog",
 "Wszystkie wydania na GitHubie": "All releases on GitHub",
-"najnowsza wersja": "latest version"
+"najnowsza wersja": "latest version",
+"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "Since version 1.5.0 the extension updates itself: in Chrome, Edge, Brave and Opera together with the program, in Zen within a day. Refresh an older one by hand one last time. The program’s menu shows whether the extension is working."
 },
 "de": {
 "Wklej linki. Program pobierze resztę.": "Links einfügen. Den Rest lädt das Programm.",
@@ -31,7 +32,8 @@
 "Im szybciej pobiera, tym szybszy zwierzak": "Je schneller der Download, desto schneller das Tier",
 "Lista zmian": "Änderungen",
 "Wszystkie wydania na GitHubie": "Alle Versionen auf GitHub",
-"najnowsza wersja": "neueste Version"
+"najnowsza wersja": "neueste Version",
+"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "Seit Version 1.5.0 aktualisiert sich die Erweiterung selbst: in Chrome, Edge, Brave und Opera zusammen mit dem Programm, in Zen innerhalb eines Tages. Eine ältere aktualisierst du ein letztes Mal von Hand. Im Menü des Programms siehst du, ob die Erweiterung läuft."
 },
 "fr": {
 "Wklej linki. Program pobierze resztę.": "Collez des liens. Le programme télécharge le reste.",
@@ -48,7 +50,8 @@
 "Im szybciej pobiera, tym szybszy zwierzak": "Plus ça télécharge vite, plus l'animal est rapide",
 "Lista zmian": "Nouveautés",
 "Wszystkie wydania na GitHubie": "Toutes les versions sur GitHub",
-"najnowsza wersja": "dernière version"
+"najnowsza wersja": "dernière version",
+"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "Depuis la version 1.5.0, l’extension se met à jour toute seule : dans Chrome, Edge, Brave et Opera avec le programme, dans Zen sous un jour. Actualisez une version plus ancienne à la main une dernière fois. Le menu du programme indique si l’extension fonctionne."
 },
 "es": {
 "Wklej linki. Program pobierze resztę.": "Pega enlaces. El programa descarga el resto.",
@@ -65,7 +68,8 @@
 "Im szybciej pobiera, tym szybszy zwierzak": "Cuanto más rápida la descarga, más rápido el animal",
 "Lista zmian": "Cambios",
 "Wszystkie wydania na GitHubie": "Todas las versiones en GitHub",
-"najnowsza wersja": "última versión"
+"najnowsza wersja": "última versión",
+"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "Desde la versión 1.5.0 la extensión se actualiza sola: en Chrome, Edge, Brave y Opera junto con el programa, y en Zen en un día. Si es más antigua, actualízala a mano una última vez. El menú del programa muestra si la extensión funciona."
 },
 "it": {
 "Wklej linki. Program pobierze resztę.": "Incolla i link. Il programma scarica il resto.",
@@ -82,7 +86,8 @@
 "Im szybciej pobiera, tym szybszy zwierzak": "Più veloce è il download, più veloce è l'animale",
 "Lista zmian": "Novità",
 "Wszystkie wydania na GitHubie": "Tutte le versioni su GitHub",
-"najnowsza wersja": "ultima versione"
+"najnowsza wersja": "ultima versione",
+"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "Dalla versione 1.5.0 l’estensione si aggiorna da sola: in Chrome, Edge, Brave e Opera insieme al programma, in Zen entro un giorno. Una versione più vecchia va aggiornata a mano un’ultima volta. Il menu del programma mostra se l’estensione funziona."
 },
 "pt": {
 "Wklej linki. Program pobierze resztę.": "Cole links. O programa baixa o resto.",
@@ -99,7 +104,8 @@
 "Im szybciej pobiera, tym szybszy zwierzak": "Quanto mais rápido o download, mais rápido o animal",
 "Lista zmian": "Mudanças",
 "Wszystkie wydania na GitHubie": "Todas as versões no GitHub",
-"najnowsza wersja": "versão mais recente"
+"najnowsza wersja": "versão mais recente",
+"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "Desde a versão 1.5.0 a extensão se atualiza sozinha: no Chrome, Edge, Brave e Opera junto com o programa, no Zen em até um dia. Atualize uma mais antiga à mão uma última vez. O menu do programa mostra se a extensão está funcionando."
 },
 "ru": {
 "Wklej linki. Program pobierze resztę.": "Вставьте ссылки. Остальное загрузит программа.",
@@ -116,7 +122,8 @@
 "Im szybciej pobiera, tym szybszy zwierzak": "Чем быстрее загрузка, тем быстрее зверёк",
 "Lista zmian": "Список изменений",
 "Wszystkie wydania na GitHubie": "Все версии на GitHub",
-"najnowsza wersja": "последняя версия"
+"najnowsza wersja": "последняя версия",
+"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "Начиная с версии 1.5.0 расширение обновляется само: в Chrome, Edge, Brave и Opera вместе с программой, а в Zen в течение суток. Более старое обновите вручную в последний раз. В меню программы видно, работает ли расширение."
 },
 "uk": {
 "Wklej linki. Program pobierze resztę.": "Вставте посилання. Решту завантажить програма.",
@@ -133,7 +140,8 @@
 "Im szybciej pobiera, tym szybszy zwierzak": "Що швидше завантаження, то швидша тваринка",
 "Lista zmian": "Список змін",
 "Wszystkie wydania na GitHubie": "Усі версії на GitHub",
-"najnowsza wersja": "остання версія"
+"najnowsza wersja": "остання версія",
+"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "Починаючи з версії 1.5.0 розширення оновлюється саме: у Chrome, Edge, Brave та Opera разом із програмою, а в Zen протягом доби. Старіше оновіть вручну востаннє. У меню програми видно, чи працює розширення."
 },
 "tr": {
 "Wklej linki. Program pobierze resztę.": "Bağlantıları yapıştırın. Gerisini program indirir.",
@@ -150,7 +158,8 @@
 "Im szybciej pobiera, tym szybszy zwierzak": "İndirme hızlandıkça hayvan da hızlanır",
 "Lista zmian": "Değişiklikler",
 "Wszystkie wydania na GitHubie": "GitHub’daki tüm sürümler",
-"najnowsza wersja": "en son sürüm"
+"najnowsza wersja": "en son sürüm",
+"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "1.5.0 sürümünden itibaren eklenti kendini günceller: Chrome, Edge, Brave ve Opera’da programla birlikte, Zen’de bir gün içinde. Daha eskisini son bir kez elle yenile. Eklentinin çalışıp çalışmadığı programın menüsünde görünür."
 },
 "ja": {
 "Wklej linki. Program pobierze resztę.": "リンクを貼るだけ。残りはプログラムが取得します。",
@@ -167,7 +176,8 @@
 "Im szybciej pobiera, tym szybszy zwierzak": "速いほど、すばやい動物に",
 "Lista zmian": "変更履歴",
 "Wszystkie wydania na GitHubie": "GitHubのすべてのリリース",
-"najnowsza wersja": "最新バージョン"
+"najnowsza wersja": "最新バージョン",
+"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "バージョン1.5.0から拡張機能は自動で更新されます。Chrome、Edge、Brave、Operaではプログラムと一緒に、Zenでは1日以内に更新されます。それより古いものは最後に一度だけ手動で更新してください。拡張機能が動いているかはプログラムのメニューで確認できます。"
 },
 "zh": {
 "Wklej linki. Program pobierze resztę.": "粘贴链接，其余由程序下载。",
@@ -184,6 +194,7 @@
 "Im szybciej pobiera, tym szybszy zwierzak": "下载越快，动物跑得越快",
 "Lista zmian": "更新日志",
 "Wszystkie wydania na GitHubie": "GitHub 上的所有版本",
-"najnowsza wersja": "最新版本"
+"najnowsza wersja": "最新版本",
+"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "从 1.5.0 版起，扩展会自动更新：在 Chrome、Edge、Brave 和 Opera 中随程序一起更新，在 Zen 中一天内更新。更旧的版本请最后手动刷新一次。程序菜单会显示扩展是否正常工作。"
 }
 }

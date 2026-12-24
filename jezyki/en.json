@@ -477,7 +477,6 @@
 "Rozszerzenie działa": "Extension working",
 "Chrome, Edge, Brave, Opera: wejdź na chrome://extensions i przy MegaBypass kliknij strzałkę odświeżania.": "Chrome, Edge, Brave, Opera: open chrome://extensions and click the reload arrow next to MegaBypass.",
 "Zen i Firefox: wgraj jeszcze raz plik firefox-zen\\MegaBypass.xpi, tak jak za pierwszym razem.": "Zen and Firefox: install firefox-zen\\MegaBypass.xpi again, the same way as the first time.",
-"Masz rozszerzenie w przeglądarce? Odśwież je, żeby wczytała się nowa wersja.": "Using the browser extension? Refresh it so that the new version loads.",
 "Po aktualizacji programu": "After updating the program",
 "zostało {0}": "{0} left",
 "liczę, ile to potrwa…": "working out how long it will take…",
@@ -491,7 +490,6 @@
 "Godzina filmu to zwykle ok. 1,3 GB w 1080p, 7 GB w 4K i 60–140 MB jako mp3.": "An hour of video is usually about 1.3 GB in 1080p, 7 GB in 4K and 60–140 MB as mp3.",
 "Filmów z YouTube, które wymagają zalogowania (np. 18+), program nie pobierze. Napisze wtedy dlaczego.": "YouTube videos that require signing in (e.g. 18+) will not be downloaded. The program tells you why.",
 "Podczas zamiany widać procent, ile czasu zostało i ile miejsca zajmie gotowy plik.": "While converting you see the percentage, the time left and how much space the finished file will take.",
-"Po aktualizacji programu odśwież też rozszerzenie: w Chrome, Edge, Brave i Operze strzałką na chrome://extensions, a w Zen i Firefoksie wgraj plik jeszcze raz. W menu programu widać, czy rozszerzenie działa.": "After updating the program, refresh the extension too: in Chrome, Edge, Brave and Opera with the arrow on chrome://extensions, in Zen and Firefox by installing the file again. The program's menu shows whether the extension is working.",
 "Zaktualizuj teraz": "Update now",
 "Program pobiera na próbę kilka MB z szybkiego serwera i porównuje prędkość.": "The program downloads a few MB from a fast server and compares the speed.",
 "wolno, sprawdzam dlaczego…": "slow, checking why…",
@@ -618,5 +616,7 @@
 "Wczytuję listę zmian…": "Loading the changelog…",
 "Nie udało się wczytać listy zmian. Zobaczysz ją po aktualizacji.": "Could not load the changelog. You will see it after the update.",
 "Otwórz stronę pobierania": "Open the download page",
-"Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "The program closes for a moment and comes back by itself. Unfinished downloads continue."
+"Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "The program closes for a moment and comes back by itself. Unfinished downloads continue.",
+"Masz w przeglądarce rozszerzenie starsze niż 1.5.0? Odśwież je ostatni raz, potem będzie aktualizować się samo.": "Is the extension in your browser older than 1.5.0? Refresh it one last time, after that it updates itself.",
+"Wersja {0} zainstaluje się sama.": "Version {0} will install by itself."
 }

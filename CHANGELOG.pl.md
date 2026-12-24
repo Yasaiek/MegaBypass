@@ -2,6 +2,10 @@
 
 Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG.md.
 
+## 2.0.2
+- ✨ **Rozszerzenie aktualizuje się samo.** Od wersji 1.5.0 w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Obecne odśwież ostatni raz ręcznie.
+- 🔧 **Czytelna wskazówka o rozszerzeniu.** W oknie „Co nowego” kroki odświeżania rozszerzenia były ściśnięte po jednym słowie w linii.
+
 ## 2.0.1
 - ✨ **Lista zmian jeszcze przed aktualizacją.** Gdy wyjdzie nowa wersja, zobaczysz okno z tym, co się zmieni, postępem pobierania i przyciskiem „Zaktualizuj teraz”.
 

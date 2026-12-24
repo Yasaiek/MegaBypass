@@ -477,7 +477,6 @@
 "Rozszerzenie działa": "Extensión activa",
 "Chrome, Edge, Brave, Opera: wejdź na chrome://extensions i przy MegaBypass kliknij strzałkę odświeżania.": "Chrome, Edge, Brave, Opera: abre chrome://extensions y pulsa la flecha de recargar junto a MegaBypass.",
 "Zen i Firefox: wgraj jeszcze raz plik firefox-zen\\MegaBypass.xpi, tak jak za pierwszym razem.": "Zen y Firefox: instala otra vez firefox-zen\\MegaBypass.xpi, igual que la primera vez.",
-"Masz rozszerzenie w przeglądarce? Odśwież je, żeby wczytała się nowa wersja.": "¿Usas la extensión del navegador? Recárgala para que se cargue la versión nueva.",
 "Po aktualizacji programu": "Después de actualizar el programa",
 "zostało {0}": "quedan {0}",
 "liczę, ile to potrwa…": "calculando cuánto tardará…",
@@ -491,7 +490,6 @@
 "Godzina filmu to zwykle ok. 1,3 GB w 1080p, 7 GB w 4K i 60–140 MB jako mp3.": "Una hora de vídeo suele ocupar unos 1,3 GB en 1080p, 7 GB en 4K y 60–140 MB en mp3.",
 "Filmów z YouTube, które wymagają zalogowania (np. 18+), program nie pobierze. Napisze wtedy dlaczego.": "Los vídeos de YouTube que exigen iniciar sesión (p. ej. +18) no se descargan. El programa te dirá por qué.",
 "Podczas zamiany widać procent, ile czasu zostało i ile miejsca zajmie gotowy plik.": "Durante la conversión ves el porcentaje, el tiempo restante y cuánto ocupará el archivo final.",
-"Po aktualizacji programu odśwież też rozszerzenie: w Chrome, Edge, Brave i Operze strzałką na chrome://extensions, a w Zen i Firefoksie wgraj plik jeszcze raz. W menu programu widać, czy rozszerzenie działa.": "Después de actualizar el programa, recarga también la extensión: con la flecha de chrome://extensions en Chrome, Edge, Brave y Opera, o instalando otra vez el archivo en Zen y Firefox. El menú del programa muestra si la extensión funciona.",
 "Zaktualizuj teraz": "Actualizar ahora",
 "Program pobiera na próbę kilka MB z szybkiego serwera i porównuje prędkość.": "El programa descarga unos MB de un servidor rápido y compara la velocidad.",
 "wolno, sprawdzam dlaczego…": "va lento, compruebo por qué…",
@@ -618,5 +616,7 @@
 "Wczytuję listę zmian…": "Cargando la lista de cambios…",
 "Nie udało się wczytać listy zmian. Zobaczysz ją po aktualizacji.": "No se pudo cargar la lista de cambios. La verás después de actualizar.",
 "Otwórz stronę pobierania": "Abrir la página de descarga",
-"Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "El programa se cierra un momento y vuelve solo. Las descargas sin terminar continúan."
+"Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "El programa se cierra un momento y vuelve solo. Las descargas sin terminar continúan.",
+"Masz w przeglądarce rozszerzenie starsze niż 1.5.0? Odśwież je ostatni raz, potem będzie aktualizować się samo.": "¿La extensión de tu navegador es anterior a la 1.5.0? Actualízala una última vez, después lo hará sola.",
+"Wersja {0} zainstaluje się sama.": "La versión {0} se instalará sola."
 }

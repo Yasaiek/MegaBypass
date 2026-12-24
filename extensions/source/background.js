@@ -206,9 +206,25 @@ async function whoAmI() {
   return ['Brave', 'Opera', 'Microsoft Edge', 'Google Chrome'].find((n) => names.includes(n)) || '';
 }
 
+// Zen i Firefox aktualizują rozszerzenie same (update_url w manifeście). W Chrome i pochodnych nowe pliki podmienia
+// na dysku aktualizacja programu, więc wystarczy się przeładować. Dopiero gdy widzę je drugi raz: kopiowanie musi się skończyć.
+let freshAt = 0, freshSeen = '';
+async function freshen() {
+  if (!CHROME || Date.now() - freshAt < 60000) return;
+  freshAt = Date.now();
+  try {
+    const num = (v) => String(v).split('.').reduce((s, n) => s * 1000 + Number(n), 0);
+    const v = (await (await fetch(chrome.runtime.getURL('manifest.json'), { cache: 'no-store' })).json()).version;
+    if (!(num(v) > num(chrome.runtime.getManifest().version))) { freshSeen = ''; return; }
+    if (freshSeen === v) chrome.runtime.reload();
+    freshSeen = v;
+  } catch (e) { /* pliki właśnie się podmieniają */ }
+}
+
 (async () => {
   const me = { 'X-MegaBypass': '1', 'X-Version': browser.runtime.getManifest().version, 'X-Browser': (await whoAmI()).replace('Microsoft ', '').replace('Google ', '') };
   for (;;) {
+    freshen();
     let wait = 10000; // aplikacja wyłączona: zaglądam co 10 s
     try {
       const r = await fetch(APP + '/work', { headers: me, cache: 'no-store' }); // odpowiada po ok. 20 s albo gdy coś jest

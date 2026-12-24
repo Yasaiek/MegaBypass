@@ -3,6 +3,7 @@
   firefox-zen/MegaBypass.xpi            Firefox, Zen i pochodne
   chrome-edge-brave-opera/              Chrome, Edge, Brave, Opera, Vivaldi (folder do wczytania)
 Listę stron, core.js i tłumaczenia bierze z programu."""
+import hashlib
 import json
 import shutil
 import zipfile
@@ -26,9 +27,21 @@ files["teksty.js"] = ("globalThis.MB_TEXTS = " + json.dumps(texts, ensure_ascii=
 
 (HERE / "firefox-zen").mkdir(exist_ok=True)
 with zipfile.ZipFile(HERE / "firefox-zen" / "MegaBypass.xpi", "w", zipfile.ZIP_DEFLATED) as z:
-    z.writestr("manifest.json", (SRC / "manifest.json").read_bytes())
-    for name in sorted(files):
-        z.writestr(name, files[name])
+    # stała data, żeby z tych samych plików zawsze wychodziła ta sama paczka
+    for name, data in [("manifest.json", (SRC / "manifest.json").read_bytes()), *sorted(files.items())]:
+        z.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), data, zipfile.ZIP_DEFLATED, 9)
+# stąd Zen i Firefox same biorą nową wersję (update_url w manifeście)
+man = json.loads((SRC / "manifest.json").read_text(encoding="utf-8"))
+gecko, pack = man["browser_specific_settings"]["gecko"], (HERE / "firefox-zen" / "MegaBypass.xpi").read_bytes()
+web = HERE.parent / "docs" / "ext"
+shutil.rmtree(web, ignore_errors=True)
+web.mkdir()
+name = "MegaBypass-%s.xpi" % man["version"]
+(web / name).write_bytes(pack)
+(web / "updates.json").write_text(json.dumps({"addons": {gecko["id"]: {"updates": [{
+    "version": man["version"], "update_link": gecko["update_url"].rsplit("/", 1)[0] + "/" + name,
+    "update_hash": "sha256:" + hashlib.sha256(pack).hexdigest(),
+    "applications": {"gecko": {"strict_min_version": gecko["strict_min_version"]}}}]}}}, indent=2) + "\n", encoding="utf-8", newline="\n")
 out = HERE / "chrome-edge-brave-opera"
 shutil.rmtree(out, ignore_errors=True)
 out.mkdir()

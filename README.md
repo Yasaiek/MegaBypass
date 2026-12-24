@@ -65,7 +65,7 @@ When a link cannot be copied, the extension picks it up from the page and sends 
 
 The extension talks only to the program on your computer (`127.0.0.1`). The menu of the program shows whether it sees the extension and in which browser.
 
-**After an update** refresh the extension too: click the reload arrow next to MegaBypass on `chrome://extensions`, or in Zen and Firefox install `MegaBypass.xpi` again.
+**Since 1.5.0 the extension updates itself**: in Chrome, Edge, Brave and Opera together with the program (load the folder from the installed program), in Zen within a day. Refresh an older one by hand one last time: the reload arrow on `chrome://extensions`, or install `MegaBypass.xpi` again in Zen.
 
 ## SmartProxy – at your own risk
 

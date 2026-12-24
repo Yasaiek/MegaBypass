@@ -409,7 +409,8 @@ body.anime .where { grid-template-columns: 1fr; }
 .news .ext { display: flex; gap: 13px; padding: 13px 14px; border: 1px solid rgba(251, 191, 60, .45); border-radius: 13px; background: rgba(251, 191, 60, .09); }
 .news .ext.fine { display: none; }
 .news .ext > svg { width: 22px; height: 22px; flex: none; fill: none; stroke: var(--warn); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.news .ext ul { margin: 6px 0 10px; padding-left: 17px; color: var(--dim); font-size: 13px; line-height: 1.5; }
+.news .ext ul { margin: 6px 0 10px; padding: 0; max-height: none; font-size: 13px; line-height: 1.5; }
+.news .ext li { color: var(--dim); }
 .news summary { position: sticky; top: -14px; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 14px 0 9px; background: var(--card); cursor: pointer; list-style: none; }
 .news summary::-webkit-details-marker { display: none; }
 .news summary::after { content: ""; width: 7px; height: 7px; margin: 0 4px 0 auto; border: solid var(--dim); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s; }

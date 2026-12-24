@@ -1288,10 +1288,11 @@ function paintExt(e, force) {
   const sig = JSON.stringify(e || null);
   if (!e || (sig === extLast && !force)) return;
   extLast = sig;
-  const old = e.list.filter((x) => x.old), names = (l) => l.map((x) => x.name).join(', ');
+  // od 1.5.0 rozszerzenie aktualizuje się samo, więc nie ma o co prosić
+  const old = e.list.filter((x) => x.old && vnum(x.version) < vnum('1.5.0')), soon = e.list.some((x) => x.old), names = (l) => l.map((x) => x.name).join(', ');
   const kind = !e.on ? 'off' : old.length ? 'old' : 'on';
   const title = { off: 'Nie widzę rozszerzenia', old: `Rozszerzenie wymaga odświeżenia: ${names(old)}`, on: `Rozszerzenie działa: ${names(e.list)}` }[kind];
-  const more = { off: 'Włącz przeglądarkę z rozszerzeniem. Program zauważy je w kilkanaście sekund.', old: `Jest wersja ${e.newest}, a w przeglądarce działa starsza. Jak ją odświeżyć, piszę niżej.`, on: `Wersja ${e.newest}, najnowsza.` }[kind];
+  const more = { off: 'Włącz przeglądarkę z rozszerzeniem. Program zauważy je w kilkanaście sekund.', old: `Jest wersja ${e.newest}, a w przeglądarce działa starsza. Jak ją odświeżyć, piszę niżej.`, on: soon ? `Wersja ${e.newest} zainstaluje się sama.` : `Wersja ${e.newest}, najnowsza.` }[kind];
   const b = $('extState');
   b.className = $('extLine').className = kind;
   b.children[1].textContent = T({ off: 'Brak rozszerzenia', old: 'Odśwież rozszerzenie', on: 'Rozszerzenie działa' }[kind]);
@@ -1408,10 +1409,10 @@ async function showNews(from) {
   if (!list.length || document.querySelector('.news')) return;
   const all = mk('div', 'list');
   // po aktualizacji przeglądarka dalej trzyma stare rozszerzenie
-  const ext = mk('div', 'ext'), et = mk('div'), ul = mk('ul'), open = mk('button', 'mini', T('Otwórz folder z rozszerzeniami'));
+  const ext = mk('div', 'ext'), et = mk('div'), ul = mk('ul', 'plain'), open = mk('button', 'mini', T('Otwórz folder z rozszerzeniami'));
   refreshList(ul);
   open.type = 'button'; open.onclick = () => P.appCall('extensions', {});
-  et.append(mk('b', '', T('Masz rozszerzenie w przeglądarce? Odśwież je, żeby wczytała się nowa wersja.')), ul, open);
+  et.append(mk('b', '', T('Masz w przeglądarce rozszerzenie starsze niż 1.5.0? Odśwież je ostatni raz, potem będzie aktualizować się samo.')), ul, open);
   ext.append(icon('M20 11a8 8 0 1 0-2.3 6M20 5v6h-6'), et);
   all.append(ext);
   all.append(...newsRows(list));

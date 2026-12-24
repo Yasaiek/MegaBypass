@@ -61,7 +61,7 @@ Gdy nie da się skopiować linku, rozszerzenie złapie go ze strony i jednym kli
 
 Rozszerzenie łączy się tylko z programem na Twoim komputerze (`127.0.0.1`). W menu programu widać, czy je wykrył i w której przeglądarce.
 
-**Po aktualizacji programu** odśwież też rozszerzenie: na `chrome://extensions` kliknij strzałkę przy MegaBypass, a w Zen i Firefoksie wgraj `MegaBypass.xpi` jeszcze raz.
+**Od wersji 1.5.0 rozszerzenie aktualizuje się samo**: w Chrome, Edge, Brave i Operze razem z programem (wczytaj folder z zainstalowanego programu), a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie: strzałką na `chrome://extensions`, a w Zen wgraj `MegaBypass.xpi` jeszcze raz.
 
 ## SmartProxy – na własne ryzyko
 

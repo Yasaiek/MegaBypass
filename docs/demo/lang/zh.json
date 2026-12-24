@@ -477,7 +477,6 @@
 "Rozszerzenie działa": "扩展程序运行正常",
 "Chrome, Edge, Brave, Opera: wejdź na chrome://extensions i przy MegaBypass kliknij strzałkę odświeżania.": "Chrome、Edge、Brave、Opera：打开 chrome://extensions，点击 MegaBypass 旁的刷新箭头。",
 "Zen i Firefox: wgraj jeszcze raz plik firefox-zen\\MegaBypass.xpi, tak jak za pierwszym razem.": "Zen 和 Firefox：像第一次那样重新安装 firefox-zen\\MegaBypass.xpi。",
-"Masz rozszerzenie w przeglądarce? Odśwież je, żeby wczytała się nowa wersja.": "在用浏览器扩展程序吗？请刷新它，以加载新版本。",
 "Po aktualizacji programu": "程序更新后",
 "zostało {0}": "剩余 {0}",
 "liczę, ile to potrwa…": "正在计算所需时间…",
@@ -491,7 +490,6 @@
 "Godzina filmu to zwykle ok. 1,3 GB w 1080p, 7 GB w 4K i 60–140 MB jako mp3.": "一小时视频通常在 1080p 下约 1.3 GB，4K 下约 7 GB，mp3 为 60–140 MB。",
 "Filmów z YouTube, które wymagają zalogowania (np. 18+), program nie pobierze. Napisze wtedy dlaczego.": "需要登录的 YouTube 视频（如 18+）无法下载，程序会说明原因。",
 "Podczas zamiany widać procent, ile czasu zostało i ile miejsca zajmie gotowy plik.": "转换时会显示百分比、剩余时间以及成品文件的大小。",
-"Po aktualizacji programu odśwież też rozszerzenie: w Chrome, Edge, Brave i Operze strzałką na chrome://extensions, a w Zen i Firefoksie wgraj plik jeszcze raz. W menu programu widać, czy rozszerzenie działa.": "程序更新后也请刷新扩展程序：在 Chrome、Edge、Brave 和 Opera 中点击 chrome://extensions 上的箭头，在 Zen 和 Firefox 中重新安装文件。程序菜单会显示扩展程序是否正常运行。",
 "Zaktualizuj teraz": "立即更新",
 "Program pobiera na próbę kilka MB z szybkiego serwera i porównuje prędkość.": "程序会从高速服务器试下载几 MB 并比较速度。",
 "wolno, sprawdzam dlaczego…": "速度慢，正在检查原因…",
@@ -618,5 +616,7 @@
 "Wczytuję listę zmian…": "正在加载更新日志…",
 "Nie udało się wczytać listy zmian. Zobaczysz ją po aktualizacji.": "无法加载更新日志。更新后即可查看。",
 "Otwórz stronę pobierania": "打开下载页面",
-"Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "程序会短暂关闭并自动重新打开。未完成的下载会继续。"
+"Program zamknie się na chwilę i wróci sam. Niedokończone pobierania ruszą dalej.": "程序会短暂关闭并自动重新打开。未完成的下载会继续。",
+"Masz w przeglądarce rozszerzenie starsze niż 1.5.0? Odśwież je ostatni raz, potem będzie aktualizować się samo.": "浏览器中的扩展低于 1.5.0？请最后手动刷新一次，之后它会自动更新。",
+"Wersja {0} zainstaluje się sama.": "版本 {0} 会自动安装。"
 }
