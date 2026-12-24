@@ -14,6 +14,7 @@ const SHOW: u32 = WM_APP + 2; // druga kopia prosi o pokazanie okna
 const POLL: usize = 1; // zegary
 const UPDATE: usize = 2;
 const EXIT: usize = 3;
+const CLIP: usize = 4;
 const MEGA: &str = r"(?i)^https?://mega(?:\.co)?\.nz/(?:#F?!|file/|folder/)";
 const BAR: i32 = 4; // uchwyt między panelem a stroną
 
@@ -26,7 +27,7 @@ impl HasWindowHandle for Handle {
         Ok(unsafe { WindowHandle::borrow_raw(RawWindowHandle::Win32(h)) })
     }
 }
-pub struct Win { hwnd: HWND, icon: HICON, core: Arc<Core>, ui: OnceCell<WebView>, web: OnceCell<WebView>, waking: Cell<bool>, wanted: RefCell<String>, tester: RefCell<Option<(HWND, WebView)>>, web_shown: Cell<bool>, side: Cell<i32>, drag: Cell<bool>, busy: Cell<bool>, quitting: Cell<bool>, hinted: Cell<bool>, calm: Cell<i32>, upd_left: Cell<i32>, last_clip: RefCell<String>, last_url: RefCell<String>, data: PathBuf }
+pub struct Win { hwnd: HWND, icon: HICON, core: Arc<Core>, ui: OnceCell<WebView>, web: OnceCell<WebView>, waking: Cell<bool>, clip_tries: Cell<u32>, wanted: RefCell<String>, tester: RefCell<Option<(HWND, WebView)>>, web_shown: Cell<bool>, side: Cell<i32>, drag: Cell<bool>, busy: Cell<bool>, quitting: Cell<bool>, hinted: Cell<bool>, calm: Cell<i32>, upd_left: Cell<i32>, last_clip: RefCell<String>, last_url: RefCell<String>, data: PathBuf }
 
 type Task = Box<dyn FnOnce(&Rc<Win>) + Send>;
 static TASKS: Mutex<VecDeque<Task>> = Mutex::new(VecDeque::new());
@@ -210,10 +211,18 @@ impl Win {
     pub fn save_as(&self, p: Page, name: &str) -> Option<String> { rfd::FileDialog::new().set_parent(&Dialog(self.owner(p))).set_file_name(name).add_filter("*.txt", &["txt"]).save_file().map(|p| p.to_string_lossy().into_owned()) }
 
     // ---- schowek
+    /// Schowek się zmienił. Czytam chwilę później: otwarty od razu przeszkadzałby programowi, który właśnie kopiuje.
+    fn copied(&self) { self.clip_tries.set(12); unsafe { SetTimer(Some(self.hwnd), CLIP, 250, None); } }
     fn clipboard(&self) {
-        if !self.core.settings.on("clip") { return }
+        let stop = || unsafe { let _ = KillTimer(Some(self.hwnd), CLIP); };
+        if !self.core.settings.on("clip") { return stop() }
         let text = unsafe {
-            if OpenClipboard(Some(self.hwnd)).is_err() { return }
+            if OpenClipboard(Some(self.hwnd)).is_err() { // ktoś go trzyma: zegar spróbuje jeszcze raz
+                self.clip_tries.set(self.clip_tries.get().saturating_sub(1));
+                if self.clip_tries.get() == 0 { stop() }
+                return;
+            }
+            stop();
             let t = GetClipboardData(13).ok().and_then(|h| { // 13 = tekst Unicode
                 let m = HGLOBAL(h.0);
                 let p = GlobalLock(m) as *const u16;
@@ -416,8 +425,8 @@ unsafe extern "system" fn main_proc(h: HWND, m: u32, a: WPARAM, b: LPARAM) -> LR
         WM_LBUTTONDOWN => if bar() { w.drag.set(true); SetCapture(h); },
         WM_MOUSEMOVE => { if bar() || w.drag.get() { SetCursor(LoadCursorW(None, IDC_SIZEWE).ok()); } if w.drag.get() { let (t, _) = w.client(); w.side.set((t - x).clamp(w.dpi(260), (t - w.dpi(320)).max(w.dpi(260)))); w.layout() } }
         WM_LBUTTONUP => if w.drag.replace(false) { let _ = ReleaseCapture(); },
-        WM_CLIPBOARDUPDATE => w.clipboard(),
-        WM_TIMER => match a.0 { POLL => w.poll(), UPDATE => w.update_tick(), EXIT => { let _ = KillTimer(Some(h), EXIT); w.finish() } _ => {} },
+        WM_CLIPBOARDUPDATE => w.copied(),
+        WM_TIMER => match a.0 { POLL => w.poll(), UPDATE => w.update_tick(), CLIP => w.clipboard(), EXIT => { let _ = KillTimer(Some(h), EXIT); w.finish() } _ => {} },
         WM_CLOSE => {
             if !w.core.settings.on("tray") { w.quit() } else {
                 let _ = ShowWindow(h, SW_HIDE);
@@ -475,7 +484,7 @@ pub fn start(core: Arc<Core>, hidden: bool, ready: impl FnOnce(&Rc<Win>)) {
         let Ok(hwnd) = CreateWindowExW(WINDOW_EX_STYLE(0), &class("Okno"), &HSTRING::from(APP_NAME), WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, r.left, r.top, r.right - r.left, r.bottom - r.top, None, None, Some(inst), None) else { fatal("Nie udało się otworzyć okna.") };
         dress(hwnd, icon);
         let data = core.data.clone();
-        let win = Rc::new(Win { hwnd, icon, core, ui: OnceCell::new(), web: OnceCell::new(), waking: Cell::new(false), wanted: RefCell::new(String::new()), tester: RefCell::new(None), web_shown: Cell::new(false), side: Cell::new(600), drag: Cell::new(false), busy: Cell::new(false), quitting: Cell::new(false), hinted: Cell::new(false), calm: Cell::new(0), upd_left: Cell::new(1), last_clip: RefCell::default(), last_url: RefCell::default(), data: data.clone() });
+        let win = Rc::new(Win { hwnd, icon, core, ui: OnceCell::new(), web: OnceCell::new(), waking: Cell::new(false), clip_tries: Cell::new(0), wanted: RefCell::new(String::new()), tester: RefCell::new(None), web_shown: Cell::new(false), side: Cell::new(600), drag: Cell::new(false), busy: Cell::new(false), quitting: Cell::new(false), hinted: Cell::new(false), calm: Cell::new(0), upd_left: Cell::new(1), last_clip: RefCell::default(), last_url: RefCell::default(), data: data.clone() });
         WIN.with(|w| *w.borrow_mut() = Some(win.clone()));
         if !hidden && !win.quiet() { let _ = ShowWindow(hwnd, if max { SW_SHOWMAXIMIZED } else { SW_SHOW }); let _ = SetForegroundWindow(hwnd); }
         match view(hwnd, &data, Page::Panel, "panel.html", win.client()) {

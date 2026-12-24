@@ -108,6 +108,14 @@ def broken(kind, e, tb):  # dziennika Actions nie widać bez logowania, a adnota
 sys.excepthook = broken
 
 
+def copy(text):
+    q = subprocess.run(["powershell", "-NoProfile", "-Command", f"Set-Clipboard '{text}'"], capture_output=True, text=True)
+    if q.returncode:
+        raise RuntimeError(f"kopiowanie '{text[:20]}' nie wyszło: {q.stderr[:300]}")
+
+
+copy("próba bez programu")
+ok("kopiowanie działa, gdy program jest wyłączony")
 file.write_text(json.dumps({"tray": True, "clip": True, "bypass": False, "lang": "pl", "update": False, "win": "60,50,960,690,0"}), encoding="utf-8")
 p = start()
 h = until(lambda: find(p.pid, "Okno"), "okno")
@@ -148,7 +156,10 @@ assert abs((rect(panel)[2] - rect(panel)[0]) - rect(h, True)[2]) <= 1 and len(ch
 ok("panel zmienia rozmiar razem z oknem")
 time.sleep(3)
 link = "https://mega.nz/file/AbCdEfGh#" + "k" * 43
-subprocess.run(["powershell", "-NoProfile", "-Command", f"Set-Clipboard '{link}'"], check=True)
+copy(link)
+time.sleep(1)
+for n in range(8):  # program nie może przeszkadzać w kopiowaniu
+    copy(f"zwykły tekst {n}")
 until(lambda: "AbCdEfGh" in file.read_text(encoding="utf-8"), "link ze schowka w kolejce")
 ok("skopiowany link trafia do kolejki")
 u.PostMessageW(h, 0x10, 0, 0)  # krzyżyk
