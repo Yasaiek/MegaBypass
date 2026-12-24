@@ -1,5 +1,6 @@
-// MegaBypass by Yasaiek – rozszerzenie do przeglądarki (Firefox, Zen, Chrome, Edge i pochodne). Dla każdej karty pamięta złapane linki i filmy.
-// Niczego na stronach nie zmienia ani nie blokuje: tylko patrzy, jakie adresy przeglądarka i tak otwiera.
+// MegaBypass by Yasaiek – rozszerzenie do przeglądarki (Firefox, Zen, Chrome, Edge i pochodne).
+// Strony skanuje dopiero po kliknięciu ikony i tylko wtedy, gdy program jest włączony. Potem przez 10 minut czeka na tej jednej karcie na film, który dopiero ruszy.
+// Na innych kartach nic nie robi. Niczego na stronach nie zmienia ani nie blokuje.
 // Chrome: te same polecenia są pod inną nazwą, a tło usypia po chwili bezczynności, więc co 20 s daję znak życia.
 const CHROME = typeof importScripts === 'function'; // nowe Chrome też ma już obiekt "browser", więc po nim nie poznam
 if (typeof browser === 'undefined') globalThis.browser = chrome;
@@ -8,24 +9,17 @@ const BUTTON = browser.browserAction || browser.action;
 const APP = 'http://127.0.0.1:47814'; // ten sam numer ma MegaBypass.pyw (LINK_PORT)
 const MAX = 60;                       // tyle pozycji na kartę
 const MIN_FILE = 3 * 1024 * 1024;     // mniejsze pliki wideo to zwykle reklamy i zajawki
+const WATCH = 10 * 60000;             // tyle po kliknięciu czekam na film
 const tabs = new Map();               // karta → Map(klucz → pozycja)
-const heads = new Map();              // zapytanie → nagłówki, z którymi poszło
+const watched = new Map();            // karta → { url, stop, timer }: tu czekam na film
 
-const frames = new Map();             // Chrome nie podaje adresu ramki, więc pamiętam: "karta:ramka" → { url, parent }
-function frameChain(tabId, id) {
+/** Adresy ramki i wszystkich, w których siedzi (najbliższa pierwsza). */
+function chainOf(frames, id) {
   const out = [];
-  for (let n = 0; n < 10 && id >= 0; n++) {
-    const f = frames.get(`${tabId}:${id}`);
-    if (!f) break;
-    out.push(f.url);
-    id = f.parent;
-  }
-  return out;
+  for (let f = frames.find((x) => x.frameId === id); f && out.length < 10; f = frames.find((x) => x.frameId === f.parentFrameId)) out.push(f.url);
+  return out.filter((u) => /^https?:/i.test(u || ''));
 }
-if (CHROME) {
-  chrome.webNavigation.onCommitted.addListener((d) => frames.set(`${d.tabId}:${d.frameId}`, { url: d.url, parent: d.parentFrameId }));
-  chrome.webNavigation.onHistoryStateUpdated.addListener((d) => frames.set(`${d.tabId}:${d.frameId}`, { url: d.url, parent: d.parentFrameId }));
-}
+const framesOf = async (tabId) => (await browser.webNavigation.getAllFrames({ tabId }).catch(() => null)) || [];
 
 const bag = (tabId) => { if (!tabs.has(tabId)) tabs.set(tabId, new Map()); return tabs.get(tabId); };
 const bare = (u) => String(u || '').split('#')[0];
@@ -52,8 +46,8 @@ async function put(tabId, key, data) {
   badge(tabId);
   try {
     const t = await browser.tabs.get(tabId);
-    if (!data.page) it.page = bare(t.url);
-    if (it.page === bare(t.url)) it.title = t.title || '';
+    it.page = bare(t.url);
+    it.title = t.title || '';
   } catch (e) { /* karta już zamknięta */ }
 }
 
@@ -63,33 +57,51 @@ function badge(tabId) {
 }
 BUTTON.setBadgeBackgroundColor({ color: '#8b5cf6' });
 
-// ------------------------------------------------------------- linki do stron z filmami
-browser.webRequest.onBeforeRequest.addListener((d) => {
-  if (d.tabId < 0) return;
-  if (d.type === 'main_frame') { tabs.delete(d.tabId); badge(d.tabId); }
-  // odtwarzacz ładuje się od nowa, więc stary adres filmu już się nie liczy
-  for (const it of bag(d.tabId).values()) if (it.stream && it.frameUrl === bare(d.url)) it.stream = null;
-  const s = siteOf(d.url);
-  if (s) put(d.tabId, s.key, { url: d.url, site: s.name, play: !!s.play, stream: null, frame: true, ...(d.type === 'main_frame' ? { page: bare(d.url) } : {}) });
-}, { urls: ['<all_urls>'], types: ['main_frame', 'sub_frame'] });
+// ------------------------------------------------------------- skanowanie po kliknięciu ikony
+const late = (p, ms) => Promise.race([p, new Promise((_r, no) => setTimeout(no, ms, new Error('za długo')))]);
 
-browser.runtime.onMessage.addListener((msg, sender, answer) => {
-  const out = onMessage(msg, sender);
+/** Uruchamia strona.js w jednej ramce i oddaje to, co znalazł. */
+async function look(tabId, frameId) {
+  if (!CHROME) return (await browser.tabs.executeScript(tabId, { frameId, file: '/strona.js', runAt: 'document_start' }))[0];
+  return (await chrome.scripting.executeScript({ target: { tabId, frameIds: [frameId] }, files: ['strona.js'], injectImmediately: true }))[0].result;
+}
+
+async function scan(tabId) {
+  if (!(await app('/ping')).ok) { rest(); return { ok: false, off: true }; }
+  const page = bare((await browser.tabs.get(tabId)).url);
+  const b = bag(tabId);
+  for (const it of [...b.values()]) if (it.page !== page) b.delete(it.key); // zostało z poprzedniej strony
+  const frames = (await framesOf(tabId)).filter((f) => /^https?:/i.test(f.url));
+  if (/^https?:/i.test(page)) watch(tabId, page);
+  const seen = await Promise.all(frames.map((f) => late(look(tabId, f.frameId), 5000).catch(() => null)));
+  const link = async (url, frame) => {
+    const s = siteOf(url);
+    if (!s) return;
+    const old = b.get(s.key);
+    if (old) old.frame = old.frame || frame;
+    else await put(tabId, s.key, { url, site: s.name, play: !!s.play, frame });
+  };
+  for (const r of seen) for (const l of (r && r.links) || []) if (l.frame || !MB.isOwn(l.url) || !l.a) await link(MB.plain(l.url), l.frame); // polecane filmy z YouTube itp. to nie to, co jest na stronie
+  for (const f of frames) await link(f.url, true);
+  for (let i = 0; i < frames.length; i++) {
+    const chain = chainOf(frames, frames[i].frameId);
+    const home = new URL(frames[i].url).origin;
+    // nagłówków z przeszłości nie znam, więc podaję takie, jakie przeglądarka zwykle wysyła z tej ramki
+    for (const f of (seen[i] && seen[i].films) || []) await film(tabId, chain, { url: f.url, referer: home + '/', origin: home, ua: navigator.userAgent, hls: f.hls, size: 0 }, true);
+  }
+  badge(tabId);
+  return { ok: seen.some(Boolean) };
+}
+
+browser.runtime.onMessage.addListener((msg, _sender, answer) => {
+  const out = onMessage(msg);
   if (!out) return undefined;
   if (!CHROME) return out;
   out.then(answer, () => answer({ ok: false }));
   return true; // odpowiem za chwilę
 });
-function onMessage(msg, sender) {
-  if (msg.kind === 'found' && sender.tab) {
-    for (const f of msg.list) {
-      const s = siteOf(f.url);
-      if (!s) continue;
-      const old = bag(sender.tab.id).get(s.key);
-      if (old) { old.frame = old.frame || f.frame; badge(sender.tab.id); } else put(sender.tab.id, s.key, { url: f.url, site: s.name, play: !!s.play, frame: f.frame });
-    }
-    return undefined;
-  }
+function onMessage(msg) {
+  if (msg.kind === 'scan') return scan(msg.tabId).catch(() => ({ ok: false }));
   if (msg.kind === 'list') return Promise.resolve([...(tabs.get(msg.tabId) || new Map()).values()].reverse());
   if (msg.kind === 'ping') return app('/ping');
   if (msg.kind === 'send') return send(msg.tabId, msg.keys);
@@ -97,65 +109,85 @@ function onMessage(msg, sender) {
 }
 
 // ------------------------------------------------------------- same filmy (m3u8 / mp4)
-const TYPES = { urls: ['<all_urls>'], types: ['xmlhttprequest', 'media', 'object', 'other'] };
-
-browser.webRequest.onSendHeaders.addListener((d) => {
-  if (d.tabId < 0) return;
-  const get = (n) => ((d.requestHeaders || []).find((h) => h.name.toLowerCase() === n) || {}).value || '';
-  heads.set(d.requestId, { referer: get('referer'), origin: get('origin'), ua: get('user-agent') });
-  if (heads.size > 3000) heads.delete(heads.keys().next().value);
-}, TYPES, CHROME ? ['requestHeaders', 'extraHeaders'] : ['requestHeaders']);
-browser.webRequest.onErrorOccurred.addListener((d) => heads.delete(d.requestId), TYPES);
-
-/** Karta otwarta, zanim tło wstało: ramki dopisuję od razu, pytając przeglądarkę. */
-async function knowFrames(d) {
-  if (!CHROME || d.tabId < 0 || (frames.has(`${d.tabId}:${d.frameId}`) && frames.has(`${d.tabId}:0`))) return;
-  for (const f of (await chrome.webNavigation.getAllFrames({ tabId: d.tabId }).catch(() => null)) || []) frames.set(`${d.tabId}:${f.frameId}`, { url: f.url, parent: f.parentFrameId });
-}
-
-browser.webRequest.onHeadersReceived.addListener(async (d) => {
-  const head = heads.get(d.requestId) || {};
-  if (d.statusCode >= 300 && d.statusCode < 400) return; // po przekierowaniu przyjdzie jeszcze raz
-  heads.delete(d.requestId);
-  if (d.tabId < 0 || (d.statusCode !== 200 && d.statusCode !== 206)) return;
-  const get = (n) => ((d.responseHeaders || []).find((h) => h.name.toLowerCase() === n) || {}).value || '';
-  const type = get('content-type').toLowerCase();
-  const file = path(d.url);
-  const hls = /mpegurl/.test(type) || /\.m3u8$/i.test(file) || /\/(?:master|playlist|index)\.txt$/i.test(file);
-  const size = Number((get('content-range').match(/\/(\d+)$/) || [])[1] || get('content-length') || 0);
-  const video = !hls && (/^video\/(?:mp4|webm|x-matroska|quicktime)/.test(type) || (d.type === 'media' && /\.(?:mp4|webm|mkv)$/i.test(file)))
-    && !/\.(?:ts|m4s)$/i.test(file) && (size >= MIN_FILE || (!size && d.type === 'media'));
-  if (!hls && !video) return;
-
-  // czyj to film: ramka ze znanej strony (albo coś, co ona osadza), inaczej strona, na której się odtwarza
-  await knowFrames(d);
-  const chain = (CHROME ? frameChain(d.tabId, d.frameId) : [d.documentUrl, ...(d.frameAncestors || []).map((a) => a.url)]).filter((u) => /^https?:/i.test(u || ''));
+/** Dopisuje film do karty. chain: ramka z filmem i te, w których siedzi; guess: znaleziony skanem, więc bez prawdziwych nagłówków. */
+async function film(tabId, chain, stream, guess) {
   if (!chain.length) return;
+  // czyj to film: ramka ze znanej strony (albo coś, co ona osadza), inaczej strona, na której się odtwarza
   const known = chain.map((u) => [u, siteOf(u)]).find(([, s]) => s);
   const doc = bare(chain[0]);
-  const stream = { url: d.url, referer: head.referer || '', origin: head.origin || '', ua: head.ua || navigator.userAgent, hls, size };
-  const b = bag(d.tabId);
+  const b = bag(tabId);
   let key = known ? known[1].key : 'inne:' + doc;
   const old = b.get(key) && b.get(key).stream;
-  if (old && path(old.url) !== path(d.url)) {
+  if (guess && [...b.values()].some((i) => i.stream && path(i.stream.url) === path(stream.url))) return; // ten już mam
+  if (old && path(old.url) !== path(stream.url)) {
     // pierwszy m3u8 to lista jakości, następne to już pojedyncze jakości tego samego filmu
-    if (old.hls && hls && folder(d.url).startsWith(folder(old.url))) return;
-    if (known) { if (old.hls || !hls) return; } else key += '|' + path(d.url);
+    if (old.hls && stream.hls && folder(stream.url).startsWith(folder(old.url))) return;
+    if (known) { if (old.hls || !stream.hls) return; } else key += '|' + path(stream.url);
   }
-  if (known) put(d.tabId, key, { url: known[0], site: known[1].name, play: !!known[1].play, stream, frameUrl: doc, frame: true, sent: false });
-  else put(d.tabId, key, { url: chain[chain.length - 1], site: MB.hostOf(chain[0]), play: true, stream, frameUrl: doc, frame: true, sent: false });
-}, TYPES, ['responseHeaders']);
+  if (known) await put(tabId, key, { url: known[0], site: known[1].name, play: !!known[1].play, stream, frameUrl: doc, frame: true, sent: false });
+  else await put(tabId, key, { url: chain[chain.length - 1], site: MB.hostOf(chain[0]), play: true, stream, frameUrl: doc, frame: true, sent: false });
+}
 
-browser.tabs.onRemoved.addListener((id) => { tabs.delete(id); for (const k of frames.keys()) if (k.startsWith(`${id}:`)) frames.delete(k); });
+const header = (list, n) => ((list || []).find((h) => h.name.toLowerCase() === n) || {}).value || '';
+
+/** Po skanie patrzę jeszcze chwilę na adresy, które otwiera ta jedna karta: film często rusza dopiero po kliknięciu „play”. */
+function watch(tabId, url) {
+  const w = watched.get(tabId);
+  if (w) { clearTimeout(w.timer); w.url = url; w.timer = setTimeout(w.stop, WATCH); return; }
+  const heads = new Map(); // zapytanie → nagłówki, z którymi poszło
+  const media = { urls: ['<all_urls>'], types: ['xmlhttprequest', 'media', 'object', 'other'], tabId };
+  const on = [];
+  const listen = (event, fn, ...more) => { event.addListener(fn, ...more); on.push(() => event.removeListener(fn)); };
+  const me = { url, stop: () => { clearTimeout(me.timer); on.forEach((f) => f()); watched.delete(tabId); } };
+  me.timer = setTimeout(me.stop, WATCH);
+  watched.set(tabId, me);
+
+  listen(browser.webRequest.onBeforeRequest, (d) => {
+    if (d.type === 'main_frame') {
+      tabs.delete(tabId);
+      badge(tabId);
+      if (bare(d.url) !== me.url) { me.stop(); return; } // inna strona: czekam na następne kliknięcie
+    }
+    // odtwarzacz ładuje się od nowa, więc stary adres filmu już się nie liczy
+    for (const it of bag(tabId).values()) if (it.stream && it.frameUrl === bare(d.url)) it.stream = null;
+    const s = siteOf(d.url);
+    if (s) put(tabId, s.key, { url: d.url, site: s.name, play: !!s.play, stream: null, frame: true });
+  }, { urls: ['<all_urls>'], types: ['main_frame', 'sub_frame'], tabId });
+
+  listen(browser.webRequest.onSendHeaders, (d) => {
+    const get = (n) => header(d.requestHeaders, n);
+    heads.set(d.requestId, { referer: get('referer'), origin: get('origin'), ua: get('user-agent') });
+    if (heads.size > 3000) heads.delete(heads.keys().next().value);
+  }, media, CHROME ? ['requestHeaders', 'extraHeaders'] : ['requestHeaders']);
+  listen(browser.webRequest.onErrorOccurred, (d) => heads.delete(d.requestId), media);
+
+  listen(browser.webRequest.onHeadersReceived, async (d) => {
+    const head = heads.get(d.requestId) || {};
+    if (d.statusCode >= 300 && d.statusCode < 400) return; // po przekierowaniu przyjdzie jeszcze raz
+    heads.delete(d.requestId);
+    if (d.statusCode !== 200 && d.statusCode !== 206) return;
+    const get = (n) => header(d.responseHeaders, n);
+    const type = get('content-type').toLowerCase();
+    const file = path(d.url);
+    const hls = /mpegurl/.test(type) || /\.m3u8$/i.test(file) || /\/(?:master|playlist|index)\.txt$/i.test(file);
+    const size = Number((get('content-range').match(/\/(\d+)$/) || [])[1] || get('content-length') || 0);
+    const video = !hls && (/^video\/(?:mp4|webm|x-matroska|quicktime)/.test(type) || (d.type === 'media' && /\.(?:mp4|webm|mkv)$/i.test(file)))
+      && !/\.(?:ts|m4s)$/i.test(file) && (size >= MIN_FILE || (!size && d.type === 'media'));
+    if (!hls && !video) return;
+    const chain = CHROME ? chainOf(await framesOf(tabId), d.frameId) : [d.documentUrl, ...(d.frameAncestors || []).map((a) => a.url)].filter((u) => /^https?:/i.test(u || ''));
+    await film(tabId, chain, { url: d.url, referer: head.referer || '', origin: head.origin || '', ua: head.ua || navigator.userAgent, hls, size });
+  }, media, ['responseHeaders']);
+}
+
+/** Program wyłączony: przestaję czekać na filmy na wszystkich kartach. */
+function rest() { for (const w of [...watched.values()]) w.stop(); }
+
+browser.tabs.onRemoved.addListener((id) => { tabs.delete(id); if (watched.has(id)) watched.get(id).stop(); });
 browser.tabs.onUpdated.addListener((id, info, tab) => {
+  if (!tabs.has(id)) return; // tej karty nikt nie skanował
   if (info.status) badge(id);
-  // YouTube przechodzi do następnego filmu bez wczytywania strony od nowa
-  if (info.url && MB.isYt(info.url)) {
-    const s = siteOf(info.url);
-    if (!bag(id).has(s.key)) { bag(id).clear(); put(id, s.key, { url: info.url, site: s.name, play: false, stream: null, frame: true, page: bare(info.url) }); }
-  }
   // tytuł strony przychodzi później niż link; po przejściu na inny odcinek starych pozycji już nie ruszam
-  if (info.title) for (const it of (tabs.get(id) || new Map()).values()) if (it.page === bare(tab.url)) it.title = info.title;
+  if (info.title) for (const it of tabs.get(id).values()) if (it.page === bare(tab.url)) it.title = info.title;
 });
 
 // ------------------------------------------------------------- aplikacja
@@ -171,8 +203,7 @@ async function app(where, body) {
 async function send(tabId, keys) {
   const list = keys.map((k) => bag(tabId).get(k)).filter(Boolean);
   // ile różnych odtwarzaczy jest teraz na stronie: gdy jeden, aplikacja wie, że to inny link do tego samego odcinka
-  let frames = [];
-  try { frames = await browser.webNavigation.getAllFrames({ tabId }); } catch (e) { /* karta zamknięta */ }
+  const frames = await framesOf(tabId);
   const single = frames.length > 0 && new Set(frames.map((f) => siteOf(f.url)).filter(Boolean).map((s) => s.key)).size <= 1;
   const r = await app('/add', { items: list.map((i) => ({ url: i.url, title: i.title, page: i.page, single: single && list.length === 1, stream: i.stream })) });
   if (r.ok) list.forEach((i) => { i.sent = true; });
@@ -229,7 +260,7 @@ async function freshen() {
     try {
       const r = await fetch(APP + '/work', { headers: me, cache: 'no-store' }); // odpowiada po ok. 20 s albo gdy coś jest
       if (r.ok) { (await r.json()).work.forEach(work); wait = 0; }
-    } catch (e) { /* nic */ }
+    } catch (e) { rest(); }
     if (wait) await new Promise((res) => setTimeout(res, wait));
   }
 })();

@@ -63,6 +63,8 @@ When a link cannot be copied, the extension picks it up from the page and sends 
 - **Zen** – in `about:config` set `xpinstall.signatures.required` to `false` (Zen will then accept any unsigned add-on, so be careful what you install), then `about:addons` → gear → *Install Add-on From File* → `extensions/firefox-zen/MegaBypass.xpi`.
 - **Firefox** – `about:debugging` → *This Firefox* → *Load Temporary Add-on* → the same file. It disappears when Firefox closes.
 
+It scans a page only when you click its icon, and only while the program is running. If the video starts later, it waits for it on that one tab for up to 10 minutes. If nothing shows up, play the video and click the icon again; if it was already playing, refresh the page.
+
 The extension talks only to the program on your computer (`127.0.0.1`). The menu of the program shows whether it sees the extension and in which browser.
 
 **Since 1.5.0 the extension updates itself**: in Chrome, Edge, Brave and Opera together with the program (load the folder from the installed program), in Zen within a day. Refresh an older one by hand one last time: the reload arrow on `chrome://extensions`, or install `MegaBypass.xpi` again in Zen.

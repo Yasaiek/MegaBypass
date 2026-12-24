@@ -2,6 +2,10 @@
 
 Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG.md.
 
+## 2.0.5
+- ⚡ **Rozszerzenie skanuje dopiero po kliknięciu.** Wersja 1.6.0 nie przegląda już każdej otwartej strony. Kliknij jej ikonę, a w okienku zobaczysz skan i to, co znalazła. Jeśli film ruszy później, przez 10 minut czeka na niego na tej jednej karcie.
+- ✨ **Bez programu nic nie skanuje.** Gdy MegaBypass jest wyłączony, rozszerzenie niczego nie szuka. Włącz program, a skan w otwartym okienku ruszy sam.
+
 ## 2.0.4
 - ⚡ **Czytelniejszy podgląd układania.** Foldery i pliki mają ikonki, kolor pokazuje, z którego linku jest plik, a przy nowej nazwie widać starą.
 - 🐞 Program zamyka się do końca także wtedy, gdy zamkniesz go zaraz po uruchomieniu.

@@ -3,9 +3,15 @@
 <head><meta charset="utf-8"><title>MegaBypass</title><link rel="stylesheet" href="popup.css"></head>
 <body>
   <header><b>MegaBypass</b><span id="app">…</span></header>
+  <section id="scan" hidden>
+    <span id="state" role="status" data-t>Skanuję stronę…</span>
+    <button id="again" type="button" data-t disabled>Skanuj jeszcze raz</button>
+    <i></i>
+  </section>
   <p id="msg" hidden></p>
   <ul id="list"></ul>
-  <p id="empty" data-t hidden>Na tej karcie nic jeszcze nie złapałem. Wybierz odtwarzacz i puść film, a pojawi się tutaj.</p>
+  <p id="empty" data-t hidden>Nic tu nie znalazłem. Puść film i kliknij ikonę MegaBypass jeszcze raz. Jeśli film już leci, odśwież stronę.</p>
+  <p id="off" data-t hidden>Program jest wyłączony, więc nic nie skanuję. Włącz MegaBypass, a skan ruszy sam.</p>
   <button id="more" type="button" hidden></button>
   <script src="teksty.js"></script>
   <script src="jezyk.js"></script>

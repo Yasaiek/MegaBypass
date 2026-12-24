@@ -59,6 +59,8 @@ Gdy nie da się skopiować linku, rozszerzenie złapie go ze strony i jednym kli
 - **Zen** – w `about:config` przełącz `xpinstall.signatures.required` na `false` (Zen przyjmie wtedy każdy niepodpisany dodatek, więc uważaj, co instalujesz), potem `about:addons` → kółko zębate → *Zainstaluj dodatek z pliku* → `extensions/firefox-zen/MegaBypass.xpi`.
 - **Firefox** – `about:debugging` → *Ten Firefox* → *Tymczasowo wczytaj dodatek* → ten sam plik. Znika po zamknięciu Firefoksa.
 
+Stronę skanuje tylko po kliknięciu ikony i tylko wtedy, gdy program jest włączony. Jeśli film ruszy później, czeka na niego do 10 minut na tej jednej karcie. Gdy nic się nie pojawi, puść film i kliknij ikonę jeszcze raz, a jeśli już leciał, odśwież stronę.
+
 Rozszerzenie łączy się tylko z programem na Twoim komputerze (`127.0.0.1`). W menu programu widać, czy je wykrył i w której przeglądarce.
 
 **Od wersji 1.5.0 rozszerzenie aktualizuje się samo**: w Chrome, Edge, Brave i Operze razem z programem (wczytaj folder z zainstalowanego programu), a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie: strzałką na `chrome://extensions`, a w Zen wgraj `MegaBypass.xpi` jeszcze raz.

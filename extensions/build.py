@@ -13,7 +13,9 @@ HERE = Path(__file__).resolve().parent
 SRC, UI, LANGS = HERE / "source", HERE.parent / "MegaBypass", HERE.parent / "jezyki"
 TEXTS = ["puść film, żeby go złapać", "film złapany", "link", "Pobierz", "Kopiuj", "Skopiowane", "Wysłane", "{0}: wysłane do MegaBypass",
          "Pokaż też linki ze strony ({0})", "program działa", "program wyłączony", "nie udało się",
-         "Na tej karcie nic jeszcze nie złapałem. Wybierz odtwarzacz i puść film, a pojawi się tutaj.",
+         "Nic tu nie znalazłem. Puść film i kliknij ikonę MegaBypass jeszcze raz. Jeśli film już leci, odśwież stronę.",
+         "Program jest wyłączony, więc nic nie skanuję. Włącz MegaBypass, a skan ruszy sam.",
+         "Skanuję stronę…", "Skanuj jeszcze raz", "Znaleziono: {0}", "Tej strony przeglądarka nie pozwala skanować.",
          "MegaBypass nie działa. Włącz program i spróbuj jeszcze raz.", "wpisz najpierw w MegaBypass nazwę serii"]
 
 files = {f.name: f.read_bytes() for f in SRC.iterdir() if f.is_file() and not f.name.startswith("manifest")}

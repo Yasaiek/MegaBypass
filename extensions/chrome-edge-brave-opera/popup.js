@@ -5,6 +5,9 @@ const ask = (m) => browser.runtime.sendMessage(m);
 let tabId = null;
 let all = false; // pokazuj też zwykłe linki ze strony
 let last = '';
+let busy = true;  // trwa skanowanie
+let on = null;    // czy program działa; bez niego nic nie skanuję
+let closed = false; // przeglądarka nie wpuszcza na tę stronę
 
 function say(text, err) { $('msg').hidden = !text; $('msg').textContent = T(text || ''); $('msg').className = err ? 'err' : ''; }
 
@@ -35,23 +38,53 @@ function row(it) {
 }
 
 async function paint() {
+  if (busy || !on) return;
   const items = await ask({ kind: 'list', tabId });
-  const sig = JSON.stringify([all, items.map((i) => [i.key, !!i.stream, i.sent, i.title])]);
+  if (busy || !on) return;
+  const sig = JSON.stringify([all, closed, items.map((i) => [i.key, !!i.stream, i.sent, i.title])]);
   if (sig === last) return; // bez zmian nie przerysowuję, żeby przycisk nie uciekał spod myszy
   last = sig;
   const main = items.filter((i) => i.frame || i.stream);
   const rest = items.filter((i) => !main.includes(i));
-  const show = all || !main.length ? [...main, ...rest] : main;
-  $('list').replaceChildren(...show.map(row));
-  $('empty').hidden = show.length > 0;
-  $('more').hidden = show.length === items.length;
+  const rows = all || !main.length ? [...main, ...rest] : main;
+  $('list').replaceChildren(...rows.map(row));
+  $('state').textContent = T(closed && !items.length ? 'Tej strony przeglądarka nie pozwala skanować.' : `Znaleziono: ${items.length}`);
+  $('empty').hidden = closed || rows.length > 0;
+  $('more').hidden = rows.length === items.length;
   $('more').textContent = T(`Pokaż też linki ze strony (${rest.length})`);
 }
 
+/** Skan rusza po otwarciu okienka i po kliknięciu „Skanuj jeszcze raz”. */
+async function scan() {
+  busy = true;
+  $('scan').hidden = false;
+  $('scan').className = 'busy';
+  $('again').disabled = true;
+  $('state').textContent = T('Skanuję stronę…');
+  // skan trwa ułamek sekundy, więc pasek zostaje chwilę, żeby było widać, że coś się dzieje
+  const [r] = await Promise.all([ask({ kind: 'scan', tabId }), new Promise((ok) => setTimeout(ok, 400))]);
+  busy = false;
+  if (r && r.off) { show(false); return; }
+  closed = !(r && r.ok);
+  $('scan').className = '';
+  $('again').disabled = false;
+  last = '';
+  await paint();
+}
+
 async function ping() {
-  const r = await ask({ kind: 'ping' });
-  $('app').textContent = T(r.ok ? 'program działa' : 'program wyłączony');
-  $('app').className = r.ok ? 'on' : 'off';
+  show((await ask({ kind: 'ping' })).ok);
+}
+function show(ok) {
+  if (on === ok) return;
+  on = ok;
+  $('app').textContent = T(ok ? 'program działa' : 'program wyłączony');
+  $('app').className = ok ? 'on' : 'off';
+  $('off').hidden = ok;
+  if (ok) { scan(); return; } // program właśnie ruszył albo działał od początku
+  for (const id of ['scan', 'empty', 'more']) $(id).hidden = true;
+  $('list').replaceChildren();
+  last = '';
 }
 
 (async () => {
@@ -60,8 +93,8 @@ async function ping() {
   const forced = Number(new URLSearchParams(location.search).get('tab')); // otwarte jako zwykła karta
   tabId = forced || (await browser.tabs.query({ active: true, currentWindow: true }))[0].id;
   $('more').onclick = () => { all = true; paint(); };
-  ping();
-  await paint();
+  $('again').onclick = scan;
+  await ping();
   setInterval(paint, 1000);
   setInterval(ping, 3000);
 })();

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.5
+- ⚡ **The extension scans only when you click it.** Browser extension 1.6.0 no longer goes through every page you open. Click its icon and a small window shows the scan and what it found. If the video starts later, it keeps waiting for it on that one tab for 10 minutes.
+- ✨ **No program, no scanning.** When MegaBypass is off, the extension scans nothing. Start the program and the scan in the open window begins by itself.
+
+Windows may warn about an unknown publisher, because the file is not code-signed. The checksum is in `SHA256.txt`.
+
 ## 2.0.4
 - ⚡ **Clearer sorting preview.** Folders and files now have icons, colours show which link a file comes from, and next to a new name you see the old one.
 - 🐞 The program now closes completely even if you close it right after starting it.
