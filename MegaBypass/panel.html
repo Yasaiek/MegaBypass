@@ -74,11 +74,13 @@
               <small id="filmSize"></small>
             </fieldset>
             <fieldset class="sorts" id="sorts">
-              <legend data-t>Po pobraniu z mega</legend>
-              <label class="check"><input id="optFolders" type="checkbox"><span data-t>każdy link do osobnego folderu 1, 2, 3…</span></label>
-              <label class="check"><input id="optSplit" type="checkbox"><span data-t>rozdziel na Zdjęcia i Filmy</span></label>
-              <label class="check"><input id="optRename" type="checkbox"><span data-t>zmień nazwy plików na 1, 2, 3…</span></label>
-              <label class="check"><input id="optClean" type="checkbox"><span data-t>usuń niepotrzebne pliki</span></label>
+              <legend data-t>Układanie plików z mega</legend>
+              <small class="wide" id="sortsHint" data-t>Gdy link się pobierze, program sam ułoży jego pliki. Zaznacz, co ma zrobić, a niżej od razu zobaczysz efekt.</small>
+              <small class="wide" id="sortsOff" data-t hidden>Teraz wyłączone, bo pobierasz serię: odcinki dostaną nazwę serii i numer.</small>
+              <label class="check"><input id="optFolders" type="checkbox"><span><b data-t>Osobny folder na każdy link</b><small data-t>Pierwszy link trafi do folderu 1, drugi do 2. Numery idą dalej od tych, które już masz.</small></span></label>
+              <label class="check"><input id="optSplit" type="checkbox"><span><b data-t>Zdjęcia i filmy osobno</b><small data-t>Zdjęcia trafią do jednego folderu, a filmy do drugiego.</small></span></label>
+              <label class="check"><input id="optRename" type="checkbox"><span><b data-t>Krótkie nazwy plików</b><small data-t>Zdjęcia i filmy dostaną nazwy 1, 2, 3 zamiast IMG_2041.</small></span></label>
+              <label class="check"><input id="optClean" type="checkbox"><span><b data-t>Usuń niepotrzebne pliki</b><small data-t>Kasuje je na stałe. Niżej wybierasz, które.</small></span></label>
               <div id="cleanBox" hidden>
                 <label class="check"><input type="radio" name="delMode" id="delAll" checked><span><span data-t>wszystko poza zdjęciami i filmami</span><small data-t>W tym dwa pierwsze obrazki png, bo to zwykle reklamy.</small></span></label>
                 <label class="check"><input type="radio" name="delMode" id="delPick"><span data-t>tylko wybrane formaty</span></label>
@@ -87,6 +89,11 @@
                   <input id="delOwn" type="text" spellcheck="false" data-ta aria-label="Inne formaty" data-tp placeholder="inne, np. psd, wav">
                   <small id="delNote" data-t>Nie wybrano formatów, więc nic nie usunę.</small>
                 </div>
+              </div>
+              <div id="sortDemo" class="wide" aria-live="polite">
+                <div><b data-t>Tak jest w mega</b><pre id="demoFrom"></pre></div>
+                <i aria-hidden="true">→</i>
+                <div><b data-t>Tak będzie u Ciebie</b><pre id="demoTo"></pre><small id="demoGone"></small></div>
               </div>
             </fieldset>
             <div class="row actions">
@@ -198,8 +205,13 @@
         <label class="set" style="margin-top:12px"><span><b data-t>Aktualizuj sam</b><small data-t>Nowa wersja pobiera się w tle i instaluje, gdy nic się nie pobiera, a okno jest schowane.</small></span><input id="optUpdate" class="swi" type="checkbox" checked></label>
       </div>
       <div class="card" id="cardManual">
-        <h2 data-t>Sortowanie wcześniej pobranych</h2>
-        <p class="hint" data-t>Wskaż folder, w którym każdy podfolder to jedna paczka. Najpierw zobaczysz podsumowanie, nic nie dzieje się bez zgody.</p>
+        <h2 data-t>Ułóż to, co już masz na dysku</h2>
+        <p class="hint" data-t>Na wypadek, gdy paczki z mega pobrały się bez układania. Wskaż folder, w którym leżą: każdy podfolder to jedna paczka.</p>
+        <ol class="plain">
+          <li data-t>Każda paczka dostanie numer: 1, 2, 3…</li>
+          <li data-t>W środku będą dwa foldery, Zdjęcia i Filmy, a pliki dostaną nazwy 1, 2, 3…</li>
+          <li data-t>Reszta plików zostanie usunięta. Najpierw zobaczysz, ile ich jest, i dopiero wtedy decydujesz.</li>
+        </ol>
         <button id="manualBtn" class="ghost" type="button" data-t>Wybierz folder…</button>
         <div id="manualBar" hidden>
           <div id="manualText"></div>

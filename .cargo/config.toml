@@ -1,0 +1,4 @@
+# Tylko dla budowania bez Visual Studio (toolchain windows-gnu): domyślny ld gubi importy z bibliotek systemowych.
+[target.x86_64-pc-windows-gnu]
+linker = "rust-lld"
+rustflags = ["-C", "linker-flavor=ld.lld"]

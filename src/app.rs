@@ -1,0 +1,209 @@
+//! Część programu bez okna: ustawienia, języki, polecenia z panelu. Okno jest w window.rs.
+use crate::{films::{self, root, Films}, hosts::{self, Browser}, mega::Engine, proxy::{self, Tester}, server::Links, slow::Slow, thumbs, update::{self, Updater, VERSION}, util::*, window::{self, Win}};
+use include_dir::{include_dir, Dir};
+use serde_json::{json, Map};
+use std::{path::{Path, PathBuf}, sync::{Arc, Mutex, atomic::Ordering::SeqCst}};
+
+pub const APP_NAME: &str = "MegaBypass by Yasaiek";
+pub const APP_ID: &str = "MegaBypassSowka"; // nazwa z pierwszych wersji zostaje: od niej zależy folder z danymi i autostart
+pub static UI: Dir = include_dir!("$CARGO_MANIFEST_DIR/MegaBypass");
+static LANGS: Dir = include_dir!("$CARGO_MANIFEST_DIR/jezyki");
+
+pub fn data_dir() -> PathBuf {
+    let p = std::env::var_os("MEGABYPASS_DATA").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join("Sowka").join(APP_ID));
+    let _ = std::fs::create_dir_all(&p);
+    p
+}
+
+// ------------------------------------------------------------------ ustawienia
+pub struct Settings { path: PathBuf, v: Mutex<Map<String, J>> }
+impl Settings {
+    fn new(data: &Path) -> Settings {
+        let J::Object(mut v) = json!({"folder": "", "total": 0, "clip": false, "autostart": false, "tray": true, "sort": true, "thumbs": true, "bypass": true, "proxyAuto": true, "cdaFolder": "", "anime": false, "animeName": "",
+            "filmFormat": "mp4", "filmQuality": "best", "filmRate": "best", "animeStart": {}, "animeSeen": {}, "links": "", "queue": [], "queueRun": false, "win": "", "theme": "megabypass", "deco": true, "lang": "auto",
+            "smartproxy": false, "update": true, "lastVersion": "", "delMode": "all", "delExt": "txt,url,lnk,html,nfo"}) else { unreachable!() };
+        let path = data.join("ustawienia.json");
+        if let Some(J::Object(old)) = load_json(&path) { v.extend(old) }
+        Settings { path, v: Mutex::new(v) }
+    }
+    pub fn all(&self) -> J { J::Object(lock(&self.v).clone()) }
+    pub fn on(&self, k: &str) -> bool { lock(&self.v).get(k).is_some_and(|v| jb(&json!({"x": v}), "x")) }
+    pub fn text(&self, k: &str) -> String { lock(&self.v).get(k).and_then(J::as_str).unwrap_or("").into() }
+    pub fn update(&self, new: Map<String, J>) {
+        let mut v = lock(&self.v);
+        v.extend(new);
+        let _ = save(&self.path, &serde_json::to_string_pretty(&*v).unwrap_or_default());
+    }
+    pub fn set(&self, k: &str, v: J) { self.update(Map::from_iter([(k.to_string(), v)])) }
+}
+
+// ------------------------------------------------------------------ języki
+/// Tłumaczenia z folderu jezyki; kluczem jest polski tekst (tak samo jak w panelu, jezyk.js).
+fn choose_lang(want: &str) -> (String, J) {
+    const CODES: [&str; 12] = ["pl", "en", "de", "fr", "es", "it", "pt", "ru", "uk", "tr", "ja", "zh"];
+    let mut buf = [0u16; 85];
+    let n = unsafe { windows::Win32::Globalization::GetUserDefaultLocaleName(&mut buf) }.max(1) as usize - 1;
+    let system = String::from_utf16_lossy(&buf[..n]).to_lowercase();
+    let code = CODES.iter().find(|c| **c == want).or_else(|| CODES.iter().find(|c| system.split('-').next() == Some(**c))).unwrap_or(&"en");
+    let dict = LANGS.get_file(format!("{code}.json")).and_then(|f| serde_json::from_slice(f.contents()).ok()).filter(|_| *code != "pl").unwrap_or(json!({}));
+    (code.to_string(), dict)
+}
+
+// ------------------------------------------------------------------ start z Windows
+fn set_autostart(on: bool) -> std::io::Result<()> {
+    let (key, _) = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).create_subkey(r"Software\Microsoft\Windows\CurrentVersion\Run")?;
+    if on { return key.set_value(APP_ID, &format!("\"{}\" --tray", std::env::current_exe()?.display())) }
+    match key.delete_value(APP_ID) { Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()), r => r }
+}
+
+pub struct Core { pub settings: Arc<Settings>, pub data: PathBuf, pub mega: Arc<Engine>, pub films: Arc<Films>, pub links: Arc<Links>, pub proxy: Arc<Tester>, pub updater: Arc<Updater>, pub hidden_start: bool, pub want_update: std::sync::atomic::AtomicBool, updated_from: Mutex<String>, lang: Mutex<(String, J)> }
+
+pub fn emit(kind: &str, data: J) { window::event(kind, data) }
+
+impl Core {
+    pub fn new(data: PathBuf, hidden_start: bool, port: u16) -> Arc<Core> {
+        let settings = Arc::new(Settings::new(&data));
+        let downloads = window::downloads_dir();
+        // adres serwera mega można podmienić tylko w wersji testowej
+        let api = if cfg!(debug_assertions) { std::env::var("MEGABYPASS_API").ok() } else { None }.unwrap_or("https://g.api.mega.co.nz/cs".into());
+        let mega = Engine::new(&api, data.clone(), downloads.clone(), films::episode_of);
+        mega.proxy_ok.store(settings.on("smartproxy"), SeqCst);
+        if !data.join("smartproxy.txt").exists() { let old = proxy::old_list(); if !old.is_empty() { mega.set_proxies(&old); } }
+        let links = Links::start(port, settings.clone(), Box::new(emit));
+        let films = Films::new(&data, downloads, links.clone());
+        let slow = Slow::new();
+        for s in [&mega.slow, &films.slow] { let w = slow.clone(); let _ = s.set(Box::new(move |id| w.why(id))); }
+        let (m, f) = (mega.clone(), films.clone());
+        slow.start(move || m.active().into_iter().chain(f.active()).collect());
+        let updater = Updater::new(data.join("aktualizacja"), Box::new(|s| window::run(move |w| w.update_state(s))));
+        let lang = choose_lang(&settings.text("lang"));
+        *mega.lang.write().unwrap() = lang.0.clone();
+        mega.run();
+        Arc::new(Core { proxy: Tester::new(&data, mega.clone()), settings, data, mega, films, links, updater, hidden_start, want_update: Default::default(), updated_from: Default::default(), lang: Mutex::new(lang) })
+    }
+    /// Tekst w wybranym języku.
+    pub fn tr(&self, text: &str) -> String { lock(&self.lang).1.get(text).and_then(J::as_str).unwrap_or(text).into() }
+    pub fn close(&self) { self.proxy.stop(); self.films.close(); self.links.close(); self.mega.close() }
+    pub fn idle(&self) -> bool { !self.mega.busy() && self.films.empty() && !self.proxy.running() }
+
+    /// Porządki zaraz po starcie zwykłej kopii.
+    pub fn started(&self) {
+        films::update_ytdlp();
+        let last = self.settings.text("lastVersion");
+        if last != VERSION { self.settings.set("lastVersion", json!(VERSION)); *lock(&self.updated_from) = last }
+        self.updater.clean();
+        if self.settings.on("autostart") { let _ = set_autostart(true); } // program mógł zmienić miejsce, np. po instalacji
+        if self.updater.can_install { // przeglądarka z wersji 1.x: same pliki tymczasowe, zajmowały setki MB
+            for d in ["QtWebEngine", "cache", "miniatury"] { crate::sort::delete_tree(&self.data.join(d).to_string_lossy()) }
+        }
+    }
+    pub fn save_settings(&self, values: &J) {
+        let before = self.settings.on("autostart");
+        let mut v = values.as_object().cloned().unwrap_or_default();
+        for k in ["hiddenStart", "updatedFrom", "version", "lastVersion", "win"] { v.remove(k); }
+        self.settings.update(v);
+        self.mega.proxy_ok.store(self.settings.on("smartproxy"), SeqCst);
+        let now = self.settings.on("autostart");
+        if now != before { if let Err(e) = set_autostart(now) { emit("log", json!({"type": "err", "text": format!("autostart: {}", io_text(&e))})) } }
+    }
+
+    /// Polecenie z panelu. Szybkie odpowiadają od razu, reszta idzie w osobnym wątku.
+    pub fn call(self: &Arc<Self>, w: &Win, from: window::Page, id: i64, method: &str, a: J) {
+        let ok = || json!({"ok": true});
+        let me = self.clone();
+        let later = |work: Box<dyn FnOnce() -> J + Send>| { spawn(move || {
+            let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)).unwrap_or_else(|_| json!({"__error": "błąd w programie"}));
+            window::reply(from, id, r);
+        }); };
+        let now = match method {
+            "settingsGet" => {
+                let mut o = a["defaults"].as_object().cloned().unwrap_or_default();
+                if let J::Object(v) = self.settings.all() { o.extend(v) }
+                o.insert("hiddenStart".into(), json!(self.hidden_start));
+                o.insert("updatedFrom".into(), json!(*lock(&self.updated_from)));
+                o.insert("version".into(), json!(self.updater.state()["version"]));
+                J::Object(o)
+            }
+            "settingsSet" => { self.save_settings(&a["values"]); ok() }
+            "update" => {
+                match js(&a, "do") {
+                    "check" => self.updater.check(self.settings.on("update")),
+                    "install" => { // sam kliknął: pobierz, jeśli trzeba, i zainstaluj
+                        self.want_update.store(true, SeqCst);
+                        if self.updater.is() == "ready" { window::run(|w| w.update_now()) }
+                        else if !self.updater.can_install { window::open(&format!("https://github.com/{}/releases/latest", update::REPO)) }
+                        else { self.updater.check(true) }
+                    }
+                    _ => {}
+                }
+                self.updater.state()
+            }
+            "lang" => {
+                let l = choose_lang(js(&a, "code"));
+                *self.mega.lang.write().unwrap() = l.0.clone();
+                *lock(&self.lang) = l.clone();
+                w.retitle();
+                json!({"code": l.0, "dict": l.1})
+            }
+            "bridge" => return later(Box::new(move || me.mega.request(if js(&a, "path").is_empty() { "/ping" } else { js(&a, "path") }, js(&a, "method"), js(&a, "body")))),
+            "cdaAdd" => return later(Box::new(move || me.films.add(films::Add { url: js(&a, "url").into(), dir: js(&a, "dir").into(), series: js(&a, "series").into(), skip: jnums(&a, "skip"), stream: hosts::clean_stream(&a["stream"]), title: js(&a, "title").into(), num: ji(&a, "num"), start: ji(&a, "start"), fmt: js(&a, "fmt").into(), quality: js(&a, "quality").into() }))),
+            "ytList" => return later(Box::new(move || films::playlist(js(&a, "url")))),
+            "browserTake" => json!(self.links.take()),
+            "episodes" => return later(Box::new(move || json!(me.films.episodes.take(js(&a, "dir"), js(&a, "series"), &jnums(&a, "skip"), if a.get("count").is_some() { ji(&a, "count").clamp(0, 5000) as usize } else { 1 }, jb(&a, "peek"), ji(&a, "start"))))),
+            "gaps" => return later(Box::new(move || me.films.episodes.gaps(js(&a, "dir"), js(&a, "series"), ji(&a, "start"), &jnums(&a, "skip")))),
+            "filmHint" => return later(Box::new(move || { // tytuł filmu i numer odcinka, na który wskazuje
+                let (nums, series, mut title) = (jnums(&a, "nums"), js(&a, "series"), js(&a, "title").to_string());
+                let hint = |t: &str| if t.is_empty() { 0 } else { films::episode_hint(t, series, &nums) };
+                let mut num = hint(&title);
+                if num == 0 && !js(&a, "url").is_empty() {
+                    let name = hosts::name_of(js(&a, "url"));
+                    num = hint(&name);
+                    if num != 0 || title.is_empty() { title = name }
+                }
+                json!({"title": title, "num": num})
+            })),
+            "notify" => { if !w.active() { w.balloon(&js(&a, "text").chars().take(200).collect::<String>()) } ok() }
+            "cdaState" => { let mut s = self.films.state(); s["zen"] = json!(self.links.on()); s["ext"] = self.links.extension(); s }
+            "news" => json!({"en": include_str!("../CHANGELOG.md"), "pl": include_str!("../CHANGELOG.pl.md")}),
+            "cdaPause" => return later(Box::new(move || me.films.pause(jb(&a, "on")))),
+            "cdaReset" => return later(Box::new(move || me.films.reset())),
+            "proxyInfo" => self.proxy.config(),
+            "proxySave" => self.proxy.remember(&a),
+            "proxyFiles" => { let t = self.tr("Listy proxy"); return window::run(move |w| { let r = w.pick_files(from, &t); window::reply(from, id, r.map_or(J::Null, |p| proxy::read_files(&p))) }) }
+            "proxyStart" => self.proxy.start(&a),
+            "proxyStop" => { self.proxy.stop(); ok() }
+            "proxyState" => self.proxy.state(),
+            "proxyRows" => self.proxy.rows(ji(&a, "run") as u64, ji(&a, "from") as usize),
+            "proxyApply" => return later(Box::new(move || me.proxy.apply())),
+            "proxyTester" => { window::run(|w| w.show_tester()); ok() }
+            "proxyUrl" => return later(Box::new(move || match crate::net::open(js(&a, "url"), &[], None, 20.0).and_then(|(_, mut r)| Ok(r.read_all(5_000_000)?)) { Ok(b) => json!({"ok": true, "text": String::from_utf8_lossy(&b)}), Err(e) => json!({"ok": false, "error": e.text()}) })),
+            "saveText" => { let text = js(&a, "text").to_string(); return window::run(move |w| { let r = w.save_as(from, "proxy_dzialajace.txt").map(|p| match std::fs::write(&p, &text) { Ok(()) => json!({"ok": true, "path": p}), Err(e) => json!({"ok": false, "error": io_text(&e)}) }); window::reply(from, id, r.unwrap_or(J::Null)) }) }
+            "nav" => { let url = js(&a, "url"); if hit(r"(?i)^https?://", url) { w.browse(url); ok() } else { json!({"__error": "zły adres"}) } }
+            "extract" => return w.extract(from, id, js(&a, "source")),
+            "done" => { w.browse_idle(); ok() }
+            "pickFolder" => { let (t, start) = (self.tr("Folder na pobrane pliki"), js(&a, "start").to_string()); return window::run(move |w| { let r = w.pick_folder(from, &t, &start); window::reply(from, id, json!(r)) }) }
+            "openExternal" => { window::open(js(&a, "url")); ok() }
+            "extensions" => { window::open_folder(&root().join("extensions")); ok() }
+            "thumb" => return later(Box::new(move || json!({"url": thumbs::get(js(&a, "path"))}))),
+            "browser" => { let on = if jb(&a, "toggle") { !w.browser_shown() } else { jb(&a, "show") }; w.show_browser(on); json!({"shown": on}) }
+            "attention" => { w.attention(false); ok() }
+            m => json!({"__error": format!("nieznana metoda {m}")}),
+        };
+        window::reply(from, id, now);
+    }
+}
+
+// ------------------------------------------------------------------ pliki dla okna
+fn mime(name: &str) -> &'static str {
+    match ext_of(name).as_str() { "html" => "text/html; charset=utf-8", "js" => "text/javascript; charset=utf-8", "css" => "text/css; charset=utf-8", "json" => "application/json", "png" => "image/png", "jpg" | "jpeg" | "jfif" => "image/jpeg", "gif" => "image/gif", "webp" => "image/webp", "bmp" => "image/bmp", "avif" => "image/avif", "svg" => "image/svg+xml", "woff2" => "font/woff2", "mp3" => "audio/mpeg", "wav" => "audio/wav", _ => "application/octet-stream" }
+}
+/// Co panel widzi pod http://mb.localhost: swoje pliki, zdjęcia z dysku (/plik/) i miniatury (/mini/).
+pub fn page_file(path: &str) -> Option<(&'static str, Vec<u8>)> {
+    let path = crate::net::unquote(path.trim_start_matches('/'));
+    if let Some(n) = path.strip_prefix("mini/") { return thumbs::read(n.parse().ok()?).map(|b| (if b.starts_with(b"BM") { "image/bmp" } else { "image/jpeg" }, b)) }
+    if let Some(f) = path.strip_prefix("plik/") {
+        let kind = mime(f.trim_end_matches(".mctemp"));
+        return (kind.starts_with("image/") && (1..40_000_000).contains(&file_size(f))).then(|| std::fs::read(f).ok().map(|b| (kind, b))).flatten();
+    }
+    UI.get_file(&path).map(|f| (mime(&path), f.contents().to_vec()))
+}

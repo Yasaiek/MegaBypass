@@ -3,3 +3,4 @@ proxy_tester_config.json
 *.tmp
 dist/
 build/
+target/
