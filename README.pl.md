@@ -63,7 +63,7 @@ Stronę skanuje tylko po kliknięciu ikony i tylko wtedy, gdy program jest włą
 
 Rozszerzenie łączy się tylko z programem na Twoim komputerze (`127.0.0.1`). W menu programu widać, czy je wykrył i w której przeglądarce.
 
-**Od wersji 1.5.0 rozszerzenie aktualizuje się samo**: w Chrome, Edge, Brave i Operze razem z programem (wczytaj folder z zainstalowanego programu), a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie: strzałką na `chrome://extensions`, a w Zen wgraj `MegaBypass.xpi` jeszcze raz.
+**Od wersji 1.5.0 rozszerzenie aktualizuje się samo**: w Chrome, Edge, Brave i Operze razem z programem (wczytaj folder z zainstalowanego programu), a w Zen w ciągu doby. Program i okienko rozszerzenia pokazują, jaką masz wersję i jaka powinna być. W Zen zaktualizujesz je od razu przez `about:addons` → kółko zębate → *Sprawdź dostępność aktualizacji*. Starsze odśwież ostatni raz ręcznie: strzałką na `chrome://extensions`, a w Zen wgraj `MegaBypass.xpi` jeszcze raz.
 
 ## SmartProxy – na własne ryzyko
 

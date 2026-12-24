@@ -1308,22 +1308,21 @@ let updLast = null;
 
 // ------------------------------------------------------- rozszerzenie w przeglądarce
 let extLast = null;
-const REFRESH = ['Chrome, Edge, Brave, Opera: wejdź na chrome://extensions i przy MegaBypass kliknij strzałkę odświeżania.', 'Zen i Firefox: wgraj jeszcze raz plik firefox-zen\\MegaBypass.xpi, tak jak za pierwszym razem.'];
+const REFRESH = ['Chrome, Edge, Brave, Opera: wejdź na chrome://extensions i przy MegaBypass kliknij strzałkę odświeżania.', 'Zen i Firefox: wejdź na about:addons, kliknij kółko zębate i wybierz „Sprawdź dostępność aktualizacji”. Jeśli to nie pomoże, wgraj jeszcze raz plik firefox-zen\\MegaBypass.xpi.', 'Możesz też poczekać. Chrome i podobne odświeżą je same w kilka minut, a Zen w ciągu doby.'];
 function paintExt(e, force) {
   const sig = JSON.stringify(e || null);
   if (!e || (sig === extLast && !force)) return;
   extLast = sig;
-  // od 1.5.0 rozszerzenie aktualizuje się samo, więc nie ma o co prosić
-  const old = e.list.filter((x) => x.old && vnum(x.version) < vnum('1.5.0')), soon = e.list.some((x) => x.old), names = (l) => l.map((x) => x.name).join(', ');
+  const old = e.list.filter((x) => x.old), names = (l) => l.map((x) => x.name).join(', ');
   const kind = !e.on ? 'off' : old.length ? 'old' : 'on';
   const title = { off: 'Nie widzę rozszerzenia', old: `Rozszerzenie wymaga odświeżenia: ${names(old)}`, on: `Rozszerzenie działa: ${names(e.list)}` }[kind];
-  const more = { off: 'Włącz przeglądarkę z rozszerzeniem. Program zauważy je w kilkanaście sekund.', old: `Jest wersja ${e.newest}, a w przeglądarce działa starsza. Jak ją odświeżyć, piszę niżej.`, on: soon ? `Wersja ${e.newest} zainstaluje się sama.` : `Wersja ${e.newest}, najnowsza.` }[kind];
+  const more = e.on ? e.list.map((x) => T(`${x.name}: ${x.old ? `masz wersję ${x.version || '< 1.4'}, a powinna być ${x.want}` : `wersja ${x.version}, wszystko się zgadza`}`)).join('\n') : T('Włącz przeglądarkę z rozszerzeniem. Program zauważy je w kilkanaście sekund.');
   const b = $('extState');
   b.className = $('extLine').className = kind;
   b.children[1].textContent = T({ off: 'Brak rozszerzenia', old: 'Odśwież rozszerzenie', on: 'Rozszerzenie działa' }[kind]);
-  b.title = T(title);
+  b.title = `${T(title)}\n${more}`;
   $('extLine').querySelector('b').textContent = T(title);
-  $('extLine').querySelector('small').textContent = T(more);
+  $('extLine').querySelector('small').textContent = more;
   const note = document.querySelector('.news .ext');
   if (note) note.classList.toggle('fine', kind === 'on');
 }
@@ -1437,7 +1436,7 @@ async function showNews(from) {
   const ext = mk('div', 'ext'), et = mk('div'), ul = mk('ul', 'plain'), open = mk('button', 'mini', T('Otwórz folder z rozszerzeniami'));
   refreshList(ul);
   open.type = 'button'; open.onclick = () => P.appCall('extensions', {});
-  et.append(mk('b', '', T('Masz w przeglądarce rozszerzenie starsze niż 1.5.0? Odśwież je ostatni raz, potem będzie aktualizować się samo.')), ul, open);
+  et.append(mk('b', '', T('Masz rozszerzenie w przeglądarce? Po aktualizacji programu odśwież też je.')), ul, open);
   ext.append(icon('M20 11a8 8 0 1 0-2.3 6M20 5v6h-6'), et);
   all.append(ext);
   all.append(...newsRows(list));

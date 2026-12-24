@@ -2,8 +2,12 @@
 
 Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG.md.
 
+## 2.0.6
+- ✨ **Czy rozszerzenie jest aktualne?** Program porównuje wersję, która działa w przeglądarce, z tą, która powinna tam być, i pokazuje obie. Gdy się różnią, pisze, jak odświeżyć rozszerzenie.
+- ✨ **Wersja w okienku rozszerzenia.** Rozszerzenie 1.7.0 pokazuje na dole swoją wersję i tę właściwą. W Chrome, Edge i podobnych odświeżysz je jednym przyciskiem, a w Zen i Firefoksie zobaczysz krótką instrukcję.
+
 ## 2.0.5
-- ⚡ **Rozszerzenie skanuje dopiero po kliknięciu.** Wersja 1.6.0 nie przegląda już każdej otwartej strony. Kliknij jej ikonę, a w okienku zobaczysz skan i to, co znalazła. Jeśli film ruszy później, przez 10 minut czeka na niego na tej jednej karcie.
+- ⚡ **Rozszerzenie skanuje dopiero po kliknięciu.** Od wersji 1.6.0 nie przegląda już każdej otwartej strony. Kliknij jego ikonę, a w okienku zobaczysz skan i wyniki. Jeśli film ruszy później, przez 10 minut czeka na niego na tej jednej karcie.
 - ✨ **Bez programu nic nie skanuje.** Gdy MegaBypass jest wyłączony, rozszerzenie niczego nie szuka. Włącz program, a skan w otwartym okienku ruszy sam.
 
 ## 2.0.4

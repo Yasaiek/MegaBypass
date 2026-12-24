@@ -67,7 +67,7 @@ It scans a page only when you click its icon, and only while the program is runn
 
 The extension talks only to the program on your computer (`127.0.0.1`). The menu of the program shows whether it sees the extension and in which browser.
 
-**Since 1.5.0 the extension updates itself**: in Chrome, Edge, Brave and Opera together with the program (load the folder from the installed program), in Zen within a day. Refresh an older one by hand one last time: the reload arrow on `chrome://extensions`, or install `MegaBypass.xpi` again in Zen.
+**Since 1.5.0 the extension updates itself**: in Chrome, Edge, Brave and Opera together with the program (load the folder from the installed program), in Zen within a day. Both the program and the extension window show which version you have and which one you should have. To update Zen right away: `about:addons` → gear → *Check for Updates*. Refresh an older one by hand one last time: the reload arrow on `chrome://extensions`, or install `MegaBypass.xpi` again in Zen.
 
 ## SmartProxy – at your own risk
 

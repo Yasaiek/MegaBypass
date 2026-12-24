@@ -43,7 +43,7 @@
       return { code, dict: code === 'pl' ? {} : await (await fetch(`lang/${code}.json`)).json() };
     }
     if (m === 'update') return { state: 'latest', version: '1.1.2', new: '', pct: 0, error: '' };
-    if (m === 'cdaState') return { ...cda, zen: false, ext: { on: true, newest: '1.6.0', list: [{ name: 'Chrome', version: '1.5.0', old: false }] } };
+    if (m === 'cdaState') return { ...cda, zen: false, ext: { on: true, list: [{ name: 'Chrome', 'version': 'EXT', want: 'EXT', fox: false, old: false }] } };
     if (m === 'news') { const get = (f) => fetch(f).then((r) => (r.ok ? r.text() : '')).catch(() => ''); return { en: await get('changelog.md'), pl: await get('changelog.pl.md') }; }
     if (m === 'ytList') return { ok: true, urls: ['aqz-KE-bpKQ', 'eRsGyueVLvQ', 'R6MlUcmOul8'].map((x) => 'https://www.youtube.com/watch?v=' + x) };
     if (m === 'cdaAdd') { const id = 'x' + seq++, site = (MB.host(a.url) || { name: 'CDA' }).name; cda.items.push({ id: 'cda' + id, name: `Film ${seq}`, named: true, done: 0, size: 300 * M, speed: 14 * M, conv: null, fmt: a.fmt || 'mp4', site, state: 'run' }); return { ok: true, id, dir: a.dir, name: '', num: 0 }; }

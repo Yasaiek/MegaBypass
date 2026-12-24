@@ -73,8 +73,31 @@ async function scan() {
 }
 
 async function ping() {
-  show((await ask({ kind: 'ping' })).ok);
+  const r = await ask({ kind: 'ping' });
+  version(r.ext);
+  show(r.ok);
 }
+
+/** Na dole: jaka wersja rozszerzenia działa i jaka powinna. To drugie wie program, więc bez niego widać tylko pierwszą. */
+const HAVE = browser.runtime.getManifest();
+const num = (v) => String(v).split('.').reduce((s, n) => s * 1000 + Number(n), 0);
+function version(want) {
+  const known = /^\d+(\.\d+){1,3}$/.test(want || ''), old = known && num(want) > num(HAVE.version);
+  $('ver').textContent = !known ? `v${HAVE.version}` : T(old ? `Rozszerzenie: masz wersję ${HAVE.version}, a powinna być ${want}` : `Rozszerzenie: wersja ${HAVE.version}, wszystko się zgadza`);
+  $('ver').parentNode.className = old ? 'old' : '';
+  $('upd').hidden = !old;
+  $('how').hidden = !old || !GECKO;
+}
+/** Chrome i pochodne: nowe pliki są już na dysku. Zen i Firefox nie pozwalają rozszerzeniu się zaktualizować, więc podaję adres do wklejenia. */
+const GECKO = !!(HAVE.browser_specific_settings || {}).gecko;
+const label = () => { $('upd').textContent = GECKO ? `${T('Kopiuj')} about:addons` : T('Odśwież rozszerzenie'); };
+$('upd').onclick = async () => {
+  if (!GECKO) { browser.runtime.reload(); return; }
+  await navigator.clipboard.writeText('about:addons');
+  $('upd').textContent = T('Skopiowane');
+  setTimeout(label, 1200);
+};
+
 function show(ok) {
   if (on === ok) return;
   on = ok;
@@ -94,6 +117,8 @@ function show(ok) {
   tabId = forced || (await browser.tabs.query({ active: true, currentWindow: true }))[0].id;
   $('more').onclick = () => { all = true; paint(); };
   $('again').onclick = scan;
+  label();
+  version();
   await ping();
   setInterval(paint, 1000);
   setInterval(ping, 3000);

@@ -410,7 +410,7 @@ body.anime .where { grid-template-columns: 1fr; }
 #extState.old { color: var(--warn); }
 #extLine { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 4px 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card2); }
 #extLine b, #extLine small { display: block; }
-#extLine small { color: var(--dim); font-size: 13px; }
+#extLine small { white-space: pre-line; color: var(--dim); font-size: 13px; }
 #cardExt h3 { margin: 16px 0 6px; font-size: 14.5px; }
 #updNews { margin-left: auto; }
 

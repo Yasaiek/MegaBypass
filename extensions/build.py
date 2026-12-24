@@ -15,6 +15,8 @@ TEXTS = ["puść film, żeby go złapać", "film złapany", "link", "Pobierz", "
          "Pokaż też linki ze strony ({0})", "program działa", "program wyłączony", "nie udało się",
          "Nic tu nie znalazłem. Puść film i kliknij ikonę MegaBypass jeszcze raz. Jeśli film już leci, odśwież stronę.",
          "Program jest wyłączony, więc nic nie skanuję. Włącz MegaBypass, a skan ruszy sam.",
+         "Rozszerzenie", "masz wersję {0}, a powinna być {1}", "wersja {0}, wszystko się zgadza", "Odśwież rozszerzenie",
+         "Zen i Firefox: wejdź na about:addons, kliknij kółko zębate i wybierz „Sprawdź dostępność aktualizacji”. Jeśli to nie pomoże, wgraj jeszcze raz plik firefox-zen\\MegaBypass.xpi.",
          "Skanuję stronę…", "Skanuj jeszcze raz", "Znaleziono: {0}", "Tej strony przeglądarka nie pozwala skanować.",
          "MegaBypass nie działa. Włącz program i spróbuj jeszcze raz.", "wpisz najpierw w MegaBypass nazwę serii"]
 

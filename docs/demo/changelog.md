@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.6
+- ✨ **Is the extension up to date?** The program compares the version running in your browser with the one that should be there, and shows both. If they differ, it says how to refresh the extension.
+- ✨ **Version in the extension window.** Browser extension 1.7.0 shows its own version and the right one at the bottom. In Chrome, Edge and similar browsers one button refreshes it, in Zen and Firefox you get a short instruction.
+
+Windows may warn about an unknown publisher, because the file is not code-signed. The checksum is in `SHA256.txt`.
+
 ## 2.0.5
 - ⚡ **The extension scans only when you click it.** Browser extension 1.6.0 no longer goes through every page you open. Click its icon and a small window shows the scan and what it found. If the video starts later, it keeps waiting for it on that one tab for 10 minutes.
 - ✨ **No program, no scanning.** When MegaBypass is off, the extension scans nothing. Start the program and the scan in the open window begins by itself.

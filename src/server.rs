@@ -6,18 +6,21 @@ use crate::{films, hosts::{self, Browser}, net::{self, E, R}, util::*};
 use serde_json::json;
 use std::{collections::{BTreeMap, HashMap}, io::{BufRead, BufReader, Read, Write}, net::{TcpListener, TcpStream}, sync::{atomic::{AtomicBool, AtomicU16, Ordering::SeqCst}, mpsc, Arc, Condvar, Mutex}, time::{Duration, Instant}};
 
+const FOX: &str = "Zen / Firefox"; // Zen przedstawia się jako Firefox
 pub const PORT: u16 = 47814; // ten sam numer ma extensions/source/background.js
 type Answer = (u16, String, String, Vec<u8>); // status, adres po przekierowaniach, typ, treść
 #[derive(Default)]
-struct S { waiting: Vec<J>, jobs: Vec<J>, asked: HashMap<u64, mpsc::Sender<Answer>>, number: u64, seen: Option<Instant>, browsers: BTreeMap<String, (Instant, String)> }
-pub struct Links { s: Mutex<S>, news: Condvar, key: String, port: AtomicU16, closed: AtomicBool, emit: Box<dyn Fn(&str, J) + Send + Sync>, settings: Arc<crate::app::Settings> }
+struct S { waiting: Vec<J>, jobs: Vec<J>, asked: HashMap<u64, mpsc::Sender<Answer>>, number: u64, seen: Option<Instant>, browsers: BTreeMap<String, Seen>, online: String, looked: Option<Instant> }
+struct Seen { at: Instant, version: String, fox: bool }
+const ONLINE: &str = "https://yasaiek.github.io/MegaBypass/ext/updates.json"; // z tego samego pliku aktualizuje się Zen i Firefox
+pub struct Links { me: std::sync::Weak<Links>, s: Mutex<S>, news: Condvar, key: String, port: AtomicU16, closed: AtomicBool, emit: Box<dyn Fn(&str, J) + Send + Sync>, settings: Arc<crate::app::Settings> }
 
 struct Req { method: String, path: String, head: HashMap<String, String> }
 impl Req { fn h(&self, k: &str) -> &str { self.head.get(k).map_or("", |s| s) } }
 
 impl Links {
     pub fn start(port: u16, settings: Arc<crate::app::Settings>, emit: Box<dyn Fn(&str, J) + Send + Sync>) -> Arc<Links> {
-        let me = Arc::new(Links { s: Default::default(), news: Condvar::new(), key: format!("{:016x}{:016x}", random(), random()), port: AtomicU16::new(0), closed: AtomicBool::new(false), emit, settings });
+        let me = Arc::new_cyclic(|w| Links { me: w.clone(), s: Default::default(), news: Condvar::new(), key: format!("{:016x}{:016x}", random(), random()), port: AtomicU16::new(0), closed: AtomicBool::new(false), emit, settings });
         match TcpListener::bind(("127.0.0.1", port)) {
             Err(_) => (me.emit)("log", json!({"type": "warn", "text": format!("rozszerzenie nie zadziała: port {port} jest zajęty")})),
             Ok(l) => {
@@ -63,7 +66,7 @@ impl Links {
         let read = |r: &mut dyn Read| { let mut b = vec![]; r.take(size).read_to_end(&mut b).ok().filter(|n| *n as u64 == size).map(|_| b) };
         let confused = || say(400, json!({"ok": false, "error": "nie rozumiem tego, co przyszło z rozszerzenia"}));
         match (q.method.as_str(), q.path.as_str()) {
-            ("GET", "/ping") => say(200, json!({"ok": true, "app": crate::app::APP_NAME})),
+            ("GET", "/ping") => say(200, json!({"ok": true, "app": crate::app::APP_NAME, "version": crate::update::VERSION, "ext": self.wanted(browser(q).2)})),
             ("GET", "/work") => { let who = browser(q); self.met(&who); let w = self.give(); self.met(&who); say(200, json!({"work": w})) }
             ("POST", p) if p.starts_with("/work/") && size <= 200_000_000 => {
                 let (Ok(num), Some(body)) = (p[6..].parse::<u64>(), read(r)) else { return confused() };
@@ -106,12 +109,35 @@ impl Links {
     pub fn take(&self) -> Vec<J> { std::mem::take(&mut lock(&self.s).waiting) }
 
     // ---- czy rozszerzenie jest w przeglądarce
-    fn met(&self, who: &(String, String)) { lock(&self.s).browsers.insert(who.0.clone(), (Instant::now(), who.1.clone())); }
+    fn met(&self, who: &(String, String, bool)) { lock(&self.s).browsers.insert(who.0.clone(), Seen { at: Instant::now(), version: who.1.clone(), fox: who.2 }); }
     pub fn extension(&self) -> J {
-        let num = |v: &str| v.split('.').map(|x| x.parse().unwrap_or(0)).collect::<Vec<u64>>();
-        let new = load_json(&films::root().join("extensions").join("chrome-edge-brave-opera").join("manifest.json")).map_or(String::new(), |m| js(&m, "version").into());
-        let list: Vec<J> = lock(&self.s).browsers.iter().filter(|b| b.1 .0.elapsed().as_secs() < 30).map(|(n, (_, v))| json!({"name": n, "version": v, "old": !new.is_empty() && num(v) < num(&new)})).collect();
-        json!({"on": !list.is_empty(), "newest": if list.is_empty() { "" } else { &new }, "list": list})
+        let (chrome, fox) = (self.wanted(false), self.wanted(true));
+        let list: Vec<J> = lock(&self.s).browsers.iter().filter(|b| b.1.at.elapsed().as_secs() < 30).map(|(n, b)| {
+            let want = if b.fox { &fox } else { &chrome };
+            json!({"name": n, "version": b.version, "want": want, "fox": b.fox, "old": num(&b.version) < num(want)})
+        }).collect();
+        json!({"on": !list.is_empty(), "list": list})
+    }
+    /// Jaka wersja rozszerzenia powinna być w przeglądarce. Chrome i pochodne biorą ją z folderu programu,
+    /// a Zen i Firefox z internetu, gdzie bywa nowsza niż w programie.
+    fn wanted(&self, fox: bool) -> String {
+        let disk: String = load_json(&films::root().join("extensions").join("chrome-edge-brave-opera").join("manifest.json")).map_or(String::new(), |m| js(&m, "version").into());
+        if !fox { return disk }
+        self.look_online();
+        let online = lock(&self.s).online.clone();
+        if num(&online) > num(&disk) { online } else { disk }
+    }
+    /// Raz na godzinę, w tle.
+    fn look_online(&self) {
+        { let mut s = lock(&self.s); if s.looked.is_some_and(|t| t.elapsed().as_secs() < 3600) { return } s.looked = Some(Instant::now()); }
+        let Some(me) = self.me.upgrade() else { return };
+        spawn(move || {
+            // do testów: inny adres
+            let url = if cfg!(debug_assertions) { std::env::var("MEGABYPASS_EXT").ok() } else { None }.unwrap_or(ONLINE.into());
+            let j: Option<J> = net::open(&url, &[("User-Agent", "MegaBypass")], None, 20.0).ok().and_then(|(_, mut r)| r.read_all(1 << 16).ok()).and_then(|b| serde_json::from_slice(&b).ok());
+            let list = j.map_or(vec![], |j| jlist(&j["addons"]["megabypass@yasaiek"], "updates").to_vec());
+            if let Some(v) = list.iter().map(|u| js(u, "version")).filter(|v| hit(VER, v)).max_by_key(|v| num(v)) { lock(&me.s).online = v.into() }
+        });
     }
 
     // ---- pobieranie przez przeglądarkę
@@ -163,9 +189,12 @@ impl Browser for Links {
     }
     fn local(&self, url: &str) -> String { format!("http://{}/film/{}/{}.m3u8", self.host(), self.key, b64_url(url.as_bytes())) }
 }
-/// Która przeglądarka pyta i jaką ma wersję rozszerzenia ("" = starsza niż 1.4.0, jeszcze się nie przedstawia).
-fn browser(q: &Req) -> (String, String) {
+const VER: &str = r"^\d+(\.\d+){1,3}$";
+fn num(v: &str) -> Vec<u64> { v.split('.').map(|x| x.parse().unwrap_or(0)).collect() }
+/// Która przeglądarka pyta, jaką ma wersję rozszerzenia ("" = starsza niż 1.4.0, jeszcze się nie przedstawia) i czy to Zen albo Firefox.
+fn browser(q: &Req) -> (String, String, bool) {
     let (name, ua, ver) = (q.h("x-browser"), q.h("user-agent"), q.h("x-version"));
-    let name = if hit(r"^[A-Za-z][A-Za-z .-]{1,19}$", name) { name } else { [("Edg/", "Edge"), ("OPR/", "Opera"), ("Vivaldi", "Vivaldi"), ("Chrome/", "Chrome"), ("Firefox/", "Firefox / Zen")].iter().find(|x| ua.contains(x.0)).map_or("?", |x| x.1) };
-    (name.into(), if hit(r"^\d+(\.\d+){1,3}$", ver) { ver.into() } else { String::new() })
+    let name = if hit(r"^[A-Za-z][A-Za-z .-]{1,19}$", name) { name } else { [("Edg/", "Edge"), ("OPR/", "Opera"), ("Vivaldi", "Vivaldi"), ("Chrome/", "Chrome"), ("Firefox/", FOX)].iter().find(|x| ua.contains(x.0)).map_or("?", |x| x.1) };
+    let fox = ua.contains("Firefox/");
+    (if fox { FOX.into() } else { name.into() }, if hit(VER, ver) { ver.into() } else { String::new() }, fox)
 }

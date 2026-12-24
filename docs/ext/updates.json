@@ -3,9 +3,9 @@
     "megabypass@yasaiek": {
       "updates": [
         {
-          "version": "1.6.0",
-          "update_link": "https://yasaiek.github.io/MegaBypass/ext/MegaBypass-1.6.0.xpi",
-          "update_hash": "sha256:55da21a25beee1a85b3ec65cabd6827ddb1767d56ea0eb545da8847ba49aa742",
+          "version": "1.7.0",
+          "update_link": "https://yasaiek.github.io/MegaBypass/ext/MegaBypass-1.7.0.xpi",
+          "update_hash": "sha256:1196cc7e4c123ce7d334d2b123339802012298c92fbc7fcbcc034e47b962f5c0",
           "applications": {
             "gecko": {
               "strict_min_version": "128.0"
