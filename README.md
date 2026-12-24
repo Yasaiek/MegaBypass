@@ -25,11 +25,10 @@ Checked on **23 December 2026**. Sites change often, so please report any that s
 | **Yourupload** | ✅ works | the link is enough |
 | **Mp4upload** | ✅ works | the link is enough |
 | **Vidmoly** | ✅ works | the link is enough |
-| **Dood** | ✅ works | the link is enough |
 | **Dtube** | ✅ works | the link is enough |
 | **18+ sites** | ✅ works | the link is enough; for adults only |
 | **Lulustream** | 🟡 with the extension | the browser with the extension must be running |
-| **Byse (Filemoon)** | 🟡 with the extension | play the video, then send it with the extension |
+| **Byse (Filemoon)**, **Dood** | 🟡 with the extension | play the video, then send it with the extension |
 
 Link shorteners and pastes (linkvertise, work.ink, rentry, pastebin and others) go through bypass.city. If it asks for a captcha, you click it yourself. Videos from other sites can be sent with the browser extension, as long as they have no DRM.
 

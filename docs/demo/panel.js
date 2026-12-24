@@ -1690,7 +1690,7 @@ function saveSettings() {
 const REPO = 'https://github.com/Yasaiek/MegaBypass';
 /** Obsługiwane strony: nazwa, uwaga, czy potrzebne jest rozszerzenie. */
 const SITES = [['Mega', 'pliki i całe foldery'], ['YouTube', 'filmy, shorts i playlisty'], ['CDA', 'bez Premium i DRM'], ['VK', 'filmy publiczne'], ['Vidara', ''], ['Streamcash', ''], ['Yourupload', ''], ['Mp4upload', ''],
-  ['Vidmoly', ''], ['Dood', ''], ['Dtube', ''], ['Strony 18+', ''], ['Lulustream', 'wymaga włączonej przeglądarki z rozszerzeniem', 1], ['Byse (Filemoon)', 'puść film i wyślij go rozszerzeniem', 1]];
+  ['Vidmoly', ''], ['Dtube', ''], ['Strony 18+', ''], ['Lulustream', 'wymaga włączonej przeglądarki z rozszerzeniem', 1], ['Byse (Filemoon)', 'puść film i wyślij go rozszerzeniem', 1], ['Dood', 'puść film i wyślij go rozszerzeniem', 1]];
 function paintSites() {
   $('sites').textContent = '';
   for (const [name, note, ext] of SITES) {

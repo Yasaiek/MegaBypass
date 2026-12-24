@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import traceback
 from ctypes import wintypes as w
 from pathlib import Path
 
@@ -21,7 +22,15 @@ u, g = ctypes.windll.user32, ctypes.windll.gdi32
 u.SetProcessDPIAware()
 u.PostMessageW.argtypes = [w.HWND, w.UINT, w.WPARAM, w.LPARAM]
 u.GetDC.restype = w.HDC
-g.GetPixel.argtypes = [w.HDC, ctypes.c_int, ctypes.c_int]
+g.CreateCompatibleDC.restype = w.HDC
+g.CreateCompatibleBitmap.restype = g.SelectObject.restype = w.HANDLE
+g.CreateCompatibleDC.argtypes = g.DeleteDC.argtypes = [w.HDC]
+g.CreateCompatibleBitmap.argtypes = [w.HDC, ctypes.c_int, ctypes.c_int]
+g.SelectObject.argtypes = [w.HDC, w.HANDLE]
+g.DeleteObject.argtypes = [w.HANDLE]
+g.BitBlt.argtypes = [w.HDC] + [ctypes.c_int] * 4 + [w.HDC, ctypes.c_int, ctypes.c_int, w.DWORD]
+g.GetDIBits.argtypes = [w.HDC, w.HANDLE, w.UINT, w.UINT, ctypes.c_void_p, ctypes.c_void_p, w.UINT]
+u.ReleaseDC.argtypes = [w.HWND, w.HDC]
 u.GetDC.argtypes = [w.HWND]
 u.MoveWindow.argtypes = [w.HWND] + [ctypes.c_int] * 4 + [w.BOOL]
 u.IsWindowVisible.argtypes = u.IsWindow.argtypes = [w.HWND]
@@ -71,7 +80,7 @@ def until(f, what, s=30):
         if v:
             return v
         time.sleep(0.2)
-    raise SystemExit("::error::nie doczekałem się: " + what)
+    raise TimeoutError(what + (f", okno {rect(h)}, widoczne {u.IsWindowVisible(h)}, kolorów {shades[-1:]}" if "h" in globals() else ""))
 
 
 def start(*args):
@@ -82,8 +91,21 @@ def settings():
     return json.loads(file.read_text(encoding="utf-8"))
 
 
+passed = []
+
+
 def ok(text):
+    passed.append(text)
     print("OK  ", text, flush=True)
+
+
+def broken(kind, e, tb):  # dziennika Actions nie widać bez logowania, a adnotacje tak
+    where = " < ".join(str(f.lineno) for f in reversed(traceback.extract_tb(tb)))
+    print(f"::error::test okna, linia {where}: {kind.__name__} {e} | przeszło: {passed}".replace("\n", " "), flush=True)
+    sys.exit(1)
+
+
+sys.excepthook = broken
 
 
 file.write_text(json.dumps({"tray": True, "clip": True, "bypass": False, "lang": "pl", "update": False, "win": "60,50,960,690,0"}), encoding="utf-8")
@@ -94,11 +116,27 @@ assert rect(h) == (60, 50, 960, 690), rect(h)
 ok("okno wstaje tam, gdzie było ostatnio")
 
 
+shades = []
+
+
 def colours():
+    """Zdjęcie ekranu w miejscu okna (GetPixel na ekranie czeka na każdą klatkę, więc trwałby minuty)."""
     l, t, r, b = rect(h)
+    w_, h_ = r - l, b - t
     dc = u.GetDC(None)
-    s = {g.GetPixel(dc, x, y) for x in range(l + 20, r - 20, 9) for y in range(t + 50, b - 20, 9)}
-    return len(s) > 60
+    mem = g.CreateCompatibleDC(dc)
+    bmp = g.CreateCompatibleBitmap(dc, w_, h_)
+    old = g.SelectObject(mem, bmp)
+    g.BitBlt(mem, 0, 0, w_, h_, dc, l, t, 0x00CC0020)
+    g.SelectObject(mem, old)
+    head = (ctypes.c_uint32 * 10)(40, w_, (-h_) & 0xFFFFFFFF, 1 | 32 << 16)
+    px = (ctypes.c_uint32 * (w_ * h_))()
+    g.GetDIBits(dc, bmp, 0, h_, px, head, 0)
+    g.DeleteObject(bmp)
+    g.DeleteDC(mem)
+    u.ReleaseDC(None, dc)
+    shades.append(len({px[y * w_ + x] for y in range(50, h_ - 20, 3) for x in range(20, w_ - 20, 3)}))
+    return shades[-1] > 60
 
 
 until(colours, "narysowany panel", 40)
@@ -106,7 +144,7 @@ ok("panel jest narysowany")
 u.MoveWindow(h, 80, 40, 860, 620, True)
 time.sleep(1)
 panel = max(children(h), key=lambda c: u.IsWindowVisible(c) and rect(c)[2] - rect(c)[0])
-assert abs((rect(panel)[2] - rect(panel)[0]) - rect(h, True)[2]) <= 1 and len(children(h)) == 2, (rect(panel), rect(h, True))
+assert abs((rect(panel)[2] - rect(panel)[0]) - rect(h, True)[2]) <= 1 and len(children(h)) == 1, (len(children(h)), rect(panel), rect(h, True))
 ok("panel zmienia rozmiar razem z oknem")
 time.sleep(3)
 link = "https://mega.nz/file/AbCdEfGh#" + "k" * 43

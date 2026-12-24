@@ -1,10 +1,11 @@
 # Changelog
 
 ## 2.0.0
-- ⚡ **Rewritten from scratch in Rust.** The program is much smaller and lighter. Settings, the queue and unfinished downloads carry over by themselves.
+- ⚡ **Rewritten from scratch in Rust.** It takes up less than half the disk space. Settings, the queue and unfinished downloads carry over by themselves.
 - ✨ **Clearer file sorting.** Every option now says what it does, and next to it you see right away which folders and names you will get.
 - ✨ **Question marks next to settings.** Hover or click one and the program explains what the option does.
 - ✨ **New proxy tester window.** It looks like the rest of the program and works in every language.
+- 🔧 **Dood through the extension.** The site now checks the browser, so play the video there and send it with the MegaBypass extension.
 - 🔧 **Tidier disk.** After the update the program removes leftovers of the old version by itself.
 
 Windows may warn about an unknown publisher, because the file is not code-signed. The checksum is in `SHA256.txt`.

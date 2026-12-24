@@ -25,11 +25,10 @@ Sprawdzone **23 grudnia 2026**. Strony często się zmieniają, więc gdy która
 | **Yourupload** | ✅ działa | wystarczy link |
 | **Mp4upload** | ✅ działa | wystarczy link |
 | **Vidmoly** | ✅ działa | wystarczy link |
-| **Dood** | ✅ działa | wystarczy link |
 | **Dtube** | ✅ działa | wystarczy link |
 | **Strony 18+** | ✅ działa | wystarczy link; tylko dla dorosłych |
 | **Lulustream** | 🟡 z rozszerzeniem | przeglądarka z rozszerzeniem musi być włączona |
-| **Byse (Filemoon)** | 🟡 z rozszerzeniem | puść film i wyślij go rozszerzeniem |
+| **Byse (Filemoon)**, **Dood** | 🟡 z rozszerzeniem | puść film i wyślij go rozszerzeniem |
 
 Skracacze i pasty (linkvertise, work.ink, rentry, pastebin i inne) idą przez bypass.city. Jeśli poprosi o captchę, klikasz ją sam. Filmy z innych stron możesz wysłać rozszerzeniem, o ile nie mają DRM.
 

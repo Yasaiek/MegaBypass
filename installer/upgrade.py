@@ -29,8 +29,10 @@ def installed():
 
 def memory():
     """Ile pamięci zajmuje program razem z oknem (wszystkie procesy, które sam uruchomił)."""
-    ps = "$a=Get-CimInstance Win32_Process; $ids=@(($a|?{$_.Name -eq 'MegaBypass.exe'}).ProcessId); do{$n=$ids.Count; $ids=@($a|?{$ids -contains $_.ProcessId -or $ids -contains $_.ParentProcessId}).ProcessId}while($ids.Count -ne $n); [int](($ids|%{(Get-Process -Id $_ -ea 0).PrivateMemorySize64}|measure -sum).Sum/1MB)"
-    return subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True).stdout.strip()
+    ps = ("$a=Get-CimInstance Win32_Process; $ids=@(($a|?{$_.Name -eq 'MegaBypass.exe'}).ProcessId); do{$n=$ids.Count; $ids=@($a|?{$ids -contains $_.ProcessId -or $ids -contains $_.ParentProcessId}).ProcessId}while($ids.Count -ne $n);"
+          "$a|?{$ids -contains $_.ProcessId}|%{ $t=if($_.CommandLine -match '--type=(\\S+)'){$matches[1]}else{$_.Name}; '{0} {1}' -f $t,[int]((Get-Process -Id $_.ProcessId -ea 0).PrivateMemorySize64/1MB) }")
+    rows = [r.rsplit(" ", 1) for r in subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True).stdout.splitlines() if " " in r]
+    return f"{sum(int(r[1]) for r in rows)} ({', '.join(' '.join(r) for r in rows)})"
 
 
 v, app = installed()

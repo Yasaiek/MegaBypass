@@ -6,7 +6,7 @@ use serde_json::json;
 use std::{cell::{Cell, OnceCell, RefCell}, collections::VecDeque, num::NonZeroIsize, path::{Path, PathBuf}, rc::Rc, sync::{atomic::{AtomicIsize, AtomicU32, Ordering::SeqCst}, Arc, Mutex}};
 use webview2_com::{Microsoft::Web::WebView2::Win32::*, PermissionRequestedEventHandler, ProcessFailedEventHandler};
 use windows::{core::{w, HSTRING, PCWSTR}, Win32::{Foundation::*, Graphics::{Dwm::*, Gdi::*}, System::{Com::CoTaskMemFree, DataExchange::*, LibraryLoader::GetModuleHandleW, Memory::*, Threading::CreateMutexW}, UI::{HiDpi::*, Input::KeyboardAndMouse::{ReleaseCapture, SetCapture}, Shell::*, WindowsAndMessaging::*}}};
-use wry::{dpi::{PhysicalPosition, PhysicalSize}, http::{Request, Response}, NewWindowResponse, PageLoadEvent, Rect, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows, WebViewExtWindows};
+use wry::{dpi::{PhysicalPosition, PhysicalSize}, http::{Request, Response}, MemoryUsageLevel, NewWindowResponse, PageLoadEvent, Rect, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows, WebViewExtWindows};
 
 const TASK: u32 = WM_APP;
 const TRAY: u32 = WM_APP + 1;
@@ -26,7 +26,7 @@ impl HasWindowHandle for Handle {
         Ok(unsafe { WindowHandle::borrow_raw(RawWindowHandle::Win32(h)) })
     }
 }
-pub struct Win { hwnd: HWND, icon: HICON, core: Arc<Core>, ui: OnceCell<WebView>, web: OnceCell<WebView>, tester: RefCell<Option<(HWND, WebView)>>, web_shown: Cell<bool>, side: Cell<i32>, drag: Cell<bool>, busy: Cell<bool>, quitting: Cell<bool>, hinted: Cell<bool>, calm: Cell<i32>, upd_left: Cell<i32>, last_clip: RefCell<String>, last_url: RefCell<String>, data: PathBuf }
+pub struct Win { hwnd: HWND, icon: HICON, core: Arc<Core>, ui: OnceCell<WebView>, web: OnceCell<WebView>, waking: Cell<bool>, wanted: RefCell<String>, tester: RefCell<Option<(HWND, WebView)>>, web_shown: Cell<bool>, side: Cell<i32>, drag: Cell<bool>, busy: Cell<bool>, quitting: Cell<bool>, hinted: Cell<bool>, calm: Cell<i32>, upd_left: Cell<i32>, last_clip: RefCell<String>, last_url: RefCell<String>, data: PathBuf }
 
 type Task = Box<dyn FnOnce(&Rc<Win>) + Send>;
 static TASKS: Mutex<VecDeque<Task>> = Mutex::new(VecDeque::new());
@@ -77,6 +77,7 @@ impl Win {
     pub fn browser_shown(&self) -> bool { self.web_shown.get() }
     pub fn show_browser(&self, on: bool) {
         if self.web_shown.replace(on) == on { return }
+        if on && self.web.get().is_none() { self.wake_web(); if !self.busy.get() { self.browse_idle() } }
         if on { self.side.set((self.client().0 / 2).clamp(self.dpi(520), self.dpi(720))) }
         self.layout();
     }
@@ -105,7 +106,13 @@ impl Win {
     }
     pub fn retitle(&self) { unsafe { let _ = InvalidateRect(Some(self.hwnd), None, false); } }
     /// Schowane okno nie rysuje panelu, więc nie zużywa procesora ani karty graficznej.
-    fn sleep(&self) { let on = cfg!(debug_assertions) && self.quiet() || self.shown() && !unsafe { IsIconic(self.hwnd) }.as_bool(); if let Some(v) = self.ui.get() { let _ = v.set_visible(on); } }
+    fn sleep(&self) {
+        let on = cfg!(debug_assertions) && std::env::var_os("MEGABYPASS_DEBUG_PORT").is_some() || self.shown() && !unsafe { IsIconic(self.hwnd) }.as_bool();
+        if let Some(v) = self.ui.get() {
+            let _ = v.set_visible(on);
+            let _ = v.set_memory_usage_level(if on { MemoryUsageLevel::Normal } else { MemoryUsageLevel::Low });
+        }
+    }
 
     /// force: użytkownik sam chce okno. Inaczej aplikacja tylko prosi o uwagę (captcha): nie wyskakuje na wierzch
     /// i nie zabiera miejsca grze, tylko miga na pasku zadań.
@@ -149,7 +156,23 @@ impl Win {
     }
 
     // ---- strona robocza (bypass.city, pasty)
-    pub fn browse(&self, url: &str) { self.busy.set(true); if let Some(v) = self.web.get() { let _ = v.load_url(url); } }
+    /// Strona robocza powstaje dopiero, gdy jest potrzebna: bez niej program zajmuje mniej pamięci.
+    fn wake_web(&self) {
+        if self.web.get().is_some() || self.waking.replace(true) { return }
+        match work_view(self.hwnd, &self.core.data) {
+            Ok(v) => { let _ = self.web.set(v); }
+            Err(e) => event("log", json!({"type": "err", "text": format!("strona robocza: {e}")})),
+        }
+        self.waking.set(false);
+        self.layout();
+    }
+    pub fn browse(&self, url: &str) {
+        self.busy.set(true);
+        *self.wanted.borrow_mut() = url.into();
+        self.wake_web(); // w trakcie tworzenia mogło przyjść kolejne zlecenie, więc biorę ostatnie
+        let url = self.wanted.borrow().clone();
+        if let Some(v) = self.web.get() { let _ = v.load_url(&url); }
+    }
     pub fn browse_idle(&self) {
         self.busy.set(false);
         let t = self.core.tr("Tu pojawi się bypass.city. Gdy strona poprosi o captchę, kliknij ją tutaj.").replace('&', "&amp;").replace('<', "&lt;");
@@ -452,15 +475,13 @@ pub fn start(core: Arc<Core>, hidden: bool, ready: impl FnOnce(&Rc<Win>)) {
         let Ok(hwnd) = CreateWindowExW(WINDOW_EX_STYLE(0), &class("Okno"), &HSTRING::from(APP_NAME), WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, r.left, r.top, r.right - r.left, r.bottom - r.top, None, None, Some(inst), None) else { fatal("Nie udało się otworzyć okna.") };
         dress(hwnd, icon);
         let data = core.data.clone();
-        let win = Rc::new(Win { hwnd, icon, core, ui: OnceCell::new(), web: OnceCell::new(), tester: RefCell::new(None), web_shown: Cell::new(false), side: Cell::new(600), drag: Cell::new(false), busy: Cell::new(false), quitting: Cell::new(false), hinted: Cell::new(false), calm: Cell::new(0), upd_left: Cell::new(1), last_clip: RefCell::default(), last_url: RefCell::default(), data: data.clone() });
+        let win = Rc::new(Win { hwnd, icon, core, ui: OnceCell::new(), web: OnceCell::new(), waking: Cell::new(false), wanted: RefCell::new(String::new()), tester: RefCell::new(None), web_shown: Cell::new(false), side: Cell::new(600), drag: Cell::new(false), busy: Cell::new(false), quitting: Cell::new(false), hinted: Cell::new(false), calm: Cell::new(0), upd_left: Cell::new(1), last_clip: RefCell::default(), last_url: RefCell::default(), data: data.clone() });
         WIN.with(|w| *w.borrow_mut() = Some(win.clone()));
         if !hidden && !win.quiet() { let _ = ShowWindow(hwnd, if max { SW_SHOWMAXIMIZED } else { SW_SHOW }); let _ = SetForegroundWindow(hwnd); }
         match view(hwnd, &data, Page::Panel, "panel.html", win.client()) {
             Ok(v) => { let _ = win.ui.set(v); }
             Err(e) => fatal(&format!("MegaBypass potrzebuje składnika Microsoft Edge WebView2, a nie udało się go uruchomić.\n\nZainstaluj go ze strony: https://go.microsoft.com/fwlink/p/?LinkId=2124703\n\n({e})")),
         }
-        match work_view(hwnd, &data) { Ok(v) => { let _ = win.web.set(v); } Err(e) => event("log", json!({"type": "err", "text": format!("strona robocza: {e}")})) }
-        win.browse_idle();
         win.layout();
         win.sleep();
         win.tray(NIM_ADD, "");

@@ -3,10 +3,11 @@
 Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG.md.
 
 ## 2.0.0
-- ⚡ **Napisany od nowa w Ruście.** Program jest dużo mniejszy i lżejszy. Ustawienia, kolejka i niedokończone pobierania przechodzą same.
+- ⚡ **Napisany od nowa w Ruście.** Zajmuje na dysku ponad połowę mniej. Ustawienia, kolejka i niedokończone pobierania przechodzą same.
 - ✨ **Jaśniejsze układanie plików.** Przy każdej opcji jest napisane, co robi, a obok od razu widać, jakie będą foldery i nazwy.
 - ✨ **Znaki zapytania przy ustawieniach.** Najedź na nie albo kliknij, a program wyjaśni, co robi dana opcja.
 - ✨ **Nowe okno testera proxy.** Wygląda jak reszta programu i działa we wszystkich językach.
+- 🔧 **Dood przez rozszerzenie.** Strona sprawdza teraz przeglądarkę, więc puść na niej film i wyślij go rozszerzeniem MegaBypass.
 - 🔧 **Porządek na dysku.** Po aktualizacji program sam usuwa resztki starej wersji.
 
 ## 1.1.2
