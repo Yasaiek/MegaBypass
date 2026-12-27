@@ -1,7 +1,7 @@
 // MegaBypass by Yasaiek – zakładka „Strony”: otwieranie stron przez proxy, wybór proxy i jego tester.
 // Sama strona to osobne okienko przeglądarki, które program kładzie dokładnie na #webView (src/window.rs, site_view).
 
-const FIRST_SITES = [{ name: 'DuckDuckGo', url: 'https://duckduckgo.com/' }, { name: 'YouTube', url: 'https://www.youtube.com/' }, { name: 'Reddit', url: 'https://www.reddit.com/' }, { name: 'Wikipedia', url: 'https://www.wikipedia.org/' }, { name: 'Sprawdź swój adres IP', url: 'https://ipleak.net/' }];
+const FIRST_SITES = [{ name: 'DuckDuckGo', url: 'https://duckduckgo.com/' }, { name: 'YouTube', url: 'https://www.youtube.com/' }, { name: 'Reddit', url: 'https://www.reddit.com/' }, { name: 'Wikipedia', url: 'https://www.wikipedia.org/' }, { name: 'Mój adres IP', url: 'https://ipleak.net/' }];
 
 let sites = FIRST_SITES, webTimer = null, webPage = { open: false }, webS = { list: [], auto: true }, webSeen = '', webPlaced = '', webWas = false, webFresh = 0;
 const webOn = () => $('tab-sites').classList.contains('on');
@@ -104,11 +104,19 @@ async function webPick(id) {
   if (!r.ok) toast(r.error, 'warn');
   webPoll();
 }
+/** Skąd tester bierze proxy: z listy do pobierania albo z własnej. */
+function webFrom(same) {
+  $(same ? 'webSame' : 'webOwn').checked = true;
+  $('webSameInfo').hidden = !same;
+  $('webText').hidden = same;
+  document.querySelector('label[for=webText]').hidden = same;
+}
 async function webTest() {
   if (webS.running) { await P.appCall('webStop').catch(() => {}); return webPoll(); }
   if (!$('optWeb').checked) { toast('Najpierw zaznacz, że rozumiesz ryzyko', 'warn'); return $('optWeb').focus(); }
-  if (!$('webText').value.trim() && !webS.list.length) { toast('Najpierw wklej listę proxy', 'warn'); if (webPage.open) return; return $('webText').focus(); }
-  const r = await P.appCall('webTest', { text: $('webText').value }).catch((e) => ({ ok: false, error: e.message }));
+  const same = $('webSame').checked;
+  if (!same && !$('webText').value.trim() && !webS.list.length) { toast('Najpierw wklej listę proxy', 'warn'); if (webPage.open) return; return $('webText').focus(); }
+  const r = await P.appCall('webTest', { text: $('webText').value, same, shared: $('pxList').value }).catch((e) => ({ ok: false, error: e.message }));
   if (!r.ok) toast(r.error, 'warn');
   webPoll();
 }
@@ -145,12 +153,23 @@ async function sitesBoot(s) {
   $('webNext').addEventListener('click', () => webPick(''));
   $('webTest').addEventListener('click', webTest);
   $('webFind').addEventListener('click', webTest);
+  for (const id of ['webSame', 'webOwn']) $(id).addEventListener('change', () => { const same = $('webSame').checked; webFrom(same); P.appCall('webSave', { same }).catch(() => {}); });
+  $('webFiles').addEventListener('click', async () => {
+    try {
+      const r = await P.appCall('proxyFiles');
+      if (!r || r.text === undefined) return;
+      $('webText').value = r.text; webFrom(false);
+      P.appCall('webSave', { text: r.text, same: false }).catch(() => {});
+      (r.errors || []).forEach((x) => log('warn', 'lista proxy: ' + x));
+    } catch (e) { log('err', 'lista proxy: ' + (e.message || e)); }
+  });
   $('webDead').addEventListener('click', () => P.appCall('webForget', { what: 'dead' }).then(webPoll));
   $('webUnused').addEventListener('click', () => P.appCall('webForget', { what: 'used' }).then(webPoll));
   $('webAuto').addEventListener('change', () => P.appCall('webSave', { auto: $('webAuto').checked }).catch(() => {}));
   $('webText').addEventListener('input', () => { clearTimeout(webTimer); webTimer = setTimeout(() => P.appCall('webSave', { text: $('webText').value }).catch(() => {}), 600); });
   await webPoll();
   $('webText').value = webS.text || '';
+  webFrom(webS.same !== false);
   $('webAuto').checked = webS.auto !== false;
   new ResizeObserver(webPlace).observe($('webView'));
   new MutationObserver(webPlace).observe(document.body, { childList: true }); // okienka programu nie mogą chować się pod stroną

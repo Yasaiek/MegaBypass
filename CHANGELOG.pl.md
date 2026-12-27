@@ -2,6 +2,11 @@
 
 Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG.md.
 
+## 2.1.1
+- 🐞 **Kolejka pokazuje najnowsze na górze.** Nowe linki lądowały na samym dole pod starymi, na przykład przy serialach. Teraz u góry jest to, co trwa i co dodano ostatnio, a niżej skończone, od najnowszych.
+- ✨ **Do stron te same proxy co do pobierania albo inne.** Sam wybierasz. Tester stron sprawdza je po swojemu i zapisuje działające tylko u siebie, a tester pobierania u siebie.
+- 🔧 Listę proxy do stron można też wczytać z pliku.
+
 ## 2.1.0
 - ✨ **Strony przez proxy.** Nowa zakładka „Strony” pod „Pobieraniem”: wpisujesz adres albo klikasz kafelek, a strona otwiera się przez wybrane proxy i widzi jego kraj zamiast Twojego. Gwiazdka dodaje stronę do Twoich kafelków.
 - ✨ **Osobna lista i osobny tester do stron.** Niezależne od SmartProxy. Prędkość nie ma znaczenia, a przy każdym proxy widać, czy jest włączone, już użyte, nowe, czy nie działa. Gdy przestanie odpowiadać, program weźmie następne.

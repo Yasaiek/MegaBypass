@@ -25,19 +25,21 @@ impl Px {
     }
 }
 #[derive(Default)]
-struct S { text: String, list: Vec<Px>, cur: String, auto: bool, running: bool, phase: String, total: usize, done: usize, ok: usize, error: String }
+struct S { text: String, same: bool, list: Vec<Px>, cur: String, auto: bool, running: bool, phase: String, total: usize, done: usize, ok: usize, error: String }
 pub struct Web { path: PathBuf, check: String, s: Mutex<S>, stop: Mutex<Arc<AtomicBool>>, port: Mutex<u16>, live: Mutex<HashMap<u64, TcpStream>>, seq: AtomicU64, closed: AtomicBool, pub open: AtomicBool }
 
 impl Web {
     pub fn new(data: &std::path::Path) -> Arc<Web> {
         let v = load_json(&data.join("strony.json")).unwrap_or(json!({"auto": true}));
-        let s = S { text: js(&v, "text").into(), list: jlist(&v, "list").iter().filter_map(Px::unpack).collect(), cur: js(&v, "cur").into(), auto: jb(&v, "auto"), ..Default::default() };
+        // ta sama lista do sprawdzenia co przy pobieraniu; wcześniej wpisana własna zostaje własną
+        let same = v.get("same").and_then(J::as_bool).unwrap_or(js(&v, "text").is_empty());
+        let s = S { same, text: js(&v, "text").into(), list: jlist(&v, "list").iter().filter_map(Px::unpack).collect(), cur: js(&v, "cur").into(), auto: jb(&v, "auto"), ..Default::default() };
         // adres sprawdzający można podmienić tylko w wersji testowej
         let check = if cfg!(debug_assertions) { std::env::var("MEGABYPASS_CHECK").ok() } else { None }.unwrap_or(CHECK.into());
         Arc::new(Web { path: data.join("strony.json"), check, s: Mutex::new(s), stop: Default::default(), port: Mutex::new(0), live: Default::default(), seq: AtomicU64::new(0), closed: AtomicBool::new(false), open: AtomicBool::new(false) })
     }
     fn save(&self) {
-        let v = { let s = lock(&self.s); json!({"text": s.text, "auto": s.auto, "cur": s.cur, "list": s.list.iter().map(Px::pack).collect::<Vec<_>>()}) };
+        let v = { let s = lock(&self.s); json!({"text": s.text, "same": s.same, "auto": s.auto, "cur": s.cur, "list": s.list.iter().map(Px::pack).collect::<Vec<_>>()}) };
         let _ = save(&self.path, &v.to_string());
     }
     pub fn close(&self) { self.closed.store(true, SeqCst); self.stop(); self.cut() }
@@ -45,26 +47,28 @@ impl Web {
         let s = lock(&self.s);
         let mut l: Vec<&Px> = s.list.iter().collect();
         l.sort_by_key(|x| (x.dead, x.ms));
-        json!({"text": s.text, "auto": s.auto, "cur": s.cur, "running": s.running, "phase": s.phase, "total": s.total, "done": s.done, "ok": s.ok, "error": s.error, "list": l.iter().map(|x| x.json(&s.cur)).collect::<Vec<_>>()})
+        json!({"text": s.text, "same": s.same, "auto": s.auto, "cur": s.cur, "running": s.running, "phase": s.phase, "total": s.total, "done": s.done, "ok": s.ok, "error": s.error, "list": l.iter().map(|x| x.json(&s.cur)).collect::<Vec<_>>()})
     }
     /// Lista do sprawdzenia i przełącznik „weź następne”.
     pub fn remember(&self, a: &J) -> J {
-        { let mut s = lock(&self.s); if let Some(t) = a.get("text").and_then(J::as_str) { s.text = t.trim().into() } if let Some(J::Bool(b)) = a.get("auto") { s.auto = *b } }
+        { let mut s = lock(&self.s); if let Some(t) = a.get("text").and_then(J::as_str) { s.text = t.trim().into() } if let Some(J::Bool(b)) = a.get("auto") { s.auto = *b } if let Some(J::Bool(b)) = a.get("same") { s.same = *b } }
         self.save();
         json!({"ok": true})
     }
 
     // ---- tester
-    pub fn test(self: &Arc<Self>, a: &J) -> J {
+    /// shared: lista z pobierania, brana tylko wtedy, gdy użytkownik wybrał „te same”. Wyniki i tak trafiają wyłącznie tutaj.
+    pub fn test(self: &Arc<Self>, a: &J, shared: &str) -> J {
         self.remember(a);
         let bad = |s: &str| json!({"ok": false, "error": s});
         let text = {
             let mut s = lock(&self.s);
             if s.running { return bad("test już trwa") }
-            if net::parse_list(&s.text, "").0.is_empty() && net::list_urls(&s.text).is_empty() && s.list.is_empty() { return bad("lista proxy jest pusta") }
+            let text = if s.same { shared.to_string() } else { s.text.clone() };
+            if net::parse_list(&text, "").0.is_empty() && net::list_urls(&text).is_empty() && s.list.is_empty() { return bad("lista proxy jest pusta") }
             (s.running, s.phase, s.total, s.done, s.ok) = (true, "Pobieram listy proxy…".into(), 0, 0, 0);
             s.error.clear();
-            s.text.clone()
+            text
         };
         let stop = Arc::new(AtomicBool::new(false));
         *lock(&self.stop) = stop.clone();
@@ -82,8 +86,8 @@ impl Web {
         let (mut items, _, failed) = net::gather(text, "");
         // najpierw te, które już mam: od razu widać, które dalej działają
         let known: Vec<Proxy> = lock(&self.s).list.iter().map(|x| x.p.clone()).collect();
-        let ids: HashSet<String> = known.iter().map(Proxy::id).collect();
-        items.retain(|p| !ids.contains(&p.id()));
+        let mut ids: HashSet<String> = known.iter().map(Proxy::id).collect();
+        items.retain(|p| ids.insert(p.id()));
         if known.is_empty() && items.is_empty() { return Err(E::msg(if failed.is_empty() { "lista proxy jest pusta".into() } else { format!("nie udało się pobrać list: {}", failed.join(", ")) })) }
         // z długich list biorę losową kolejność, bo początek bywa u wszystkich ten sam i zajechany
         for i in (1..items.len()).rev() { items.swap(i, random() as usize % (i + 1)) }

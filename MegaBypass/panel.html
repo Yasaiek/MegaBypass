@@ -152,7 +152,7 @@
       <div id="webBody">
         <div id="webView" hidden><p id="webNow"></p></div>
         <div id="webHome">
-          <header class="head"><h1 data-t>Strony przez proxy</h1><p data-t>Strona widzi adres i kraj proxy zamiast Twojego. To osobna lista, niezależna od SmartProxy dla mega.</p></header>
+          <header class="head"><h1 data-t>Strony przez proxy</h1><p data-t>Strona widzi adres i kraj proxy zamiast Twojego. Działające proxy mają tu osobną listę, niezależną od pobierania.</p></header>
           <div class="card risk">
             <h2 data-t>Zanim zaczniesz</h2>
             <ul class="plain">
@@ -170,10 +170,15 @@
           <div class="card">
             <div class="listhead"><h2 data-t>Tester proxy do stron</h2></div>
             <p class="hint" data-t>Sprawdza tylko, czy przez proxy otwiera się bezpieczna strona. Prędkość nie ma znaczenia, więc wolne proxy też się nadają. Każde musi zadziałać trzy razy pod rząd. Test kończy się sam po znalezieniu około 30 działających.</p>
+            <div class="mode" role="radiogroup" data-ta aria-label="Skąd brać proxy">
+              <label><input type="radio" name="webFrom" id="webSame" checked><span><b data-t>Te same co przy pobieraniu</b><small data-t>lista z zakładki SmartProxy</small></span></label>
+              <label><input type="radio" name="webFrom" id="webOwn"><span><b data-t>Inne</b><small data-t>własna lista tylko do stron</small></span></label>
+            </div>
+            <p class="hint" id="webSameInfo" data-t>Ten tester sprawdza je pod strony i zapisuje działające tylko tutaj. Lista do pobierania się nie zmienia.</p>
             <label for="webText" data-t>Lista do sprawdzenia</label>
             <textarea id="webText" spellcheck="false" data-tp placeholder="ip:port albo adres listy, jedno w linii…"></textarea>
             <label class="check"><input id="webAuto" type="checkbox" checked><span data-t>Gdy proxy przestanie odpowiadać, weź następne</span></label>
-            <div class="row"><button id="webTest" class="mini go" type="button"></button></div>
+            <div class="row"><button id="webTest" class="mini go" type="button"></button><button id="webFiles" class="mini" type="button" data-t>wczytaj z pliku…</button></div>
           </div>
         </div>
         <div id="webSide">
@@ -182,7 +187,7 @@
           <div id="webProg" hidden><div class="pxbar"><i id="webFill"></i></div></div>
           <small id="webPhase" aria-live="polite"></small>
           <div id="webList"></div>
-          <p id="webNone" class="hint" data-t>Nie masz jeszcze żadnego proxy. Wklej listę w testerze i kliknij „testuj proxy”, a działające pojawią się tutaj.</p>
+          <p id="webNone" class="hint" data-t>Nie masz jeszcze żadnego proxy. Kliknij „testuj proxy”, a działające pojawią się tutaj.</p>
           <div class="row"><button id="webDead" class="mini" type="button" data-t>usuń niedziałające</button><button id="webUnused" class="mini" type="button" data-t>zapomnij użyte</button></div>
         </div>
       </div>

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.1
+- 🐞 **The queue shows the newest on top.** New links used to land at the very bottom under the old ones, for example with series. Now what is running and what was added last is on top, and finished links are below, newest first.
+- ✨ **The same proxies for websites as for downloading, or different ones.** You choose. The website tester checks them its own way and saves the working ones only on its list, and the download tester on its own.
+- 🔧 The proxy list for websites can also be loaded from a file.
+
 ## 2.1.0
 - ✨ **Websites through a proxy.** A new “Websites” tab under “Download”: type an address or click a tile and the site opens through the proxy you picked and sees its country instead of yours. The star adds a site to your tiles.
 - ✨ **A separate list and tester for websites.** Independent of SmartProxy. Speed does not matter, and every proxy is marked as in use, already used, new or not working. When one stops responding, the program takes the next.

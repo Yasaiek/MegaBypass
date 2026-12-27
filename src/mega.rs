@@ -884,6 +884,8 @@ impl Engine {
         r["previous"] = json!(old);
         r
     }
+    /// Proxy, przez które idzie teraz pobieranie, w zapisie zrozumiałym dla testera.
+    pub fn proxy_lines(&self) -> String { lock(&self.s).proxies.iter().map(Proxy::as_line).collect::<Vec<_>>().join("\n") }
     fn proxy_state(&self) -> J { json!({"ok": true, "enabled": self.proxy_ok.load(SeqCst), "count": lock(&self.s).proxies.len()}) }
 
     // ---- polecenia z panelu

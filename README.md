@@ -82,7 +82,7 @@ Without SmartProxy you lose nothing: the program waits for the quota to reset an
 
 ## Websites through a proxy
 
-The *Websites* tab, right under *Download*. Paste a proxy list (`ip:port` or the address of a list), click *test proxies* and pick one of the working ones. The site sees its address and country instead of yours. Speed does not matter, and when a proxy stops responding the program takes the next one.
+The *Websites* tab, right under *Download*. Choose whether to take the same proxies as for downloading or different ones (`ip:port`, the address of a list or a file), click *test proxies* and pick one of the working ones. They are saved only here, the download list stays as it is. The site sees its address and country instead of yours. Speed does not matter, and when a proxy stops responding the program takes the next one.
 
 - This is not a VPN: the owner of the proxy sees your IP address and the names of the sites you open. Do not log in through free proxies and do not enter passwords or card details.
 - Sites open in private mode and never fall back to your normal connection when a proxy dies.

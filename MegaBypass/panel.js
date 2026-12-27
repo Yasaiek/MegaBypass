@@ -156,7 +156,40 @@ function paintFix(li, it) {
   li.append(box);
 }
 
+/** Na górze to, co trwa i co dodano ostatnio; niżej skończone, od najnowszych. Linki wklejone razem zostają w swojej kolejności. */
+let arrangeTimer = 0;
+function arrange() {
+  arrangeTimer = 0;
+  const list = $('list');
+  if (list.contains(document.activeElement) && /^(INPUT|SELECT)$/.test(document.activeElement.tagName)) { arrangeSoon(1500); return; } // ktoś tam właśnie pisze
+  const groups = [], by = new Map();
+  let batch = 0, last = 0;
+  for (const it of items) {
+    let g = by.get(it.root);
+    if (!g) {
+      const at = it.addedAt || 0;
+      if (at - last > 1500 || at < last) batch++;
+      last = at;
+      g = { its: [], batch, n: groups.length, open: false };
+      by.set(it.root, g); groups.push(g);
+    }
+    g.its.push(it);
+    if (!FINISHED.includes(it.status)) g.open = true;
+  }
+  groups.sort((a, b) => b.open - a.open || b.batch - a.batch || (a.open ? a.n - b.n : b.n - a.n));
+  const top = list.scrollTop < 30;
+  let at = list.firstElementChild;
+  for (const it of groups.flatMap((g) => g.its)) {
+    const li = rows.get(it.id);
+    if (!li || li.parentElement !== list) continue;
+    if (li === at) at = at.nextElementSibling; else list.insertBefore(li, at);
+  }
+  if (top) list.scrollTop = 0;
+}
+function arrangeSoon(ms = 60) { if (!arrangeTimer) arrangeTimer = setTimeout(arrange, ms); }
+
 function paint(it) {
+  arrangeSoon();
   const li = rowFor(it);
   const was = li.dataset.status;
   li.dataset.status = it.status;

@@ -184,7 +184,7 @@ impl Core {
             "proxyUrl" => return later(Box::new(move || match crate::net::open(js(&a, "url"), &[], None, 20.0).and_then(|(_, mut r)| Ok(r.read_all(5_000_000)?)) { Ok(b) => json!({"ok": true, "text": String::from_utf8_lossy(&b)}), Err(e) => json!({"ok": false, "error": e.text()}) })),
             "webState" => self.web.state(),
             "webSave" => self.web.remember(&a),
-            "webTest" => self.web.test(&a),
+            "webTest" => self.web.test(&a, &format!("{}\n{}", self.mega.proxy_lines(), a.get("shared").and_then(J::as_str).map_or_else(|| js(&self.proxy.config(), "proxies").to_string(), String::from))),
             "webStop" => { self.web.stop(); ok() }
             "webForget" => self.web.forget(js(&a, "what")),
             "webPick" => { let r = self.web.pick(js(&a, "id")); if jb(&r, "ok") && self.web.open.load(SeqCst) { window::run(|w| w.site_do("again")) } r }

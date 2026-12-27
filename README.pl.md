@@ -78,7 +78,7 @@ Bez SmartProxy nic nie tracisz: program sam poczeka, aż limit minie, i pobierze
 
 ## Strony przez proxy
 
-Zakładka *Strony* pod *Pobieraniem*. Wklejasz listę proxy (`ip:port` albo adres listy), klikasz *testuj proxy* i wybierasz jedno z działających. Strona widzi jego adres i kraj zamiast Twojego. Prędkość nie ma znaczenia, a gdy proxy przestanie odpowiadać, program weźmie następne.
+Zakładka *Strony* pod *Pobieraniem*. Wybierasz, czy brać te same proxy co przy pobieraniu, czy inne (`ip:port`, adres listy albo plik), klikasz *testuj proxy* i wybierasz jedno z działających. Zapisują się tylko tutaj, lista do pobierania się nie zmienia. Strona widzi jego adres i kraj zamiast Twojego. Prędkość nie ma znaczenia, a gdy proxy przestanie odpowiadać, program weźmie następne.
 
 - To nie jest VPN: właściciel proxy widzi Twój adres IP i nazwy stron, które otwierasz. Nie loguj się przez darmowe proxy i nie podawaj haseł ani danych karty.
 - Strony otwierają się w trybie prywatnym i nigdy nie idą zwykłym połączeniem, gdy proxy padnie.
