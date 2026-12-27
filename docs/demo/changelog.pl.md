@@ -2,6 +2,10 @@
 
 Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG.md.
 
+## 2.1.5
+- 🔧 **Podgląd filmu nie jest już czarny.** Brał pierwszą klatkę, a wiele filmów zaczyna się od czarnego ekranu. Teraz szuka pierwszej jasnej.
+- ⚡ **Podgląd idzie do przodu razem z pobieraniem.** Wcześniej przez cały czas stał na jednym obrazku. Teraz co kilkanaście sekund pokazuje dalszy fragment filmu.
+
 ## 2.1.4
 - 🔧 **Test proxy zawsze dochodzi do końca.** Przy wielkiej liście potrafił stanąć na ostatnich sztukach i trwać bez końca, bo niektóre proxy cedzą odpowiedź po jednym bajcie. Teraz każde ma limit czasu na całość.
 - ⚡ **Nowe proxy zastępują stare.** Po teście działające proxy wchodzą zamiast poprzednich, w pobieraniu i w „Stronach”. Gdy żadne nie działa, zostają stare.

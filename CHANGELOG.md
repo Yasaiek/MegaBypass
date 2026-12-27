@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.5
+- 🔧 **Video previews are no longer black.** The preview used the first frame, and many videos start with a black screen. Now it looks for the first bright one.
+- ⚡ **The preview moves along with the download.** It used to stay on one picture the whole time. Now every dozen seconds or so it shows a later part of the video.
+
 ## 2.1.4
 - 🔧 **The proxy test always finishes.** With a huge list it could stop at the last few and run forever, because some proxies drip their answer one byte at a time. Now each one has a time limit for the whole conversation.
 - ⚡ **New proxies replace the old ones.** After the test, working proxies take the place of the previous ones, in downloads and in “Websites”. If none work, the old ones stay.

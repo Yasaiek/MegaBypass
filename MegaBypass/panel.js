@@ -618,15 +618,16 @@ function dropThumb(key, now) {
   setTimeout(done, 380);
 }
 
-async function liveThumb(t, path) {
-  if (t.busy || Date.now() < t.nextTry || t.tries >= 10) return;
-  if (t.shown && t.kind === 'video') return; // pierwsza klatka filmu się nie zmienia
+async function liveThumb(t, path, at) {
+  if (t.busy || Date.now() < t.nextTry) return;
+  if (t.shown && (document.hidden || at - t.at < .02)) return; // następna klatka dopiero, gdy doszło coś nowego i ktoś patrzy
   t.busy = true;
   t.tries++;
-  t.nextTry = Date.now() + 3000;
   const img = await thumbImage(t.kind, path);
   t.busy = false;
-  if (img) mountThumb(t, img);
+  // podgląd idzie do przodu razem z filmem; gdy klatki jeszcze nie ma, próbuję coraz rzadziej
+  t.nextTry = Date.now() + (img ? 10000 : 3000 * Math.min(t.tries, 10));
+  if (img) { t.tries = 0; t.at = at; mountThumb(t, img); }
 }
 
 async function recentThumb(t, path) {
@@ -647,7 +648,7 @@ function paintThumbs(j) {
   // 1) pliki, które właśnie się pobierają
   for (const d of j.items || []) {
     if (d.state !== 'run' || !d.file) continue;
-    // W trakcie pobierania pokazuję tylko filmy (pierwsza klatka jest od razu cała).
+    // W trakcie pobierania pokazuję tylko filmy (początek filmu da się pokazać od razu).
     // Zdjęcie pojawia się dopiero po pobraniu – z niedokończonego pliku widać by było sam kawałek.
     const kind = VIDEO_RE.test(d.name || '') ? 'video' : null;
     if (!kind) continue;
@@ -656,11 +657,11 @@ function paintThumbs(j) {
     let t = thumbTiles.get(key);
     if (!t) {
       if (thumbTiles.size >= THUMB_MAX) continue;
-      t = { key, kind, live: true, el: null, shown: false, tries: 0, nextTry: 0, busy: false };
+      t = { key, kind, live: true, el: null, shown: false, tries: 0, nextTry: 0, at: 0, busy: false };
       thumbTiles.set(key, t);
     }
     if (t.el && d.size > 0) t.el.querySelector('.bar i').style.transform = `translateX(${(Math.min(100, (d.done / d.size) * 100) - 100).toFixed(1)}%)`;
-    liveThumb(t, d.file);
+    liveThumb(t, d.file, d.size > 0 ? d.done / d.size : 0);
   }
   for (const [key, t] of thumbTiles) {
     if (t.live && !alive.has(key)) dropThumb(key);
