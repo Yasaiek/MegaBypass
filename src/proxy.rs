@@ -21,6 +21,9 @@ impl Cfg {
 
 /// Jedno zapytanie do mega (także przez proxy).
 fn api(api: &str, p: Option<&Proxy>, payload: &J, params: &str, timeout: f64, stop: &AtomicBool) -> R<J> {
+    if p.is_some() { net::limited(timeout * 1.5, || api_ask(api, p, payload, params, timeout, stop)) } else { api_ask(api, p, payload, params, timeout, stop) }
+}
+fn api_ask(api: &str, p: Option<&Proxy>, payload: &J, params: &str, timeout: f64, stop: &AtomicBool) -> R<J> {
     let url = format!("{api}?id={}{params}", random() % (1 << 31));
     let body = json!([payload]).to_string();
     let mut stamp = String::new();
@@ -28,7 +31,7 @@ fn api(api: &str, p: Option<&Proxy>, payload: &J, params: &str, timeout: f64, st
         let mut h = vec![("Content-Type", "application/json")];
         if !stamp.is_empty() { h.push(("X-Hashcash", &stamp)) }
         let mut r = net::ask(p, "POST", &url, &h, Some(body.as_bytes()), secs(timeout))?;
-        if r.status == 402 && stamp.is_empty() && !r.header("X-Hashcash").is_empty() {
+        if r.status == 402 && p.is_none() && stamp.is_empty() && !r.header("X-Hashcash").is_empty() {
             stamp = net::solve_hashcash(r.header("X-Hashcash"), stop).ok_or_else(|| E::msg("MEGA żąda hashcash (402) - nie udało się policzyć"))?;
             continue;
         }
@@ -65,7 +68,8 @@ fn prepare(apiurl: &str, link: &str, c: &Cfg, stop: &AtomicBool) -> R<Target> {
 }
 struct Got { status: u16, ttfb: f64, got: u64, time: f64, stalled: bool, broken: String, html: bool, left: String }
 /// Pobiera początek pliku (dane lecą do kosza) i mierzy.
-fn fetch(p: Option<&Proxy>, url: &str, want: u64, timeout: f64, max: f64, stop: &AtomicBool) -> R<Got> {
+fn fetch(p: Option<&Proxy>, url: &str, want: u64, timeout: f64, max: f64, stop: &AtomicBool) -> R<Got> { net::limited(timeout * 1.5 + max, || fetch_now(p, url, want, timeout, max, stop)) }
+fn fetch_now(p: Option<&Proxy>, url: &str, want: u64, timeout: f64, max: f64, stop: &AtomicBool) -> R<Got> {
     let t0 = Instant::now();
     let mut r = net::ask(p, "GET", &format!("{url}/0-{}", want - 1), &[], None, secs(timeout))?;
     let mut o = Got { status: r.status, ttfb: t0.elapsed().as_secs_f64() * 1000.0, got: 0, time: 0.0, stalled: false, broken: String::new(), html: r.header("Content-Type").to_lowercase().contains("text/html"), left: r.header("X-MEGA-Time-Left").into() };
@@ -185,9 +189,9 @@ fn test(p: Option<&Proxy>, t: &Target, c: &Cfg, stop: &AtomicBool, slots: &Slots
 // ------------------------------------------------------------------ wspólny stan dla panelu i osobnego okna
 #[derive(Default)]
 struct S { running: bool, phase: String, total: usize, error: String, size: u64, rows: Vec<Row>, apply: J, run: u64, auto: bool, cut: bool }
-pub struct Tester { path: PathBuf, data: PathBuf, engine: Arc<Engine>, s: Mutex<S>, stop: Mutex<Arc<AtomicBool>>, pub sites: std::sync::OnceLock<Box<dyn Fn(&Proxy) + Send + Sync>> }
+pub struct Tester { path: PathBuf, data: PathBuf, engine: Arc<Engine>, s: Mutex<S>, stop: Mutex<Arc<AtomicBool>>, pub sites: std::sync::OnceLock<Box<dyn Fn(&Proxy) + Send + Sync>>, pub only: std::sync::OnceLock<Box<dyn Fn(Vec<Proxy>) + Send + Sync>> }
 impl Tester {
-    pub fn new(data: &std::path::Path, engine: Arc<Engine>) -> Arc<Tester> { let s = Mutex::new(restore(data)); Arc::new(Tester { path: data.join("proxy_tester.json"), data: data.into(), engine, s, stop: Default::default(), sites: Default::default() }) }
+    pub fn new(data: &std::path::Path, engine: Arc<Engine>) -> Arc<Tester> { let s = Mutex::new(restore(data)); Arc::new(Tester { path: data.join("proxy_tester.json"), data: data.into(), engine, s, stop: Default::default(), sites: Default::default(), only: Default::default() }) }
     pub fn config(&self) -> J {
         let mut c = defaults();
         if let Some(J::Object(m)) = load_json(&self.path) { for (k, v) in m { c[&k] = v } }
@@ -236,8 +240,13 @@ impl Tester {
         { let mut s = lock(&self.s); *s = S { running: true, phase: "zaczynam…".into(), total: count, auto, run: s.run + 1, ..Default::default() } }
         let me = self.clone();
         spawn(move || {
-            if let Err(e) = me.run(&c, &text, kind, enough, auto, &stop) { lock(&me.s).error = e.text() }
-            if auto && !me.good().is_empty() { lock(&me.s).phase = "wpisuję do SmartProxy…".into(); me.apply(); }
+            let done = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| me.run(&c, &text, kind, enough, auto, &stop)));
+            if let Err(e) = done.unwrap_or_else(|_| Err(E::msg("błąd w programie"))) { lock(&me.s).error = e.text() }
+            if auto && !me.good().is_empty() {
+                lock(&me.s).phase = "wpisuję do SmartProxy…".into();
+                me.apply();
+                if enough == 0 { me.swap(me.found()) } // szukanie w trakcie limitu tylko dopisuje
+            }
             let mut s = lock(&me.s);
             s.phase = if stop.load(SeqCst) { "przerwane" } else { "koniec" }.into();
             s.running = false;
@@ -276,7 +285,11 @@ impl Tester {
         std::thread::scope(|s| {
             sieve.run(s, &over, &dead);
             for _ in 0..n {
-                let work = || while let Some(p) = sieve.next(&over) { add(test(Some(&p), &t, &cfg, stop, &slots)) };
+                let work = || while let Some(p) = sieve.next(&over) {
+                    // błąd przy jednym dziwnym proxy nie może zatrzymać całego testu
+                    let one = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| test(Some(&p), &t, &cfg, stop, &slots)));
+                    add(one.unwrap_or_else(|_| { let mut r = Row::new(Some(&p)); r.note("error", "śmieci zamiast odpowiedzi HTTP".into()); r }))
+                };
                 let _ = std::thread::Builder::new().spawn_scoped(s, work);
             }
         });
@@ -293,12 +306,15 @@ impl Tester {
     /// Znalezione tuż przed zamknięciem, gdy test przerwano: strony mogły ich jeszcze nie dostać.
     pub fn unshared(&self) -> Vec<Proxy> { let s = lock(&self.s); if s.cut { s.rows.iter().filter_map(|r| r.proxy.clone()).collect() } else { vec![] } }
     fn share(&self, p: &Proxy) { if let Some(f) = self.sites.get() { f(p) } }
-    /// Przycisk: działające do pobierania i do stron.
+    /// Przycisk: działające zamiast starych w pobieraniu i w stronach.
     pub fn apply_all(&self) -> J {
-        let all: Vec<Proxy> = lock(&self.s).rows.iter().filter(|r| matches!(r.status, "ok" | "slow")).filter_map(|r| r.proxy.clone()).collect();
+        let all = self.found();
         for p in &all { self.share(p) }
+        self.swap(all);
         self.apply()
     }
+    fn found(&self) -> Vec<Proxy> { lock(&self.s).rows.iter().filter(|r| matches!(r.status, "ok" | "slow")).filter_map(|r| r.proxy.clone()).collect() }
+    fn swap(&self, all: Vec<Proxy>) { if let Some(f) = self.only.get() { f(all) } }
     pub fn stop(&self) { lock(&self.stop).store(true, SeqCst) }
     pub fn running(&self) -> bool { lock(&self.s).running }
     fn good(&self) -> Vec<String> {

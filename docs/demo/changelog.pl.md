@@ -2,6 +2,12 @@
 
 Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG.md.
 
+## 2.1.4
+- 🔧 **Test proxy zawsze dochodzi do końca.** Przy wielkiej liście potrafił stanąć na ostatnich sztukach i trwać bez końca, bo niektóre proxy cedzą odpowiedź po jednym bajcie. Teraz każde ma limit czasu na całość.
+- ⚡ **Nowe proxy zastępują stare.** Po teście działające proxy wchodzą zamiast poprzednich, w pobieraniu i w „Stronach”. Gdy żadne nie działa, zostają stare.
+- ⚡ **Przycisk działa też w trakcie testu.** Nie trzeba czekać do końca: zamienia listy na to, co już znalazł.
+- 🔧 **Bez powtórek w wynikach.** To samo proxy pokazywało się dwa razy, gdy na listach było raz z typem, a raz bez.
+
 ## 2.1.3
 - ✨ **Sprawdzone proxy trafiają od razu w oba miejsca.** Tester w SmartProxy dodaje każde działające proxy do pobierania i do „Stron” już w trakcie testu. Do stron trafiają też te za wolne na pobieranie, jeśli otwierają strony.
 - ⚡ **Wielkie listy proxy sprawdza o wiele szybciej.** Najpierw setki naraz przesiewa z tych, które w ogóle nie odpowiadają, a dokładnie testuje tylko resztę. Lista z 20 tysiącami proxy to teraz minuty zamiast godzin.

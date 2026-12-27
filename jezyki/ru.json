@@ -193,7 +193,6 @@
 "SmartProxy włączone": "SmartProxy включён",
 "SmartProxy wyłączone": "SmartProxy выключен",
 "na własne ryzyko": "на свой риск",
-"Działające proxy są w SmartProxy": "Рабочие прокси добавлены в SmartProxy",
 "zatrzymaj": "остановить",
 "testuj proxy": "проверить прокси",
 "test proxy": "проверка прокси",
@@ -694,10 +693,7 @@
 "własna lista tylko do stron": "свой список только для сайтов",
 "Ten tester sprawdza je pod strony i zapisuje działające tylko tutaj. Lista do pobierania się nie zmienia.": "Эта проверка подбирает их для сайтов и сохраняет рабочие только здесь. Список для загрузок не меняется.",
 "Nie masz jeszcze żadnego proxy. Kliknij „testuj proxy”, a działające pojawią się tutaj.": "У вас пока нет прокси. Запустите проверку, рабочие появятся здесь.",
-"Działające od razu dodawaj do pobierania i do stron": "Рабочие сразу добавлять к загрузкам и сайтам",
-"dodaj do pobierania i do stron": "добавить к загрузкам и сайтам",
 "Strona widzi adres i kraj proxy zamiast Twojego. Proxy sprawdzone w SmartProxy trafiają tu same.": "Сайт видит адрес и страну прокси вместо ваших. Проверенные в SmartProxy попадают сюда сами.",
-"Włączone: gdy w trakcie limitu odpadnie cała lista, program sam sprawdzi ją od nowa. Wyłączone: po teście sam decydujesz i dodajesz proxy przyciskiem „dodaj do pobierania i do stron”.": "Включено: если во время лимита откажут все прокси, программа сама проверит ваш список заново. Выключено: после проверки вы решаете сами и добавляете прокси кнопкой.",
 "zwiń listę": "свернуть список",
 "rozwiń listę": "развернуть список",
 "pokaż wszystkie: {0}": "показать все: {0}",
@@ -712,5 +708,10 @@
 "wstrzymuję pobieranie na czas aktualizacji": "приостанавливаю загрузки на время обновления",
 "najszybciej, jak się da": "как можно быстрее",
 "…i jeszcze {0}": "…и ещё {0}",
-"Program sam dobiera liczbę testów naraz i czas pomiaru. Z wielkiej listy najpierw odsiewa proxy, które w ogóle nie odpowiadają, a dokładnie testuje tylko resztę.": "Программа сама подбирает число одновременных проверок и время замера. Из огромного списка сначала отсеивает прокси, которые вообще не отвечают, и подробно проверяет только остальные."
+"Program sam dobiera liczbę testów naraz i czas pomiaru. Z wielkiej listy najpierw odsiewa proxy, które w ogóle nie odpowiadają, a dokładnie testuje tylko resztę.": "Программа сама подбирает число одновременных проверок и время замера. Из огромного списка сначала отсеивает прокси, которые вообще не отвечают, и подробно проверяет только остальные.",
+"Działające od razu do pobierania i do stron, zamiast starych": "Рабочие сразу в загрузки и сайты вместо старых",
+"zamień w pobieraniu i w stronach": "заменить в загрузках и сайтах",
+"Stare proxy zamienione na działające": "Старые прокси заменены рабочими",
+"odpowiada za wolno": "отвечает слишком медленно",
+"Włączone: działające proxy trafiają od razu do pobierania i do stron, a po teście zastępują stare. Gdy w trakcie limitu odpadnie cała lista, program sam sprawdzi ją od nowa. Wyłączone: zamieniasz je sam przyciskiem.": "Включено: рабочие прокси сразу попадают в загрузки и сайты, а после проверки заменяют старые. Если во время лимита отвалится весь список, программа сама проверит его заново. Выключено: заменяете их сами кнопкой."
 }

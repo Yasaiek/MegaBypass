@@ -26,7 +26,7 @@ impl Px {
 }
 #[derive(Default)]
 struct S { text: String, same: bool, list: Vec<Px>, cur: String, auto: bool, running: bool, phase: String, total: usize, done: usize, ok: usize, error: String }
-pub struct Web { path: PathBuf, check: String, s: Mutex<S>, stop: Mutex<Arc<AtomicBool>>, port: Mutex<u16>, live: Mutex<HashMap<u64, TcpStream>>, seq: AtomicU64, closed: AtomicBool, pub open: AtomicBool }
+pub struct Web { path: PathBuf, check: String, s: Mutex<S>, stop: Mutex<Arc<AtomicBool>>, port: Mutex<u16>, live: Mutex<HashMap<u64, TcpStream>>, seq: AtomicU64, closed: AtomicBool, learning: AtomicUsize, pub open: AtomicBool }
 
 /// Nowe proxy na listę albo świeże dane do tego, które już na niej jest.
 fn put(list: &mut Vec<Px>, p: &Proxy, kind: &str, ms: u32, cc: String) {
@@ -41,7 +41,7 @@ impl Web {
         let s = S { same, text: js(&v, "text").into(), list: jlist(&v, "list").iter().filter_map(Px::unpack).collect(), cur: js(&v, "cur").into(), auto: jb(&v, "auto"), ..Default::default() };
         // adres sprawdzający można podmienić tylko w wersji testowej
         let check = if cfg!(debug_assertions) { std::env::var("MEGABYPASS_CHECK").ok() } else { None }.unwrap_or(CHECK.into());
-        Arc::new(Web { path: data.join("strony.json"), check, s: Mutex::new(s), stop: Default::default(), port: Mutex::new(0), live: Default::default(), seq: AtomicU64::new(0), closed: AtomicBool::new(false), open: AtomicBool::new(false) })
+        Arc::new(Web { path: data.join("strony.json"), check, s: Mutex::new(s), stop: Default::default(), port: Mutex::new(0), live: Default::default(), seq: AtomicU64::new(0), closed: AtomicBool::new(false), learning: AtomicUsize::new(0), open: AtomicBool::new(false) })
     }
     fn save(&self) {
         let v = { let s = lock(&self.s); json!({"text": s.text, "same": s.same, "auto": s.auto, "cur": s.cur, "list": s.list.iter().map(Px::pack).collect::<Vec<_>>()}) };
@@ -88,9 +88,32 @@ impl Web {
     /// Proxy, które właśnie przeszło test pobierania. Zanim trafi na listę, sprawdzam jeszcze, czy otwiera strony.
     pub fn learn(self: &Arc<Self>, p: &Proxy) {
         let (me, p) = (self.clone(), p.clone());
-        let _ = std::thread::Builder::new().stack_size(256 << 10).spawn(move || {
+        self.learning.fetch_add(1, SeqCst);
+        let go = std::thread::Builder::new().stack_size(256 << 10).spawn(move || {
+            struct Off(Arc<Web>);
+            impl Drop for Off { fn drop(&mut self) { self.0.learning.fetch_sub(1, SeqCst); } }
+            let me = Off(me);
+            let me = &me.0;
             let Some((kind, ms, cc)) = me.probe(&p, &me.closed).or_else(|| { nap(1.0); me.probe(&p, &me.closed) }) else { return };
             { let mut s = lock(&me.s); put(&mut s.list, &p, kind, ms, cc) }
+            me.save();
+        });
+        if go.is_err() { self.learning.fetch_sub(1, SeqCst); }
+    }
+    /// Nowe proxy zastępują stare. Czekam, aż skończą się sprawdzać; gdy żadne nie otwiera stron, stara lista zostaje.
+    pub fn only(self: &Arc<Self>, new: Vec<Proxy>) {
+        let me = self.clone();
+        spawn(move || {
+            let end = Instant::now() + Duration::from_secs(60);
+            while me.learning.load(SeqCst) > 0 && Instant::now() < end { nap(0.1) }
+            let ids: HashSet<String> = new.iter().map(Proxy::id).collect();
+            {
+                let mut s = lock(&me.s);
+                if !s.list.iter().any(|x| !x.dead && ids.contains(&x.p.id())) { return }
+                let cur = if me.open.load(SeqCst) { s.cur.clone() } else { String::new() }; // przez to idzie teraz otwarta strona
+                s.list.retain(|x| ids.contains(&x.p.id()) || x.p.id() == cur);
+                if !s.list.iter().any(|x| x.p.id() == s.cur) { s.cur.clear() }
+            }
             me.save();
         });
     }
@@ -142,7 +165,7 @@ impl Web {
         for k in kinds {
             if stop.load(SeqCst) { return None }
             let t = Instant::now();
-            match net::ask(Some(&p.with_kind(k)), "GET", &self.check, &[], None, secs(WAIT)).and_then(|mut r| Ok((r.status, String::from_utf8_lossy(&r.read_all(4096)?).into_owned()))) {
+            match net::limited(WAIT * 1.5, || net::ask(Some(&p.with_kind(k)), "GET", &self.check, &[], None, secs(WAIT)).and_then(|mut r| Ok((r.status, String::from_utf8_lossy(&r.read_all(4096)?).into_owned())))) {
                 Ok((200, b)) if b.contains("ip=") => return Some((k, t.elapsed().as_millis() as u32, cap(r"(?m)^loc=([A-Z]{2})\s*$", &b).map_or(String::new(), |m| m[1].clone()))),
                 Err(E::Dead(_)) => return None, // nie da się nawet połączyć
                 Err(E::Fail(_, true)) => return None, // to na pewno ten typ, tylko odmawia

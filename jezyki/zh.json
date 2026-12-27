@@ -193,7 +193,6 @@
 "SmartProxy włączone": "SmartProxy 已开启",
 "SmartProxy wyłączone": "SmartProxy 已关闭",
 "na własne ryzyko": "风险自负",
-"Działające proxy są w SmartProxy": "可用代理已加入 SmartProxy",
 "zatrzymaj": "停止",
 "testuj proxy": "测试代理",
 "test proxy": "代理测试",
@@ -694,10 +693,7 @@
 "własna lista tylko do stron": "仅用于网站的自定义列表",
 "Ten tester sprawdza je pod strony i zapisuje działające tylko tutaj. Lista do pobierania się nie zmienia.": "此测试器按浏览网站的要求检查，可用的只保存在这里。下载用的列表不会改变。",
 "Nie masz jeszcze żadnego proxy. Kliknij „testuj proxy”, a działające pojawią się tutaj.": "你还没有代理。开始测试后，可用的会显示在这里。",
-"Działające od razu dodawaj do pobierania i do stron": "可用的立即加入下载和网站",
-"dodaj do pobierania i do stron": "加入下载和网站",
 "Strona widzi adres i kraj proxy zamiast Twojego. Proxy sprawdzone w SmartProxy trafiają tu same.": "网站看到的是代理的地址和国家，而不是你的。在 SmartProxy 中测试过的会自动出现在这里。",
-"Włączone: gdy w trakcie limitu odpadnie cała lista, program sam sprawdzi ją od nowa. Wyłączone: po teście sam decydujesz i dodajesz proxy przyciskiem „dodaj do pobierania i do stron”.": "开启：限额期间如果所有代理都失效，程序会自动重新测试你的列表。关闭：测试后由你决定，并用按钮添加。",
 "zwiń listę": "收起列表",
 "rozwiń listę": "展开列表",
 "pokaż wszystkie: {0}": "显示全部: {0}",
@@ -712,5 +708,10 @@
 "wstrzymuję pobieranie na czas aktualizacji": "更新期间暂停下载",
 "najszybciej, jak się da": "尽可能快",
 "…i jeszcze {0}": "…还有 {0} 个",
-"Program sam dobiera liczbę testów naraz i czas pomiaru. Z wielkiej listy najpierw odsiewa proxy, które w ogóle nie odpowiadają, a dokładnie testuje tylko resztę.": "程序会自动选择同时测试的数量和测速时间。对于超大列表，先筛掉完全没有响应的代理，只对其余的做详细测试。"
+"Program sam dobiera liczbę testów naraz i czas pomiaru. Z wielkiej listy najpierw odsiewa proxy, które w ogóle nie odpowiadają, a dokładnie testuje tylko resztę.": "程序会自动选择同时测试的数量和测速时间。对于超大列表，先筛掉完全没有响应的代理，只对其余的做详细测试。",
+"Działające od razu do pobierania i do stron, zamiast starych": "可用的立即用于下载和网站，替换旧的",
+"zamień w pobieraniu i w stronach": "在下载和网站中替换",
+"Stare proxy zamienione na działające": "旧代理已替换为可用的",
+"odpowiada za wolno": "响应太慢",
+"Włączone: działające proxy trafiają od razu do pobierania i do stron, a po teście zastępują stare. Gdy w trakcie limitu odpadnie cała lista, program sam sprawdzi ją od nowa. Wyłączone: zamieniasz je sam przyciskiem.": "开启：可用代理立即用于下载和网站，测试结束后替换旧的。若限额期间整个列表失效，程序会自动重新测试。关闭：用按钮自行替换。"
 }

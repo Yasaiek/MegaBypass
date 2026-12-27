@@ -1528,7 +1528,7 @@ function pxApplied(r) {
   if (!r) return;
   if (r.ok) {
     log('ok', `SmartProxy: wpisane działające proxy: ${r.added}`);
-    toast('Działające proxy są w SmartProxy', 'ok');
+    toast('Stare proxy zamienione na działające', 'ok');
     pxSmart();
   } else log('warn', 'SmartProxy: ' + r.error);
 }
@@ -1567,7 +1567,7 @@ function pxPaint(s) {
   $('pxTop').classList.toggle('open', pxOpen);
   if (key !== pxTopKey) { pxTopKey = key; pxRows(pxOpen ? all : all.slice(0, PX_SHORT)); }
   $('pxStart').textContent = T(s.running ? 'zatrzymaj' : 'testuj proxy');
-  $('pxApply').disabled = s.running || !s.ok;
+  $('pxApply').disabled = !s.ok;
 }
 function pxRows(list) {
   $('pxTop').textContent = '';

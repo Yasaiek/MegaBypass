@@ -23,7 +23,7 @@
     ["label[for=pxList]", "Adresy proxy, po jednym w linii, np. 1.2.3.4:8080. Znajdziesz je na stronach z listami proxy."],
     ["label[for=pxLink]", "Na tym pliku program mierzy prędkość każdego proxy. Pasuje dowolny publiczny link do mega, najlepiej do pliku większego niż 10 MB."],
     ["label[for=pxMin]", "Wolniejsze proxy odpadają jako za wolne. 1000 KB/s to około 1 MB/s."],
-    ["#pxAuto + span", "Włączone: gdy w trakcie limitu odpadnie cała lista, program sam sprawdzi ją od nowa. Wyłączone: po teście sam decydujesz i dodajesz proxy przyciskiem „dodaj do pobierania i do stron”."],
+    ["#pxAuto + span", "Włączone: działające proxy trafiają od razu do pobierania i do stron, a po teście zastępują stare. Gdy w trakcie limitu odpadnie cała lista, program sam sprawdzi ją od nowa. Wyłączone: zamieniasz je sam przyciskiem."],
     ["#webAuto + span", "Najpierw bierze proxy, których jeszcze nie było. Wyłączone: zostaje przy wybranym, a gdy padnie, sam wybierasz inne z listy."],
   ];
   const TESTER = [

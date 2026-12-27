@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.4
+- 🔧 **The proxy test always finishes.** With a huge list it could stop at the last few and run forever, because some proxies drip their answer one byte at a time. Now each one has a time limit for the whole conversation.
+- ⚡ **New proxies replace the old ones.** After the test, working proxies take the place of the previous ones, in downloads and in “Websites”. If none work, the old ones stay.
+- ⚡ **The button works during the test too.** No need to wait for the end: it replaces the lists with what has been found so far.
+- 🔧 **No repeats in the results.** The same proxy showed up twice when lists had it once with a type and once without.
+
 ## 2.1.3
 - ✨ **Checked proxies go to both places right away.** The SmartProxy tester adds every working proxy to downloads and to “Websites” while the test is still running. Ones too slow for downloading also go to websites, as long as they open pages.
 - ⚡ **Huge proxy lists are checked much faster.** Hundreds at a time are first sifted for ones that don't respond at all, and only the rest is tested in detail. A list of 20,000 proxies now takes minutes instead of hours.

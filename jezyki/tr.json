@@ -193,7 +193,6 @@
 "SmartProxy włączone": "SmartProxy açıldı",
 "SmartProxy wyłączone": "SmartProxy kapatıldı",
 "na własne ryzyko": "risk size aittir",
-"Działające proxy są w SmartProxy": "Çalışan proxy'ler SmartProxy'de",
 "zatrzymaj": "durdur",
 "testuj proxy": "proxy'leri test et",
 "test proxy": "proxy testi",
@@ -694,10 +693,7 @@
 "własna lista tylko do stron": "yalnızca siteler için kendi listen",
 "Ten tester sprawdza je pod strony i zapisuje działające tylko tutaj. Lista do pobierania się nie zmienia.": "Bu test onları siteler için dener ve çalışanları yalnızca buraya kaydeder. İndirme listesi değişmez.",
 "Nie masz jeszcze żadnego proxy. Kliknij „testuj proxy”, a działające pojawią się tutaj.": "Henüz proxy'n yok. Testi başlat, çalışanlar burada görünür.",
-"Działające od razu dodawaj do pobierania i do stron": "Çalışanları hemen indirmeye ve sitelere ekle",
-"dodaj do pobierania i do stron": "indirmeye ve sitelere ekle",
 "Strona widzi adres i kraj proxy zamiast Twojego. Proxy sprawdzone w SmartProxy trafiają tu same.": "Site, senin yerine proxy'nin adresini ve ülkesini görür. SmartProxy'de test edilenler buraya kendiliğinden gelir.",
-"Włączone: gdy w trakcie limitu odpadnie cała lista, program sam sprawdzi ją od nowa. Wyłączone: po teście sam decydujesz i dodajesz proxy przyciskiem „dodaj do pobierania i do stron”.": "Açık: limit sırasında tüm proxy'ler devre dışı kalırsa program listeni kendisi yeniden test eder. Kapalı: testten sonra kararı sen verir, düğmeyle eklersin.",
 "zwiń listę": "listeyi daralt",
 "rozwiń listę": "listeyi genişlet",
 "pokaż wszystkie: {0}": "tümünü göster: {0}",
@@ -712,5 +708,10 @@
 "wstrzymuję pobieranie na czas aktualizacji": "güncelleme süresince indirmeler duraklatılıyor",
 "najszybciej, jak się da": "olabildiğince hızlı",
 "…i jeszcze {0}": "…ve {0} tane daha",
-"Program sam dobiera liczbę testów naraz i czas pomiaru. Z wielkiej listy najpierw odsiewa proxy, które w ogóle nie odpowiadają, a dokładnie testuje tylko resztę.": "Program aynı anda kaç test yapılacağını ve ölçüm süresini kendisi seçer. Çok büyük listelerde önce hiç yanıt vermeyen proxy'leri eler, yalnızca kalanları ayrıntılı test eder."
+"Program sam dobiera liczbę testów naraz i czas pomiaru. Z wielkiej listy najpierw odsiewa proxy, które w ogóle nie odpowiadają, a dokładnie testuje tylko resztę.": "Program aynı anda kaç test yapılacağını ve ölçüm süresini kendisi seçer. Çok büyük listelerde önce hiç yanıt vermeyen proxy'leri eler, yalnızca kalanları ayrıntılı test eder.",
+"Działające od razu do pobierania i do stron, zamiast starych": "Çalışanları hemen indirme ve sitelerde kullan, eskilerin yerine",
+"zamień w pobieraniu i w stronach": "indirme ve sitelerde değiştir",
+"Stare proxy zamienione na działające": "Eski proxy'ler çalışanlarla değiştirildi",
+"odpowiada za wolno": "çok yavaş yanıt veriyor",
+"Włączone: działające proxy trafiają od razu do pobierania i do stron, a po teście zastępują stare. Gdy w trakcie limitu odpadnie cała lista, program sam sprawdzi ją od nowa. Wyłączone: zamieniasz je sam przyciskiem.": "Açık: çalışan proxy'ler hemen indirme ve sitelere gider, testten sonra eskilerin yerini alır. Limit sırasında listenin tamamı çökerse program onu kendisi yeniden test eder. Kapalı: düğmeyle kendin değiştirirsin."
 }

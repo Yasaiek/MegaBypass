@@ -193,7 +193,6 @@
 "SmartProxy włączone": "SmartProxy activé",
 "SmartProxy wyłączone": "SmartProxy désactivé",
 "na własne ryzyko": "à vos propres risques",
-"Działające proxy są w SmartProxy": "Les proxys valides sont dans SmartProxy",
 "zatrzymaj": "arrêter",
 "testuj proxy": "tester les proxys",
 "test proxy": "test des proxys",
@@ -694,10 +693,7 @@
 "własna lista tylko do stron": "votre liste, rien que pour les sites",
 "Ten tester sprawdza je pod strony i zapisuje działające tylko tutaj. Lista do pobierania się nie zmienia.": "Ce testeur les vérifie pour les sites et n'enregistre qu'ici ceux qui fonctionnent. La liste de téléchargement ne change pas.",
 "Nie masz jeszcze żadnego proxy. Kliknij „testuj proxy”, a działające pojawią się tutaj.": "Vous n'avez pas encore de proxy. Lancez le test ; ceux qui fonctionnent apparaîtront ici.",
-"Działające od razu dodawaj do pobierania i do stron": "Ajouter aussitôt ceux qui fonctionnent aux téléchargements et aux sites",
-"dodaj do pobierania i do stron": "ajouter aux téléchargements et aux sites",
 "Strona widzi adres i kraj proxy zamiast Twojego. Proxy sprawdzone w SmartProxy trafiają tu same.": "Le site voit l'adresse et le pays du proxy à la place des vôtres. Les proxys vérifiés dans SmartProxy arrivent ici tout seuls.",
-"Włączone: gdy w trakcie limitu odpadnie cała lista, program sam sprawdzi ją od nowa. Wyłączone: po teście sam decydujesz i dodajesz proxy przyciskiem „dodaj do pobierania i do stron”.": "Activé : si tous les proxys tombent pendant la limite, le programme reteste votre liste tout seul. Désactivé : après le test, vous décidez et ajoutez les proxys avec le bouton.",
 "zwiń listę": "réduire la liste",
 "rozwiń listę": "agrandir la liste",
 "pokaż wszystkie: {0}": "tout afficher : {0}",
@@ -712,5 +708,10 @@
 "wstrzymuję pobieranie na czas aktualizacji": "téléchargements en pause pendant la mise à jour",
 "najszybciej, jak się da": "le plus vite possible",
 "…i jeszcze {0}": "…et {0} de plus",
-"Program sam dobiera liczbę testów naraz i czas pomiaru. Z wielkiej listy najpierw odsiewa proxy, które w ogóle nie odpowiadają, a dokładnie testuje tylko resztę.": "Le programme choisit lui-même le nombre de tests simultanés et la durée de mesure. Dans une énorme liste, il écarte d'abord les proxys qui ne répondent pas et ne teste en détail que les autres."
+"Program sam dobiera liczbę testów naraz i czas pomiaru. Z wielkiej listy najpierw odsiewa proxy, które w ogóle nie odpowiadają, a dokładnie testuje tylko resztę.": "Le programme choisit lui-même le nombre de tests simultanés et la durée de mesure. Dans une énorme liste, il écarte d'abord les proxys qui ne répondent pas et ne teste en détail que les autres.",
+"Działające od razu do pobierania i do stron, zamiast starych": "Utiliser aussitôt ceux qui fonctionnent pour les téléchargements et les sites, à la place des anciens",
+"zamień w pobieraniu i w stronach": "remplacer dans les téléchargements et les sites",
+"Stare proxy zamienione na działające": "Anciens proxys remplacés par ceux qui fonctionnent",
+"odpowiada za wolno": "répond trop lentement",
+"Włączone: działające proxy trafiają od razu do pobierania i do stron, a po teście zastępują stare. Gdy w trakcie limitu odpadnie cała lista, program sam sprawdzi ją od nowa. Wyłączone: zamieniasz je sam przyciskiem.": "Activé : les proxys qui fonctionnent vont aussitôt aux téléchargements et aux sites et remplacent les anciens après le test. Si toute la liste tombe pendant la limite, le programme la reteste tout seul. Désactivé : tu les remplaces toi-même avec le bouton."
 }

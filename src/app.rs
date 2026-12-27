@@ -89,6 +89,8 @@ impl Core {
         let web = Web::new(&data);
         let w = web.clone();
         let _ = proxy.sites.set(Box::new(move |p| w.learn(p)));
+        let w = web.clone();
+        let _ = proxy.only.set(Box::new(move |p| w.only(p)));
         let (w, late) = (web.clone(), proxy.unshared());
         if !late.is_empty() { spawn(move || for p in late { if !w.has(&p) { w.learn(&p); nap(0.1) } }) }
         mega.run();

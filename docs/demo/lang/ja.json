@@ -193,7 +193,6 @@
 "SmartProxy włączone": "SmartProxyオン",
 "SmartProxy wyłączone": "SmartProxyオフ",
 "na własne ryzyko": "自己責任",
-"Działające proxy są w SmartProxy": "使えるプロキシをSmartProxyに追加しました",
 "zatrzymaj": "停止",
 "testuj proxy": "プロキシをテスト",
 "test proxy": "プロキシテスト",
@@ -694,10 +693,7 @@
 "własna lista tylko do stron": "サイト専用の自分のリスト",
 "Ten tester sprawdza je pod strony i zapisuje działające tylko tutaj. Lista do pobierania się nie zmienia.": "このテスターはサイト用に確認し、使えるものをここにだけ保存します。ダウンロード用のリストは変わりません。",
 "Nie masz jeszcze żadnego proxy. Kliknij „testuj proxy”, a działające pojawią się tutaj.": "まだプロキシがありません。テストすると、使えるものがここに表示されます。",
-"Działające od razu dodawaj do pobierania i do stron": "使えるものをすぐにダウンロードとサイトに追加",
-"dodaj do pobierania i do stron": "ダウンロードとサイトに追加",
 "Strona widzi adres i kraj proxy zamiast Twojego. Proxy sprawdzone w SmartProxy trafiają tu same.": "サイトにはあなたの代わりにプロキシのアドレスと国が見えます。SmartProxy で確認したものは自動でここに入ります。",
-"Włączone: gdy w trakcie limitu odpadnie cała lista, program sam sprawdzi ją od nowa. Wyłączone: po teście sam decydujesz i dodajesz proxy przyciskiem „dodaj do pobierania i do stron”.": "オン：制限中にすべてのプロキシが使えなくなると、プログラムがリストを自動で再テストします。オフ：テスト後に自分で判断し、ボタンで追加します。",
 "zwiń listę": "リストを閉じる",
 "rozwiń listę": "リストを広げる",
 "pokaż wszystkie: {0}": "すべて表示: {0}",
@@ -712,5 +708,10 @@
 "wstrzymuję pobieranie na czas aktualizacji": "アップデートの間、ダウンロードを一時停止します",
 "najszybciej, jak się da": "できるだけ速く",
 "…i jeszcze {0}": "…ほか {0} 件",
-"Program sam dobiera liczbę testów naraz i czas pomiaru. Z wielkiej listy najpierw odsiewa proxy, które w ogóle nie odpowiadają, a dokładnie testuje tylko resztę.": "同時に行うテスト数と計測時間はプログラムが決めます。巨大なリストでは、まず応答しないプロキシを除き、残りだけを詳しくテストします。"
+"Program sam dobiera liczbę testów naraz i czas pomiaru. Z wielkiej listy najpierw odsiewa proxy, które w ogóle nie odpowiadają, a dokładnie testuje tylko resztę.": "同時に行うテスト数と計測時間はプログラムが決めます。巨大なリストでは、まず応答しないプロキシを除き、残りだけを詳しくテストします。",
+"Działające od razu do pobierania i do stron, zamiast starych": "使えるものをすぐにダウンロードとサイトで使い、古いものと入れ替える",
+"zamień w pobieraniu i w stronach": "ダウンロードとサイトで入れ替える",
+"Stare proxy zamienione na działające": "古いプロキシを使えるものに入れ替えました",
+"odpowiada za wolno": "応答が遅すぎる",
+"Włączone: działające proxy trafiają od razu do pobierania i do stron, a po teście zastępują stare. Gdy w trakcie limitu odpadnie cała lista, program sam sprawdzi ją od nowa. Wyłączone: zamieniasz je sam przyciskiem.": "オン: 使えるプロキシはすぐにダウンロードとサイトで使われ、テスト後に古いものと入れ替わります。制限中にすべて使えなくなると、自動でリストを再テストします。オフ: ボタンで自分で入れ替えます。"
 }

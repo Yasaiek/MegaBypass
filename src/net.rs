@@ -157,15 +157,47 @@ pub fn gather(text: &str, default: &str) -> (Vec<Proxy>, usize, Vec<String>) {
         let name = net_loc(u);
         for mut p in parse_list(&String::from_utf8_lossy(&b), if default.is_empty() { kind } else { default }).0 { if seen.insert(p.key()) { p.source = name.clone(); out.push(p) } }
     }
+    // to samo proxy bywa na listach raz z typem, raz bez: zostaje to bez typu, bo test i tak sprawdza wszystkie
+    let any: std::collections::HashSet<String> = out.iter().filter(|p| p.kind.is_empty()).map(Proxy::id).collect();
+    out.retain(|p| p.kind.is_empty() || !any.contains(&p.id()));
     (out, bad, failed)
 }
 
 // ------------------------------------------------------------------ gniazda
+/// Limit na całą rozmowę. Zwykły timeout liczy się od ostatniego bajtu, więc proxy cedzące po jednym bajcie trzymałoby w nieskończoność.
+struct Watch { end: Instant, over: AtomicBool, socks: Mutex<Vec<TcpStream>> }
+thread_local! { static WATCH: std::cell::RefCell<Option<std::sync::Arc<Watch>>> = const { std::cell::RefCell::new(None) }; }
+pub fn limited<T>(limit: f64, work: impl FnOnce() -> R<T>) -> R<T> {
+    static ALL: Mutex<Vec<std::sync::Weak<Watch>>> = Mutex::new(vec![]);
+    static ON: std::sync::Once = std::sync::Once::new();
+    ON.call_once(|| { spawn(|| loop {
+        nap(0.25);
+        let now = Instant::now();
+        let late: Vec<_> = { let mut a = lock(&ALL); a.retain(|w| w.strong_count() > 0); a.iter().filter_map(|w| w.upgrade()).filter(|w| w.end <= now).collect() };
+        for w in late { w.over.store(true, SeqCst); for s in lock(&w.socks).drain(..) { let _ = s.shutdown(std::net::Shutdown::Both); } }
+    }); });
+    struct Off;
+    impl Drop for Off { fn drop(&mut self) { WATCH.with(|w| w.borrow_mut().take()); } }
+    let w = std::sync::Arc::new(Watch { end: Instant::now() + secs(limit), over: AtomicBool::new(false), socks: Mutex::new(vec![]) });
+    lock(&ALL).push(std::sync::Arc::downgrade(&w));
+    WATCH.with(|x| *x.borrow_mut() = Some(w.clone()));
+    let _off = Off;
+    let r = work();
+    if r.is_err() && w.over.load(SeqCst) { Err(E::Dead("odpowiada za wolno".into())) } else { r }
+}
+fn watch(s: &TcpStream) -> io::Result<()> {
+    WATCH.with(|w| {
+        let w = w.borrow();
+        let Some(w) = w.as_ref() else { return Ok(()) };
+        lock(&w.socks).push(s.try_clone()?);
+        if w.over.load(SeqCst) { Err(io::ErrorKind::TimedOut.into()) } else { Ok(()) }
+    })
+}
 pub fn tcp(host: &str, port: u16, t: Duration) -> io::Result<TcpStream> {
     let mut last = io::Error::new(io::ErrorKind::NotFound, "nie znam adresu");
     for a in (host, port).to_socket_addrs()? {
         match TcpStream::connect_timeout(&a, t) {
-            Ok(s) => { s.set_read_timeout(Some(t))?; s.set_write_timeout(Some(t))?; let _ = s.set_nodelay(true); return Ok(s) }
+            Ok(s) => { s.set_read_timeout(Some(t))?; s.set_write_timeout(Some(t))?; let _ = s.set_nodelay(true); watch(&s)?; return Ok(s) }
             Err(e) => last = e,
         }
     }
@@ -193,12 +225,14 @@ impl Sieve {
     pub fn run<'a>(&'a self, sc: &'a std::thread::Scope<'a, '_>, over: &'a (dyn Fn() -> bool + Sync), dead: &'a (dyn Fn(Proxy, E) + Sync)) {
         for _ in 0..self.left.load(SeqCst) {
             let work = move || {
+                struct Off<'a>(&'a AtomicUsize);
+                impl Drop for Off<'_> { fn drop(&mut self) { self.0.fetch_sub(1, SeqCst); } }
+                let _off = Off(&self.left);
                 while !over() {
                     if lock(&self.live).len() > 400 { nap(0.05); continue } // testy nie nadążają: nie ma po co biec dalej
                     let Some(p) = ({ lock(&self.raw).pop_front() }) else { break };
                     match tcp_proxy(&p, secs(4.0)) { Ok(_) => lock(&self.live).push_back(p), Err(e) => dead(p, e) }
                 }
-                self.left.fetch_sub(1, SeqCst);
             };
             if std::thread::Builder::new().stack_size(256 << 10).spawn_scoped(sc, work).is_err() { self.left.fetch_sub(1, SeqCst); }
         }
