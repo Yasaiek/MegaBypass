@@ -38,105 +38,32 @@
 
   <main>
     <section class="tab on" id="tab-home">
-      <div class="card where">
-        <div>
-          <label for="folder" data-t>Gdzie pobierać z mega</label>
-          <div class="row">
-            <input id="folder" type="text" spellcheck="false">
-            <label class="fld" hidden><small data-t>nazwa serii</small><input id="animeName" type="text" spellcheck="false" data-tp placeholder="np. Mój serial"></label>
-            <label class="fld" hidden><small data-t>licz od odcinka</small><input id="animeStart" type="text" inputmode="numeric" maxlength="4" spellcheck="false" data-tp placeholder="np. 5"></label>
-            <button id="pick" class="ghost" type="button" data-t>Wybierz…</button>
-            <button id="animeBtn" class="ghost toggle" type="button" aria-pressed="false" data-tt data-t title="Pobieraj do folderu serii i numeruj odcinki">Seria</button>
-          </div>
-        </div>
-        <div>
-          <label for="cdaFolder" data-t>Gdzie pobierać filmy ze stron (YouTube, CDA, VK, Vidara…)</label>
-          <div class="row">
-            <input id="cdaFolder" type="text" spellcheck="false">
-            <button id="cdaPick" class="ghost" type="button" data-t>Wybierz…</button>
-          </div>
-        </div>
-        <p id="animeInfo" class="hint" hidden></p>
+      <div id="cardInput">
+        <textarea id="links" spellcheck="false" data-ta aria-label="Linki"></textarea>
+        <button id="start" class="primary" type="button"><span data-t>Start</span></button>
+        <div class="under"><button id="whereLine" type="button"></button><span class="hint" id="linkCount"></span></div>
       </div>
-
-      <div class="grid">
-        <div class="col">
-          <div class="card" id="cardInput">
-            <div class="mode" role="radiogroup" data-ta aria-label="Tryb pracy">
-              <label><input type="radio" name="mode" id="modeBypass" checked><span><b data-t>Z bypass.city</b><small data-t>odblokowuje skracacze i pasty</small></span></label>
-              <label><input type="radio" name="mode" id="modeMega"><span><b data-t>Tylko gotowe linki</b><small data-t>mega i filmy, bez otwierania stron</small></span></label>
-            </div>
-            <label for="links"><span data-t>Linki</span> <span class="hint" id="linkCount"></span></label>
-            <textarea id="links" spellcheck="false"></textarea>
-            <fieldset class="sorts" id="films">
-              <legend data-t>Filmy ze stron</legend>
-              <label class="pickone"><span data-t>Format</span><select id="filmFormat"></select></label>
-              <label class="pickone"><span data-t>Jakość</span><select id="filmQuality"></select></label>
-              <small id="filmNote"></small>
-              <small id="filmSize"></small>
-            </fieldset>
-            <fieldset class="sorts" id="sorts">
-              <legend data-t>Układanie plików z mega</legend>
-              <small class="wide" id="sortsHint" data-t>Gdy link się pobierze, program sam ułoży jego pliki. Zaznacz, co ma zrobić, a niżej od razu zobaczysz efekt.</small>
-              <small class="wide" id="sortsOff" data-t hidden>Teraz wyłączone, bo pobierasz serię: odcinki dostaną nazwę serii i numer.</small>
-              <label class="check"><input id="optFolders" type="checkbox"><span><b data-t>Osobny folder na każdy link</b><small data-t>Pierwszy link trafi do folderu 1, drugi do 2. Numery idą dalej od tych, które już masz.</small></span></label>
-              <label class="check"><input id="optAskName" type="checkbox"><span><b data-t>Pytaj o nazwę folderu</b><small data-t>Gdy program sam złapie link mega na stronie, z rozszerzenia albo ze schowka, poczeka, aż nazwiesz folder.</small></span></label>
-              <label class="check"><input id="optSplit" type="checkbox"><span><b data-t>Zdjęcia i filmy osobno</b><small data-t>Zdjęcia trafią do jednego folderu, a filmy do drugiego.</small></span></label>
-              <label class="check"><input id="optRename" type="checkbox"><span><b data-t>Krótkie nazwy plików</b><small data-t>Zdjęcia i filmy dostaną nazwy 1, 2, 3 zamiast IMG_2041.</small></span></label>
-              <label class="check"><input id="optClean" type="checkbox"><span><b data-t>Usuń niepotrzebne pliki</b><small data-t>Kasuje je na stałe. Niżej wybierasz, które.</small></span></label>
-              <div id="cleanBox" hidden>
-                <label class="check"><input type="radio" name="delMode" id="delAll" checked><span><span data-t>wszystko poza zdjęciami i filmami</span><small data-t>W tym dwa pierwsze obrazki png, bo to zwykle reklamy.</small></span></label>
-                <label class="check"><input type="radio" name="delMode" id="delPick"><span data-t>tylko wybrane formaty</span></label>
-                <div id="delWhat" hidden>
-                  <div id="delChips"></div>
-                  <input id="delOwn" type="text" spellcheck="false" data-ta aria-label="Inne formaty" data-tp placeholder="inne, np. psd, wav">
-                  <small id="delNote" data-t>Nie wybrano formatów, więc nic nie usunę.</small>
-                </div>
-              </div>
-              <div id="sortDemo" class="wide" aria-live="polite">
-                <b data-t>Tak jest w mega</b>
-                <div id="demoFrom" class="boxes"></div>
-                <svg class="down" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m0 0-6-6m6 6 6-6"/></svg>
-                <b data-t>Tak będzie u Ciebie</b>
-                <div id="demoTo" class="boxes"></div>
-              </div>
-            </fieldset>
-            <div class="row actions">
-              <button id="start" class="primary" type="button"><span data-t>Start</span></button>
-              <button id="stop" class="ghost" type="button" disabled data-t>Stop</button>
-              <span class="grow"></span>
-              <button id="clear" class="ghost" type="button" data-t>Wyczyść zakończone</button>
-            </div>
-          </div>
-          <div class="card">
-            <div class="listhead">
-              <h2 data-t>Kolejka</h2><span class="grow"></span><span id="counter" class="hint"></span>
-              <button id="paneBtn" class="mini" type="button" data-t>podgląd strony</button>
-            </div>
-            <div id="bar"><div id="barFill"></div></div>
-            <ul id="list"></ul>
-            <p id="empty" class="hint center" data-t>Pusto. Wklej linki i daj Start.</p>
-          </div>
+      <div id="thumbs"></div>
+      <div class="qhead">
+        <span id="counter"></span><span class="grow"></span>
+        <button id="paneBtn" class="mini" type="button" data-t>podgląd strony</button>
+        <button id="stop" class="mini" type="button" disabled data-t>Stop</button>
+        <button id="clear" class="mini" type="button" data-t>Wyczyść zakończone</button>
+      </div>
+      <ul id="list"></ul>
+      <div id="dlList"></div>
+      <p id="empty" class="hint center" data-t>Pusto. Wklej linki i daj Start.</p>
+      <div class="dock idle" id="cardDl">
+        <div class="speed"><b id="heroSpeed"></b><span id="heroUnit"></span></div>
+        <div class="whole">
+          <div class="wholetext"><span id="heroLine"></span><b id="wholePct"></b></div>
+          <div class="track"><i id="wholeFill"></i></div>
+          <div class="stats"><span class="st"><small data-t>Zdjęcia</small><b id="dsPhotos">0</b></span><span class="st"><small data-t>Filmy</small><b id="dsVideos">0</b></span><span class="st"><small data-t>Wszystkie pliki</small><b id="dsDone">0</b></span><span class="st"><small data-t>Linki</small><b id="ds_links">0</b></span></div>
         </div>
-
-        <div class="col">
-          <div class="card dlcard" id="cardDl">
-            <div class="listhead"><h2><span data-t>Pobieranie</span> <span class="live" id="dlSpeed"></span></h2><span id="dlCount" class="hint"></span></div>
-            <div class="dlstats">
-              <div><b id="dsDone">0</b><span data-t>pobrane</span></div>
-              <div><b id="dsPhotos">0</b><span data-t>zdjęcia</span></div>
-              <div><b id="dsVideos">0</b><span data-t>filmy</span></div>
-              <div><b id="stTotal">0</b><span data-t>linki łącznie</span></div>
-            </div>
-            <div id="thumbs"></div>
-            <ul id="dlList"></ul>
-            <p id="dlEmpty" class="hint center" data-t>Nic się teraz nie pobiera.</p>
-            <div class="row dlbtns">
-              <button id="dlPause" class="mini" type="button"></button>
-              <span class="grow"></span>
-              <button id="dlReset" class="mini danger" type="button"></button>
-            </div>
-          </div>
+        <canvas id="heroGraph" aria-hidden="true"></canvas>
+        <div class="dlbtns">
+          <button id="dlPause" class="ghost" type="button"></button>
+          <button id="dlReset" class="mini danger" type="button"></button>
         </div>
       </div>
     </section>
@@ -275,6 +202,10 @@
 
     <section class="tab" id="tab-links">
       <header class="head"><h1 data-t>Pobrane</h1><p data-t>Stąd otworzysz link jeszcze raz. Gdy program złapie na stronie link, który już pobrał, zapyta o nową nazwę folderu zamiast numeru.</p><button id="gotClear" class="mini" type="button" data-t>wyczyść</button></header>
+      <div class="card" id="allTime">
+        <h2 data-t>Od początku</h2>
+        <div class="stats"><span class="st"><small data-t>Wszystkie pliki</small><b id="allFiles">0</b></span><span class="st"><small data-t>Zdjęcia</small><b id="allPhotos">0</b></span><span class="st"><small data-t>Filmy</small><b id="allVideos">0</b></span><span class="st"><small data-t>Dane</small><b id="allBytes">0</b></span><span class="st"><small data-t>Linki</small><b id="allLinks">0</b></span></div>
+      </div>
       <div class="card">
         <label class="set"><span><b data-t>Nie zapamiętuj pobranych linków</b><small data-t>Włączenie od razu usuwa obecną historię, z listy i z dysku. Nowe linki widać tu tylko do zamknięcia programu. Nieudane zostają, żeby można je było ponowić.</small></span><input id="optForget" class="swi" type="checkbox"></label>
       </div>
@@ -291,39 +222,132 @@
 
     <section class="tab" id="tab-settings">
       <header class="head"><h1 data-t>Ustawienia</h1><p data-t>Zapisują się same.</p></header>
-      <div class="card">
-        <h2 data-t>Motyw</h2>
+      <h3 class="group" data-t>Pobieranie</h3>
+      <details class="card acc" id="secWhere">
+        <summary><h2 data-t>Gdzie zapisywać</h2><span class="now" id="sumWhere"></span></summary>
+        <div class="accbody">
+<div class="where">
+        <div>
+          <label for="folder" data-t>Gdzie pobierać z mega</label>
+          <div class="row">
+            <input id="folder" type="text" spellcheck="false">
+            <label class="fld" hidden><small data-t>nazwa serii</small><input id="animeName" type="text" spellcheck="false" data-tp placeholder="np. Mój serial"></label>
+            <label class="fld" hidden><small data-t>licz od odcinka</small><input id="animeStart" type="text" inputmode="numeric" maxlength="4" spellcheck="false" data-tp placeholder="np. 5"></label>
+            <button id="pick" class="ghost" type="button" data-t>Wybierz…</button>
+            <button id="animeBtn" class="ghost toggle" type="button" aria-pressed="false" data-tt data-t title="Pobieraj do folderu serii i numeruj odcinki">Seria</button>
+          </div>
+        </div>
+        <div>
+          <label for="cdaFolder" data-t>Gdzie pobierać filmy ze stron (YouTube, CDA, VK, Vidara…)</label>
+          <div class="row">
+            <input id="cdaFolder" type="text" spellcheck="false">
+            <button id="cdaPick" class="ghost" type="button" data-t>Wybierz…</button>
+          </div>
+        </div>
+        <p id="animeInfo" class="hint" hidden></p>
+      </div>
+        </div>
+      </details>
+      <details class="card acc" id="secPace">
+        <summary><h2 data-t>Ile plików naraz</h2><span class="now" id="sumPace"></span></summary>
+        <div class="accbody">
+          <label class="set"><span><b data-t>Pliki z mega</b><small data-t>Najlepiej zostaw Auto: program sam mierzy prędkość i dobiera liczbę plików. Ręcznie zwykle wystarczą 4, przy bardzo szybkim internecie 6–8.</small></span><select id="paceMax"></select></label>
+          <p id="paceNote" class="hint" aria-live="polite"></p>
+          <label class="set"><span><b data-t>Filmy ze stron</b><small data-t>Przy filmach najlepsze są 2. Więcej naraz strony często spowalniają albo blokują.</small></span><select id="filmsMax"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+        </div>
+      </details>
+      <details class="card acc" id="secMode">
+        <summary><h2 data-t>Jakie linki otwierać</h2><span class="now" id="sumMode"></span></summary>
+        <div class="accbody">
+<div class="mode" role="radiogroup" data-ta aria-label="Tryb pracy">
+              <label><input type="radio" name="mode" id="modeBypass" checked><span><b data-t>Z bypass.city</b><small data-t>odblokowuje skracacze i pasty</small></span></label>
+              <label><input type="radio" name="mode" id="modeMega"><span><b data-t>Tylko gotowe linki</b><small data-t>mega i filmy, bez otwierania stron</small></span></label>
+            </div>
+        </div>
+      </details>
+      <details class="card acc" id="secFilms">
+        <summary><h2 data-t>Filmy ze stron</h2><span class="now" id="sumFilms"></span></summary>
+        <div class="accbody">
+<fieldset class="sorts" id="films">
+              <label class="pickone"><span data-t>Format</span><select id="filmFormat"></select></label>
+              <label class="pickone"><span data-t>Jakość</span><select id="filmQuality"></select></label>
+              <small id="filmNote"></small>
+              <small id="filmSize"></small>
+            </fieldset>
+        </div>
+      </details>
+      <details class="card acc" id="secSorts">
+        <summary><h2 data-t>Układanie plików z mega</h2><span class="now" id="sumSorts"></span></summary>
+        <div class="accbody">
+<fieldset class="sorts" id="sorts">
+              <small class="wide" id="sortsHint" data-t>Gdy link się pobierze, program sam ułoży jego pliki. Zaznacz, co ma zrobić, a niżej od razu zobaczysz efekt.</small>
+              <small class="wide" id="sortsOff" data-t hidden>Teraz wyłączone, bo pobierasz serię: odcinki dostaną nazwę serii i numer.</small>
+              <label class="check"><input id="optFolders" type="checkbox"><span><b data-t>Osobny folder na każdy link</b><small data-t>Pierwszy link trafi do folderu 1, drugi do 2. Numery idą dalej od tych, które już masz.</small></span></label>
+              <label class="check"><input id="optAskName" type="checkbox"><span><b data-t>Pytaj o nazwę folderu</b><small data-t>Gdy program sam złapie link mega na stronie, z rozszerzenia albo ze schowka, poczeka, aż nazwiesz folder.</small></span></label>
+              <label class="check"><input id="optSplit" type="checkbox"><span><b data-t>Zdjęcia i filmy osobno</b><small data-t>Zdjęcia trafią do jednego folderu, a filmy do drugiego.</small></span></label>
+              <label class="check"><input id="optRename" type="checkbox"><span><b data-t>Krótkie nazwy plików</b><small data-t>Zdjęcia i filmy dostaną nazwy 1, 2, 3 zamiast IMG_2041.</small></span></label>
+              <label class="check"><input id="optClean" type="checkbox"><span><b data-t>Usuń niepotrzebne pliki</b><small data-t>Kasuje je na stałe. Niżej wybierasz, które.</small></span></label>
+              <div id="cleanBox" hidden>
+                <label class="check"><input type="radio" name="delMode" id="delAll" checked><span><span data-t>wszystko poza zdjęciami i filmami</span><small data-t>W tym dwa pierwsze obrazki png, bo to zwykle reklamy.</small></span></label>
+                <label class="check"><input type="radio" name="delMode" id="delPick"><span data-t>tylko wybrane formaty</span></label>
+                <div id="delWhat" hidden>
+                  <div id="delChips"></div>
+                  <input id="delOwn" type="text" spellcheck="false" data-ta aria-label="Inne formaty" data-tp placeholder="inne, np. psd, wav">
+                  <small id="delNote" data-t>Nie wybrano formatów, więc nic nie usunę.</small>
+                </div>
+              </div>
+              <div id="sortDemo" class="wide" aria-live="polite">
+                <b data-t>Tak jest w mega</b>
+                <div id="demoFrom" class="boxes"></div>
+                <svg class="down" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m0 0-6-6m6 6 6-6"/></svg>
+                <b data-t>Tak będzie u Ciebie</b>
+                <div id="demoTo" class="boxes"></div>
+              </div>
+            </fieldset>
+        </div>
+      </details>
+      <h3 class="group" data-t>Pozostałe</h3>
+      <details class="card acc" id="secLook">
+        <summary><h2 data-t>Motyw</h2><span class="now" id="sumLook"></span></summary>
+        <div class="accbody">
         <p class="hint" data-t>Kolory całego okna. „Auto” zmienia się z porą roku.</p>
         <div id="themes"></div>
         <label class="set"><span><b data-t>Animacje</b><small data-t>Płynne przejścia i ruch. Wyłącz, gdy komputer nie nadąża.</small></span><input id="optAnim" class="swi" type="checkbox" checked></label>
         <label class="set"><span><b data-t>Ozdoby świąteczne</b><small data-t>Lampki i śnieg od 1 grudnia do 6 stycznia. W motywach Święta i Choinka są zawsze.</small></span><input id="optDeco" class="swi" type="checkbox" checked></label>
-      </div>
-      <div class="card">
-        <h2 data-t>Program</h2>
+        </div>
+      </details>
+      <details class="card acc" id="secApp">
+        <summary><h2 data-t>Program</h2><span class="now" id="sumApp"></span></summary>
+        <div class="accbody">
         <label class="set"><span><b data-t>Łap linki ze schowka</b><small data-t>Skopiowany link do mega, filmu, skracacza albo pasty sam trafia do kolejki.</small></span><input id="optClip" class="swi" type="checkbox"></label>
         <label class="set"><span><b data-t>Uruchamiaj z Windows</b><small data-t>Program startuje schowany przy zegarze.</small></span><input id="optAuto" class="swi" type="checkbox"></label>
         <label class="set"><span><b data-t>Zamknięcie okna chowa program</b><small data-t>Pobieranie trwa dalej. Zakończysz je z ikony przy zegarze.</small></span><input id="optTray" class="swi" type="checkbox" checked></label>
         <label class="set"><span><b data-t>Miniatury pobieranych plików</b><small data-t>Podgląd zdjęć i filmów, które właśnie dochodzą.</small></span><input id="optThumbs" class="swi" type="checkbox" checked></label>
-      </div>
-      <div class="card" id="cardUpdate">
-        <h2 data-t>Aktualizacje</h2>
+        </div>
+      </details>
+      <details class="card acc" id="cardUpdate">
+        <summary><h2 data-t>Aktualizacje</h2><span class="now" id="sumUpdate"></span></summary>
+        <div class="accbody">
         <div id="updLine"><span><b id="updVer"></b><small id="updText" aria-live="polite"></small></span><button id="updNews" class="mini" type="button" data-t>Co nowego</button><button id="updCheck" class="mini" type="button" data-t>Sprawdź teraz</button><button id="updNow" class="mini" type="button" data-t>Zaktualizuj teraz</button></div>
         <label class="set" style="margin-top:12px"><span><b data-t>Aktualizuj sam</b><small data-t>Nowa wersja pobiera się w tle i instaluje, gdy nic się nie pobiera, a okno jest schowane.</small></span><input id="optUpdate" class="swi" type="checkbox" checked></label>
-      </div>
-      <div class="card" id="cardManual">
-        <h2 data-t>Ułóż to, co już masz na dysku</h2>
+        </div>
+      </details>
+      <details class="card acc" id="cardManual">
+        <summary><h2 data-t>Ułóż to, co już masz na dysku</h2><span class="now" id="sumManual"></span></summary>
+        <div class="accbody">
         <p class="hint" data-t>Na wypadek, gdy paczki z mega pobrały się bez układania. Wskaż folder, w którym leżą: każdy podfolder to jedna paczka.</p>
         <ol class="plain">
           <li data-t>Każda paczka dostanie numer: 1, 2, 3…</li>
           <li data-t>W środku będą dwa foldery, Zdjęcia i Filmy, a pliki dostaną nazwy 1, 2, 3…</li>
-          <li data-t>Pozostałe pliki zostaną usunięte albo tylko formaty wybrane w zakładce Pobieranie. Najpierw zobaczysz podsumowanie i dopiero wtedy decydujesz.</li>
+          <li data-t>Pozostałe pliki zostaną usunięte albo tylko formaty wybrane wyżej, w układaniu plików. Najpierw zobaczysz podsumowanie i dopiero wtedy decydujesz.</li>
         </ol>
         <button id="manualBtn" class="ghost" type="button" data-t>Wybierz folder…</button>
         <div id="manualBar" hidden>
           <div id="manualText"></div>
           <div class="row"><button id="manualGo" class="primary" type="button"><span data-t>Sortuj</span></button><button id="manualNo" class="ghost" type="button" data-t>Anuluj</button></div>
         </div>
-      </div>
+        </div>
+      </details>
     </section>
 
     <section class="tab" id="tab-about">
@@ -394,6 +418,7 @@
   <script src="pomoc.js"></script>
   <script src="strony.js"></script>
   <script src="pobrane.js"></script>
+  <script src="pulpit.js"></script>
   <script src="panel.js"></script>
 </body>
 </html>

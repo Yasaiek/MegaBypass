@@ -38,6 +38,7 @@ Skracacze i pasty (linkvertise, work.ink, rentry, pastebin i inne) idą przez by
 
 - **Własny silnik mega** – kilka połączeń na plik, wznawianie po ponownym uruchomieniu, ponawianie po błędach i sprawdzanie każdego gotowego pliku.
 - **Jakość i format** – film nawet w 4K jako mp4, mkv, webm, mov albo avi, albo sam dźwięk: mp3, m4a, opus, ogg, flac, wav. Czego strona nie ma, program zamieni sam na Twoim komputerze i pokaże procent, ile czasu zostało i ile zajmie gotowy plik.
+- **Widać, ile zostało** – przy każdym linku jest, ile zdjęć, filmów i innych plików już masz, a ile zostało. Liczbę plików pobieranych naraz dobiera program albo Ty.
 - **Pliki ułożone po Twojemu** – cztery osobne opcje: folder na każdy link, zdjęcia i filmy osobno, nazwy 1, 2, 3…, usuwanie reszty. Albo żadna. Dla linków, które program złapie sam, może też pytać o nazwę folderu.
 - **Lista pobranych** – otwierasz z niej linki jeszcze raz, u siebie albo przez proxy, i zmieniasz nazwy folderów. Możesz też wyłączyć zapamiętywanie.
 - **Tryb „Seria”** – numeruje odcinki, zauważa braki, a nieudany odcinek trzyma swój numer, aż się go naprawi.
@@ -91,7 +92,7 @@ Zakładka *Strony* pod *Pobieraniem*. Wybierasz, czy brać te same proxy co przy
 
 - Pobieraj tylko to, do czego masz prawo. Za pobrane pliki odpowiadasz Ty.
 - Program nie rozwiązuje captchy, nie łamie zabezpieczeń DRM i nie udaje człowieka.
-- Nie ma konta, reklam ani statystyk. Linki, kolejka i ustawienia zostają w `%LOCALAPPDATA%\Sowka\MegaBypassSowka`.
+- Nie ma konta, reklam ani śledzenia. Liczniki w zakładce *Pobrane* to same liczby i nigdzie nie są wysyłane. Linki, kolejka i ustawienia zostają w `%LOCALAPPDATA%\Sowka\MegaBypassSowka`.
 - Program nie jest powiązany z mega ani z żadną ze stron, z których pobiera. Dostajesz go bez gwarancji.
 
 ## Licencja

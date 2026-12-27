@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.3.0
+- ✨ **New download screen.** You paste links, click Start and see your links, with nothing else in the way. Each link has its own card, and the files being downloaded are shown inside it.
+- ✨ **Counters for every link.** You see how many photos, videos and other files are done and how many are left, plus the size, speed and remaining time. The bar at the bottom shows the same for everything together.
+- ✨ **You choose how many files download at once.** On Auto the program measures the speed and picks the number itself. You can also set it by hand, separately for mega and for videos from sites.
+- ✨ **All options are now in Settings.** Folders, video format, file sorting and the rest are in sections that expand, and you can see what is selected without opening them.
+- ✨ **All-time totals.** The “Downloaded” tab shows how many files, photos, videos and GB you have downloaded since this version. Only the numbers are saved, only on your computer.
+- 🔧 **The window reaches the bottom again.** The Christmas lights took up a strip at the bottom edge.
+- 🔧 **Two tabs no longer share a name.** In most languages both “Download” and “Downloaded” were called “Downloads”.
+
 ## 2.2.0
 - ✨ **The program asks for a folder name.** When it catches a mega link on a site, from the extension or from the clipboard, it shows a window and starts only after you answer. You can enter a name, download without one or skip the link. Several links at once can share one name with a single click. Turn it on under the mega file sorting options: “Ask for a folder name”.
 - ✨ **New “Downloaded” tab.** It lists downloaded links and their folders. You can open a link in your browser or in the program through a proxy, and rename its folder.

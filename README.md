@@ -38,6 +38,7 @@ Link shorteners and pastes (linkvertise, work.ink, rentry, pastebin and others) 
 
 - **Own mega engine** – several connections per file, resumes after a restart, retries on errors, checks every finished file.
 - **Quality and format** – videos up to 4K as mp4, mkv, webm, mov or avi, or just the sound as mp3, m4a, opus, ogg, flac or wav. Whatever the site does not offer is converted on your computer, with the percentage, time left and final size on screen.
+- **You see what is left** – every link shows how many photos, videos and other files are done and how many remain. The program picks how many files to download at once, or you do.
 - **Files sorted your way** – four separate options: a folder per link, photos and videos apart, names 1, 2, 3…, other files deleted. Or none. For links it catches by itself, the program can also ask for a folder name.
 - **Downloaded list** – open links again, in your browser or through a proxy, and rename their folders. You can also turn off remembering them.
 - **Series mode** – episodes are numbered, gaps are noticed, and a failed episode keeps its number until it is fixed.
@@ -95,7 +96,7 @@ The *Websites* tab, right under *Download*. Choose whether to take the same prox
 
 - Download only what you have the right to. You are responsible for the files.
 - The program does not solve captchas, break DRM or pretend to be a human.
-- No account, no ads, no statistics. Links, the queue and settings stay in `%LOCALAPPDATA%\Sowka\MegaBypassSowka`.
+- No account, no ads, no tracking. The totals in the *Downloaded* tab are only numbers and never leave your computer. Links, the queue and settings stay in `%LOCALAPPDATA%\Sowka\MegaBypassSowka`.
 - It is not affiliated with mega or any site it downloads from, and comes without warranty.
 
 ## For developers

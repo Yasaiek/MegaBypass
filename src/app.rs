@@ -19,7 +19,7 @@ pub fn data_dir() -> PathBuf {
 pub struct Settings { path: PathBuf, v: Mutex<Map<String, J>> }
 impl Settings {
     fn new(data: &Path) -> Settings {
-        let J::Object(mut v) = json!({"folder": "", "total": 0, "clip": false, "autostart": false, "tray": true, "sort": true, "askName": false, "forget": false, "thumbs": true, "bypass": true, "proxyAuto": true, "pageAuto": true, "cdaFolder": "", "anime": false, "animeName": "",
+        let J::Object(mut v) = json!({"folder": "", "total": 0, "clip": false, "autostart": false, "tray": true, "sort": true, "askName": false, "parallel": "auto", "films": "2", "forget": false, "thumbs": true, "bypass": true, "proxyAuto": true, "pageAuto": true, "cdaFolder": "", "anime": false, "animeName": "",
             "filmFormat": "mp4", "filmQuality": "best", "filmRate": "best", "animeStart": {}, "animeSeen": {}, "links": "", "queue": [], "queueRun": false, "win": "", "theme": "megabypass", "deco": true, "lang": "auto",
             "smartproxy": false, "update": true, "lastVersion": "", "webOk": false, "sites": null, "delMode": "all", "delExt": "txt,url,lnk,html,nfo"}) else { unreachable!() };
         let path = data.join("ustawienia.json");
@@ -94,7 +94,9 @@ impl Core {
         let web = Web::new(&data);
         let pages = Pages::new(&data, web.clone());
         mega.run();
-        Arc::new(Core { proxy, web, pages, recap, settings, data, mega, films, links, updater, hidden_start, want_update: Default::default(), updated_from: Default::default(), lang: Mutex::new(lang) })
+        let core = Arc::new(Core { proxy, web, pages, recap, settings, data, mega, films, links, updater, hidden_start, want_update: Default::default(), updated_from: Default::default(), lang: Mutex::new(lang) });
+        core.set_parallel();
+        core
     }
     /// Tekst w wybranym języku.
     pub fn tr(&self, text: &str) -> String { lock(&self.lang).1.get(text).and_then(J::as_str).unwrap_or(text).into() }
@@ -133,8 +135,15 @@ impl Core {
         for k in ["hiddenStart", "updatedFrom", "version", "lastVersion", "win", "held"] { v.remove(k); }
         self.settings.update(v);
         self.mega.proxy_ok.store(self.settings.on("smartproxy"), SeqCst);
+        self.set_parallel();
         let now = self.settings.on("autostart");
         if now != before { if let Err(e) = set_autostart(now) { emit("log", json!({"type": "err", "text": format!("autostart: {}", io_text(&e))})) } }
+    }
+
+    /// Ile naraz: "auto" albo liczba plików z mega, osobno filmy ze stron.
+    fn set_parallel(&self) {
+        self.mega.limit.store(self.settings.text("parallel").parse::<usize>().map_or(0, |n| n.clamp(1, crate::mega::TOP)), SeqCst);
+        self.films.set_max(self.settings.text("films").parse().unwrap_or(films::MAX));
     }
 
     /// Polecenie z panelu. Szybkie odpowiadają od razu, reszta idzie w osobnym wątku.
@@ -197,6 +206,7 @@ impl Core {
                 }
                 json!({"title": title, "num": num})
             })),
+            "counts" => self.recap.counts(),
             "notify" => { if !w.active() { w.balloon(&js(&a, "text").chars().take(200).collect::<String>()) } ok() }
             "cdaState" => { let mut s = self.films.state(); s["zen"] = json!(self.links.on()); s["ext"] = self.links.extension(); s }
             "updNews" => return later(Box::new(move || me.updater.news())),

@@ -10,6 +10,7 @@ mod hosts;
 mod mask;
 mod mega;
 mod net;
+mod pace;
 mod pages;
 mod proxy;
 mod recap;

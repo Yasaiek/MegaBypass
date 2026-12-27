@@ -6,10 +6,10 @@
 use crate::{net::{self, E, Proxy, R}, slow::Live, sort::{self as so, Kind, Layout}, util::*};
 use aes::{cipher::{generic_array::GenericArray, BlockDecrypt, BlockEncrypt, KeyInit, KeyIvInit, StreamCipher, StreamCipherSeek}, Aes128};
 use serde_json::json;
-use std::{collections::{HashMap, HashSet, VecDeque}, fs::File as Fs, io::{Read, Seek, SeekFrom, Write}, path::PathBuf, sync::{atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering::SeqCst}, Arc, Mutex, OnceLock, RwLock}, time::{Duration, Instant}};
+use std::{collections::{HashMap, HashSet, VecDeque}, fs::File as Fs, io::{Read, Seek, SeekFrom, Write}, path::PathBuf, sync::{atomic::{AtomicBool, AtomicI64, AtomicU64, AtomicUsize, Ordering::SeqCst}, Arc, Mutex, OnceLock, RwLock}, time::{Duration, Instant}};
 
-const FILES: usize = 4; // duże pliki naraz
-const FILES_SMALL: usize = 8; // razem z małymi
+const EXTRA: usize = 4; // o tyle małych plików więcej niż dużych, gdy liczbę dobiera program
+pub const TOP: usize = 10; // najwięcej plików naraz do wyboru
 const SMALL: u64 = 8 << 20;
 const SLOTS: u64 = 6; // połączenia na plik
 const BLOCK: u64 = 8 << 20; // kawałek dla jednego połączenia
@@ -253,13 +253,13 @@ pub struct Refill { pub start: Box<dyn Fn(&str) -> bool + Send + Sync>, pub on: 
 enum Route { Direct, Via(Proxy), Wait, Full }
 pub type EpisodeOf = fn(&str, &str) -> i64;
 pub struct Engine { pub api: String, data: PathBuf, default_dir: String, episode_of: EpisodeOf, s: Mutex<S>, stopping: AtomicBool, resume: AtomicBool, held: AtomicBool, adding: Mutex<()>, dirty: AtomicBool, seq: AtomicI64, api_seq: AtomicU64, bytes: AtomicU64, progress: Mutex<Instant>,
-    pub proxy_ok: AtomicBool, pub lang: RwLock<String>, pub slow: OnceLock<Box<dyn Fn(&str) -> String + Send + Sync>>, pub refill: OnceLock<Refill>, pub recap: OnceLock<Arc<crate::recap::Recap>> }
+    pace: Mutex<crate::pace::Pace>, born: Instant, pub limit: AtomicUsize, pub proxy_ok: AtomicBool, pub lang: RwLock<String>, pub slow: OnceLock<Box<dyn Fn(&str) -> String + Send + Sync>>, pub refill: OnceLock<Refill>, pub recap: OnceLock<Arc<crate::recap::Recap>> }
 type Eng = Arc<Engine>;
 
 impl Engine {
     pub fn new(api: &str, data: PathBuf, default_dir: String, episode_of: EpisodeOf) -> Eng {
         let e = Arc::new(Engine { api: api.into(), data, default_dir, episode_of, s: Default::default(), stopping: AtomicBool::new(false), resume: AtomicBool::new(true), held: AtomicBool::new(false), adding: Mutex::new(()), dirty: AtomicBool::new(false),
-            seq: AtomicI64::new((unix() * 1000.0) as i64 % 1_000_000_000), api_seq: AtomicU64::new(random() % (1 << 31)), bytes: AtomicU64::new(0), progress: Mutex::new(Instant::now()), proxy_ok: AtomicBool::new(false), lang: RwLock::new("pl".into()), slow: OnceLock::new(), refill: OnceLock::new(), recap: OnceLock::new() });
+            seq: AtomicI64::new((unix() * 1000.0) as i64 % 1_000_000_000), api_seq: AtomicU64::new(random() % (1 << 31)), bytes: AtomicU64::new(0), progress: Mutex::new(Instant::now()), pace: Default::default(), born: Instant::now(), limit: AtomicUsize::new(0), proxy_ok: AtomicBool::new(false), lang: RwLock::new("pl".into()), slow: OnceLock::new(), refill: OnceLock::new(), recap: OnceLock::new() });
         e.load_proxies(&[]);
         if let Some(J::Array(rows)) = load_json(&e.state_file()) {
             let jobs: Vec<_> = rows.iter().filter_map(|r| Job::unpack(r, &mut || e.id())).map(Arc::new).collect();
@@ -505,10 +505,17 @@ impl Engine {
         if self.resume.load(SeqCst) {
             let list: Vec<(Arc<Job>, Arc<File>)> = jobs.iter().filter(|j| lock(&j.m).ready).flat_map(|j| j.files().into_iter().map(|f| (j.clone(), f))).collect();
             let live = || list.iter().filter(|x| x.1.live.load(SeqCst));
+            let (own, limited) = (self.limit.load(SeqCst), lock(&self.s).quota.is_some());
+            let (most, most_big) = if own > 0 { (own, own) } else {
+                let mut p = lock(&self.pace);
+                let waiting = list.iter().filter(|x| x.1.size > SMALL && !x.1.live.load(SeqCst) && x.1.state() == St::Wait).count();
+                if limited { p.stop() } else { p.feed(self.born.elapsed().as_secs_f64(), live().filter(|x| x.1.size > SMALL).count(), waiting, self.bytes.load(SeqCst)) }
+                (p.level() + EXTRA, p.level())
+            };
             let (mut count, mut big) = (live().count(), live().filter(|x| x.1.size > SMALL).count());
             for (j, f) in &list {
-                if count >= FILES_SMALL { break }
-                if f.live.load(SeqCst) || f.size > SMALL && big >= FILES { continue }
+                if count >= most { break }
+                if f.live.load(SeqCst) || f.size > SMALL && big >= most_big { continue }
                 {
                     let mut m = lock(&f.m);
                     if !(m.state == St::Wait || m.state == St::Err && m.retry.is_none_or(|t| now >= t)) { continue }
@@ -523,7 +530,7 @@ impl Engine {
                 let (e, j, f) = (self.clone(), j.clone(), f.clone());
                 spawn(move || e.file(&j, &f));
             }
-        }
+        } else { lock(&self.pace).stop() }
         for j in &jobs {
             let mut m = lock(&j.m);
             if m.ready && !m.busy && m.files.iter().all(|f| !f.live.load(SeqCst) && matches!(f.state(), St::Done | St::Skip)) {
@@ -556,6 +563,7 @@ impl Engine {
         }
         if let Some(r) = self.recap.get() {
             r.removed(lock(&job.lay).removed);
+            if m.state == "done" || m.state == "sorted" { r.link() }
             if m.state == "err" { r.fail(&job.id, m.files.first().map_or("", |f| f.rel.split('/').next().unwrap_or("")), &format!("sortowanie: {}", m.error), "mega") }
         }
         m.ended = Some(Instant::now());
@@ -994,17 +1002,25 @@ impl Engine {
         let paused = !self.resume.load(SeqCst);
         let jobs = self.jobs();
         let files: Vec<Arc<File>> = jobs.iter().filter(|j| j.running()).flat_map(|j| j.files()).collect();
+        let owner: HashMap<_, _> = jobs.iter().filter(|j| j.running()).flat_map(|j| j.files().into_iter().map(|f| (f.id, j.id.clone()))).collect();
         let (mut items, mut wait, mut left, mut errors, mut live) = (vec![], 0, 0u64, 0, 0);
+        let limited = lock(&self.s).quota.is_some();
+        let (mut more, mut photos, mut videos, mut part) = (0, 0, 0, 0u64); // ile plików zostało
         for f in &files {
             let m = lock(&f.m);
             let on = f.live.load(SeqCst);
             wait += (m.state == St::Wait && !on) as i64;
             errors += (m.state == St::Err) as i64;
-            if !matches!(m.state, St::Done | St::Skip) { left += f.size.saturating_sub(f.done.load(SeqCst)) }
+            if !matches!(m.state, St::Done | St::Skip) {
+                left += f.size.saturating_sub(f.done.load(SeqCst));
+                part += f.done.load(SeqCst);
+                more += 1;
+                match so::kind_of(&f.path) { Kind::Photo => photos += 1, Kind::Video => videos += 1, _ => {} }
+            }
             if !on && m.state != St::Err { continue }
             live += 1;
             if items.len() < 12 {
-                items.push(json!({"id": f.id, "name": base_name(&f.path), "size": f.size, "done": f.done.load(SeqCst), "state": if m.state == St::Err { "err" } else if paused { "pause" } else { "run" }, "status": m.note,
+                items.push(json!({"id": f.id, "job": owner.get(&f.id), "name": base_name(&f.path), "size": f.size, "done": f.done.load(SeqCst), "state": if m.state == St::Err { "err" } else if paused { "pause" } else { "run" }, "status": m.note,
                     "speed": if m.note.is_empty() { fmt(m.speed, "/s") } else { m.note.clone() }, "path": dir_name(&f.path), "file": format!("{}.mctemp", f.path), "error": m.error, "slow": self.slow.get().map_or(String::new(), |s| s(&f.id.to_string()))}));
             }
         }
@@ -1012,14 +1028,28 @@ impl Engine {
             let place = j.place();
             let l = lock(&j.lay).clone();
             let m = lock(&j.m);
-            json!({"id": j.id, "place": place, "state": m.state, "number": j.number.load(SeqCst), "folder": l.folder, "photos": l.photos, "videos": l.videos, "removed": l.removed, "series": if j.series.is_empty() { J::Null } else { json!(j.series) }, "from": l.first, "to": l.last, "error": m.error,
+            let (mut got, mut all, mut have, mut size, mut bps) = ([0; 3], [0; 3], 0, 0, 0.0); // zdjęcia, filmy, reszta
+            for f in &m.files {
+                let fm = lock(&f.m);
+                if fm.state == St::Skip { continue }
+                let k = match so::kind_of(&f.path) { Kind::Photo => 0, Kind::Video => 1, _ => 2 };
+                all[k] += 1;
+                got[k] += (fm.state == St::Done) as i64;
+                size += f.size;
+                have += if fm.state == St::Done { f.size } else { f.done.load(SeqCst) };
+                if f.live.load(SeqCst) && !paused { bps += fm.speed }
+            }
+            let sum = |k: [i64; 3], b: u64| json!({"photos": k[0], "videos": k[1], "other": k[2], "bytes": b});
+            json!({"id": j.id, "got": sum(got, have), "all": sum(all, size), "bps": bps.round(), "place": place, "state": m.state, "number": j.number.load(SeqCst), "folder": l.folder, "photos": l.photos, "videos": l.videos, "removed": l.removed, "series": if j.series.is_empty() { J::Null } else { json!(j.series) }, "from": l.first, "to": l.last, "error": m.error,
                 "name": m.files.first().map_or("", |f| f.rel.split('/').next().unwrap_or(""))})
         }).collect();
         let preparing = jobs.iter().filter(|j| { let m = lock(&j.m); m.state == "run" && !m.ready }).count();
         let s = lock(&self.s);
         let speed = if paused || live == 0 { 0.0 } else { s.speed };
         let eta = if speed > 1024.0 && left > 0 { (left as f64 / speed) as u64 } else { 0 };
-        json!({"ok": true, "paused": paused, "speed": if speed > 0.0 { fmt(speed, "/s") } else { String::new() }, "eta": if eta > 0 && eta < 360_000 { format!("{}:{:02}:{:02}", eta / 3600, eta / 60 % 60, eta % 60) } else { String::new() }, "status": "", "items": items,
+        json!({"ok": true, "paused": paused, "speed": if speed > 0.0 { fmt(speed, "/s") } else { String::new() }, "eta": if eta > 0 && eta < 360_000 { format!("{}:{:02}:{:02}", eta / 3600, eta / 60 % 60, eta % 60) } else { String::new() }, "status": "", "limited": limited, "items": items,
+            "left": {"files": more, "photos": photos, "videos": videos, "bytes": left, "part": part}, "links": jobs.iter().filter(|j| j.running() && j.files().iter().any(|f| f.live.load(SeqCst))).count(),
+            "pace": {"auto": self.limit.load(SeqCst) == 0, "level": match self.limit.load(SeqCst) { 0 => lock(&self.pace).level(), n => n }},
             "preparing": preparing, "waiting": wait, "prepping": 0, "errors": errors, "stats": {"done": s.done, "photos": s.photos, "videos": s.videos, "mp4": s.mp4}, "skipped": {"total": s.skip_total, "dead": s.skip_dead, "reason": s.skip_why},
             "notices": s.notices, "recent": s.recent, "jobs": list})
     }

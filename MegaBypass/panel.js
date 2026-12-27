@@ -6,7 +6,6 @@ const LABEL = {
   wait: 'czeka', run: 'bypass.city…', captcha: 'kliknij captchę', read: 'czytam pastę…', send: 'wysyłam…',
   ok: 'pobieram', chain: 'idę dalej', err: 'błąd', other: 'brak mega', hold: 'czeka', off: 'pominięty', dup: 'anulowany', cda: 'pobieram film', got: 'pobrane', ask: 'który odcinek?', name: 'czeka na nazwę',
 };
-const ICON = { wait: '⏳', run: '◌', captcha: '👆', read: '◌', send: '◌', ok: '⬇', chain: '↳', err: '✖', other: '?', hold: '⏸', off: '⏭', dup: '⏭', cda: '⬇', got: '✔', ask: '?', name: '?' };
 const FINISHED = ['err', 'other', 'chain', 'off', 'got', 'dup'];
 
 let P = null;
@@ -31,7 +30,7 @@ const fx = {
     el.classList.add('glow');
     setTimeout(() => el.classList.remove('glow'), 900);
   },
-  rain() { this.at($('bar')); },
+  rain() { this.at($('cardDl')); },
 };
 
 let lastToast = '';
@@ -52,12 +51,6 @@ function toast(text, kind = '') {
   setTimeout(() => t.remove(), 4000);
 }
 
-function bump(id) {
-  const box = $(id).parentElement;
-  box.classList.remove('bump');
-  void box.offsetWidth;
-  box.classList.add('bump');
-}
 
 document.addEventListener('pointerdown', (e) => {
   const b = e.target.closest('button');
@@ -194,8 +187,8 @@ function paint(it) {
   const was = li.dataset.status;
   li.dataset.status = it.status;
   li.className = it.status + (was && was !== it.status && (it.status === 'ok' || it.status === 'err') ? ' fresh' : '');
-  li.querySelector('.ico').textContent = ICON[it.status] || '·';
-  li.querySelector('.chip').textContent = T(LABEL[it.status] || it.status);
+  if (was !== it.status) li.querySelector('.ico').replaceChildren(icon(ROW_ICONS[it.status] || ROW_ICONS.wait));
+  if (!li.dataset.p) li.querySelector('.chip').textContent = T(LABEL[it.status] || it.status); // gdy się pobiera, stoi tam procent (pulpit.js)
   const name = nameOf(it);
   const src = li.querySelector('.src');
   src.textContent = name || it.src;
@@ -220,11 +213,11 @@ function paint(it) {
 function summary() {
   const done = items.filter((i) => FINISHED.includes(i.status)).length;
   $('empty').style.display = items.length ? 'none' : '';
-  $('counter').textContent = items.length ? `${done}/${items.length}` : '';
-  $('barFill').style.transform = `translateX(${items.length ? Math.round((done / items.length) * 100) - 100 : -100}%)`;
+  paintCounter();
   $('stop').disabled = !running;
   document.body.classList.toggle('busy', running);
   const n = MB.parseInput($('links').value).length;
+  $('linkCount').classList.toggle('some', n > 0);
   $('linkCount').textContent = T(n ? `${n} ${pl(n, 'link', 'linki', 'linków')} · Ctrl+Enter startuje` : 'wklej, ile chcesz · Ctrl+Enter startuje');
   const open = items.length - done;
   $('navCount').hidden = !open;
@@ -253,8 +246,6 @@ function paintFolder() {
 
 function score() {
   total += 1;
-  $('stTotal').textContent = total;
-  bump('stTotal');
   P.settingsSet({ total });
 }
 
@@ -412,7 +403,7 @@ const getDest = () => ({
 });
 const joinDir = (base, sub) => (base ? base.replace(/[\\/]+$/, '') + '\\' + sub : '');
 const baseDir = (d) => d.folder || (defaultPath !== '.' ? defaultPath : '');
-const NO_BASE = 'wybierz na górze folder, w którym mam zrobić folder serii';
+const NO_BASE = 'wybierz w ustawieniach folder, w którym mam zrobić folder serii';
 
 /** Pusty wynik = domyślny folder (a w trybie anime: nie wiem jeszcze, gdzie). */
 const megaDir = (d) => (d.anime ? joinDir(baseDir(d), d.anime) : d.folder);
@@ -433,6 +424,7 @@ function paintDest() {
   $('animeInfo').textContent = T(!d.anime ? 'Wpisz nazwę folderu — utworzę go i tam trafią następne linki.'
     : !m ? NO_BASE
       : `Zapiszę w: ${m}${P && P.name === 'app' && c !== m ? ` · filmy ze stron w: ${c}` : ''}`);
+  paintSums();
   if (d.anime && m) paintNext(d, m);
 }
 
@@ -754,21 +746,21 @@ const counts = (j) => [j.photos && `${j.photos} ${pl(j.photos, 'zdjęcie', 'zdj�
 
 function paintDownloads(j) {
   // lista: tylko to, co pobiera się w tej chwili (plus ewentualne błędy)
-  const list = $('dlList');
   const alive = new Set();
   let active = 0;
   for (const d of j.items || []) {
     alive.add(d.id);
     let li = dlRows.get(d.id);
+    const home = homeOf(d);
     if (!li) {
-      li = document.createElement('li');
+      li = document.createElement('div');
       li.innerHTML = '<span class="nm"></span><span class="chip"></span><div class="pb"><div class="pf"></div></div><div class="meta"><span></span><span></span></div><div class="why" hidden></div>';
       dlRows.set(d.id, li);
-      list.append(li);
     }
+    if (li.parentElement !== home) home.append(li);
     const conv = d.state === 'run' && Number.isFinite(d.conv);
     const pct = conv ? d.conv : d.size > 0 ? Math.min(100, (d.done / d.size) * 100) : 0;
-    li.className = d.state;
+    li.className = 'dl ' + d.state;
     li.querySelector('.nm').textContent = d.name || 'plik';
     li.querySelector('.nm').title = d.name || '';
     li.querySelector('.chip').textContent = T(DL_LABEL[conv ? 'conv' : d.state] || d.state);
@@ -796,26 +788,9 @@ function paintDownloads(j) {
     dlSeen.delete(id);
     li.remove();
   }
-  $('dlEmpty').style.display = (j.items || []).length ? 'none' : '';
 
   // liczniki
-  const st = j.stats || {};
-  setStat('dsDone', st.done || 0);
-  setStat('dsPhotos', st.photos || 0);
-  setStat('dsVideos', st.videos || 0);
   const queued = (j.waiting || 0) + (j.prepping || 0) + (j.preparing || 0);
-  const bits = [];
-  if (active) bits.push(`pobiera się ${active}`);
-  if (queued) bits.push(`w kolejce ${queued}`);
-  if (j.errors) bits.push(`błędy ${j.errors}`);
-  $('dlCount').textContent = T(bits.join(' · '));
-  const sp = realText(j.speed);
-  const eta = realText(j.eta);
-  $('dlSpeed').innerHTML = '';
-  if (active && (sp || eta)) {
-    const dot = document.createElement('i');
-    $('dlSpeed').append(dot, [sp, eta].filter(Boolean).join(' · '));
-  }
 
   // pliki, z których silnik zrezygnował (usunięte z mega albo błąd wracał w kółko)
   const sk = j.skipped || { total: 0, dead: 0 };
@@ -868,7 +843,7 @@ function paintDownloads(j) {
       const where = megaDir(row.dest) || defaultPath;
       if (job.state === 'err') set(row, 'err', `sortowanie: ${job.error || 'nie udało się'}`);
       else set(row, 'got', '→ ' + (job.series ? `${where} · ${job.videos ? `${job.series} odc. ${job.from === job.to ? job.to : `${job.from}–${job.to}`}` : 'nie było w nim filmów'}`
-        : job.state === 'sorted' ? [job.folder || job.number ? joinDir(where, job.folder || String(job.number)) : where, counts(job)].filter(Boolean).join(' · ') : where));
+        : job.state === 'sorted' ? [job.folder || job.number ? joinDir(where, job.folder || String(job.number)) : where, counts(job)].filter(Boolean).join(' · ') : [where, counts(job.got || {})].filter(Boolean).join(' · ')));
     }
     if (was === undefined) continue;
     if (job.state === 'sorted' && job.series) {
@@ -898,6 +873,9 @@ async function pollDownloads() {
   }
   const c = await cdaState();
   recapBusy(c);
+  let n = null;
+  try { n = await P.appCall('counts'); } catch (e) { /* zostaną zera */ }
+  if (j || c) { if (j) dlPaused = !!j.paused || !!(c && c.paused); try { paintBoard(j || lastMB, c, n); } catch (e) { console.error(e); } } // same ozdoby: nie mogą zatrzymać kolejki
   if (!j && !(c && (c.items.length || cdaShown))) return;
   paintDownloads(withCda(j || { items: [], stats: (lastMB && lastMB.stats) || {} }, c));
 }
@@ -2058,7 +2036,7 @@ function exitState() {
 function panelState() {
   return {
     folder: $('folder').value.trim(), cdaFolder: $('cdaFolder').value.trim(), 
-    clip: $('optClip').checked, autostart: $('optAuto').checked, tray: $('optTray').checked, sort: sortPicked(), askName: $('optAskName').checked, forget: $('optForget').checked, delMode: $('delPick').checked ? 'pick' : 'all', delExt: delExt.join(','), filmFormat: filmSet.fmt, filmQuality: filmSet.video, filmRate: filmSet.audio, thumbs: $('optThumbs').checked,
+    clip: $('optClip').checked, autostart: $('optAuto').checked, tray: $('optTray').checked, sort: sortPicked(), askName: $('optAskName').checked, parallel, films: $('filmsMax').value, forget: $('optForget').checked, delMode: $('delPick').checked ? 'pick' : 'all', delExt: delExt.join(','), filmFormat: filmSet.fmt, filmQuality: filmSet.video, filmRate: filmSet.audio, thumbs: $('optThumbs').checked,
     bypass: useBypass(), proxyAuto: $('pxAuto').checked, pageAuto: $('pgAuto').checked, smartproxy: $('optSmart').checked, update: $('optUpdate').checked, anim: $('optAnim').checked, theme, deco, lang: langPref, anime: animeOn(), animeName: $('animeName').value.trim(), animeStart: startBySeries, animeSeen: {},
     ...sitesState(),
     links: $('links').value, queue: packQueue(), queueRun: running && !stopReq,
@@ -2148,9 +2126,10 @@ async function boot() {
     setPill('off', e.message);
     return;
   }
+  boardBoot();
   P.attention = () => P.appCall('attention', {});
 
-  const s = await P.settingsGet({ folder: '', cdaFolder: '', anime: false, animeName: '', animeStart: {}, animeSeen: {}, total: 0, clip: false, autostart: false, tray: true, sort: true, askName: false, forget: false, thumbs: true, bypass: true, proxyAuto: true, pageAuto: true, links: '', queue: [], queueRun: false, sites: null, webOk: false, theme: 'megabypass', lang: 'auto', anim: true, smartproxy: false, delMode: 'all', delExt: 'txt,url,lnk,html,nfo', filmFormat: 'mp4', filmQuality: 'best', filmRate: 'best' });
+  const s = await P.settingsGet({ folder: '', cdaFolder: '', anime: false, animeName: '', animeStart: {}, animeSeen: {}, total: 0, clip: false, autostart: false, tray: true, sort: true, askName: false, parallel: 'auto', films: '2', forget: false, thumbs: true, bypass: true, proxyAuto: true, pageAuto: true, links: '', queue: [], queueRun: false, sites: null, webOk: false, theme: 'megabypass', lang: 'auto', anim: true, smartproxy: false, delMode: 'all', delExt: 'txt,url,lnk,html,nfo', filmFormat: 'mp4', filmQuality: 'best', filmRate: 'best' });
   applyTheme(s.theme);
   await chooseLang(s.lang || 'auto', true);
   $('folder').value = s.folder || '';
@@ -2176,6 +2155,7 @@ async function boot() {
   $('delOwn').addEventListener('input', () => { delExt = [...new Set([...delExt.filter((x) => DEL_READY.includes(x)), ...extList($('delOwn').value)])]; paintClean(); saveSettings(); });
   $(s.bypass === false ? 'modeMega' : 'modeBypass').checked = true;
   paintMode();
+  paceBoot(s);
   paintDest();
   $('optSmart').checked = !!s.smartproxy;
   $('optAnim').checked = s.anim !== false;
@@ -2185,7 +2165,6 @@ async function boot() {
   document.body.classList.toggle('calm', s.anim === false);
   await ping();
   total = Number(s.total) || 0;
-  $('stTotal').textContent = total;
   $('links').value = s.links || '';
   const goOn = await restoreQueue(Array.isArray(s.queue) ? s.queue : [], !!s.queueRun);
 
@@ -2388,6 +2367,7 @@ async function boot() {
   pxSmart();
   recapDo('').then(onRecap); // skończyło się, gdy nikt nie patrzył
   setInterval(ping, 15000);
+  pollDownloads();
   setInterval(pollDownloads, 1000);
 }
 

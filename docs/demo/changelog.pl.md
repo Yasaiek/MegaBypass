@@ -2,6 +2,15 @@
 
 Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG.md.
 
+## 2.3.0
+- ✨ **Nowy ekran pobierania.** Wklejasz linki, klikasz Start i widzisz swoje linki, bez niczego po drodze. Każdy link ma własną kartę, a w niej pliki, które właśnie się pobierają.
+- ✨ **Liczniki przy każdym linku.** Widzisz, ile zdjęć, filmów i innych plików już jest, a ile zostało, do tego rozmiar, prędkość i czas do końca. Pasek na dole pokazuje to samo dla wszystkiego razem.
+- ✨ **Wybierasz, ile plików pobiera się naraz.** Przy Auto program mierzy prędkość i sam dobiera liczbę. Możesz też ustawić ją ręcznie, osobno dla mega i dla filmów ze stron.
+- ✨ **Wszystkie opcje są w Ustawieniach.** Foldery, format filmów, układanie plików i reszta są w rozwijanych sekcjach, a co jest wybrane, widać bez otwierania.
+- ✨ **Liczby od początku.** W zakładce „Pobrane” zobaczysz, ile plików, zdjęć, filmów i GB masz pobranych od tej wersji. Zapisują się same liczby i tylko na Twoim komputerze.
+- 🔧 **Okno znów sięga do samego dołu.** Świąteczne lampki zabierały pasek przy dolnej krawędzi.
+- 🔧 **Dwie zakładki nie nazywają się już tak samo.** W większości języków „Pobieranie” i „Pobrane” miały jedną nazwę.
+
 ## 2.2.0
 - ✨ **Program pyta o nazwę folderu.** Gdy sam złapie link mega na stronie, z rozszerzenia albo ze schowka, pokaże okienko i ruszy dopiero, gdy odpowiesz. Możesz wpisać nazwę, pobrać bez niej albo zrezygnować. Kilka linków naraz nazwiesz jednym kliknięciem. Włączysz to w „Układaniu plików z mega”: „Pytaj o nazwę folderu”.
 - ✨ **Nowa zakładka „Pobrane”.** Widzisz w niej pobrane linki i ich foldery. Link otworzysz stąd w swojej przeglądarce albo w programie przez proxy, a folderowi zmienisz nazwę.
