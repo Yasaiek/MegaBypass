@@ -59,8 +59,14 @@ jobs:
           if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y | Out-Null }
           & $iscc "/DVersion=${{ steps.v.outputs.v }}" /Qp installer\megabypass.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          (Get-FileHash dist\MegaBypass-Setup.exe).Hash.ToLower() + "  MegaBypass-Setup.exe" | Set-Content dist\SHA256.txt
-          Get-Item dist\MegaBypass-Setup.exe | Format-List Name, Length
+          # small update without the video tools; the program takes it when its tools match the hashes below
+          & $iscc "/DVersion=${{ steps.v.outputs.v }}" /DLight=1 /Qp installer\megabypass.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $sums = foreach ($n in 'MegaBypass-Setup.exe', 'MegaBypass-Update.exe') { (Get-FileHash "dist\$n").Hash.ToLower() + "  $n" }
+          $sums += Get-ChildItem dist\MegaBypass\tools -File | ForEach-Object { (Get-FileHash $_.FullName).Hash.ToLower() + "  tools/" + $_.Name }
+          $sums | Set-Content dist\SHA256.txt
+          Get-Content dist\SHA256.txt
+          Get-Item dist\MegaBypass-*.exe | Format-List Name, Length
       - name: Update from 1.1.2
         if: steps.v.outputs.exists != '1'
         shell: bash
@@ -76,4 +82,4 @@ jobs:
           V="${{ steps.v.outputs.v }}"
           awk -v v="## $V" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
           test -s notes.md || echo "MegaBypass $V" > notes.md
-          gh release create "v$V" dist/MegaBypass-Setup.exe dist/SHA256.txt --title "MegaBypass $V" --notes-file notes.md
+          gh release create "v$V" dist/MegaBypass-Setup.exe dist/MegaBypass-Update.exe dist/SHA256.txt --title "MegaBypass $V" --notes-file notes.md

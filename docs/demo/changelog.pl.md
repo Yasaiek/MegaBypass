@@ -2,6 +2,10 @@
 
 Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG.md.
 
+## 2.1.8
+- ⚡ **Dużo mniejsze aktualizacje.** Program ściąga teraz samego siebie, czyli kilka MB zamiast ponad stu. Narzędzia do filmów pobiera tylko wtedy, gdy się zmieniły. Zadziała od następnej wersji: tę jeszcze pobiera stary program.
+- ⚡ **Duży plik idzie kilkoma połączeniami naraz.** Świeże wydanie GitHub potrafi oddawać bardzo wolno. Gdy jedno połączenie się wlecze albo zerwie, resztę biorą pozostałe.
+
 ## 2.1.7
 - ✨ **Dwa osobne testy proxy.** W SmartProxy jest teraz „Do pobierania” i „Do stron”. Każdy test ma własny link, wyniki, zapis do pliku i przycisk, który wrzuca działające tam, gdzie trzeba. Możesz też puścić oba naraz jednym przyciskiem.
 - ✨ **Sprawdzanie wybranej strony.** Wpisujesz adres, a program otwiera go przez każde proxy i pokazuje, czy strona się ładuje, pyta o bota, czy wyskakuje błąd i jaki.

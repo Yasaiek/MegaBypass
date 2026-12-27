@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.8
+- ⚡ **Much smaller updates.** The program now downloads only itself, a few MB instead of over a hundred. The video tools are downloaded only when they have changed. This works from the next version on: this one is still downloaded by the old program.
+- ⚡ **The big file uses several connections at once.** GitHub can be very slow with a fresh release. When one connection crawls or drops, the others take over the rest.
+
 ## 2.1.7
 - ✨ **Two separate proxy tests.** SmartProxy now has “For downloads” and “For websites”. Each test has its own link, results, save to file and a button that puts the working proxies where they belong. One button can also run both at once.
 - ✨ **Check the website you choose.** Enter an address and the program opens it through every proxy, then shows whether it loads, asks for a bot check or fails, and with which error.

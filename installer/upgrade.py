@@ -67,3 +67,17 @@ assert names.count("MegaBypass.exe") == 1, names
 subprocess.run(["taskkill", "/f", "/im", "MegaBypass.exe"], check=False)
 subprocess.run([sys.executable, str(Path(__file__).with_name("check.py")), str(app)], check=True)
 print("aktualizacja 1.1.2 ->", version, "działa")
+
+# mała aktualizacja: bez narzędzi, tylko na zainstalowany program
+light = setup.with_name("MegaBypass-Update.exe")
+print("::notice::instalator:", setup.stat().st_size >> 20, "MB | mała aktualizacja:", light.stat().st_size >> 20, "MB")
+assert light.stat().st_size < 15 << 20
+tools = lambda: {f.name: (f.stat().st_size, f.stat().st_mtime) for f in (app / "tools").iterdir()}
+had, exe = tools(), app / "MegaBypass.exe"
+exe.write_bytes(b"stary program")
+subprocess.run([str(light), *quiet, f"/DIR={app}"], check=True, timeout=300)
+assert exe.stat().st_size > 1 << 20 and tools() == had and installed() == (version, app)
+subprocess.run([sys.executable, str(Path(__file__).with_name("check.py")), str(app)], check=True)
+empty = work / "pusty"
+assert subprocess.run([str(light), *quiet, f"/DIR={empty}"], timeout=300).returncode != 0 and not (empty / "MegaBypass.exe").exists()
+print("mała aktualizacja działa")

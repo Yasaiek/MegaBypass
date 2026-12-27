@@ -1,5 +1,6 @@
 ; Inno Setup: MegaBypass-Setup.exe. Instaluje tylko dla bieżącego użytkownika, bez uprawnień administratora.
 ; ISCC /DVersion=1.0.0 installer\megabypass.iss   (oczekuje gotowego dist\MegaBypass)
+; Z dodatkiem /DLight=1 powstaje MegaBypass-Update.exe: mała aktualizacja bez folderu tools, tylko na już zainstalowany program.
 #ifndef Version
   #define Version "0.0.0"
 #endif
@@ -17,7 +18,11 @@ DisableProgramGroupPage=yes
 DisableDirPage=auto
 LicenseFile=..\LICENSE
 OutputDir=..\dist
+#ifdef Light
+OutputBaseFilename=MegaBypass-Update
+#else
 OutputBaseFilename=MegaBypass-Setup
+#endif
 SetupIconFile=icon.ico
 UninstallDisplayIcon={app}\MegaBypass.exe
 Compression=lzma2/max
@@ -51,10 +56,20 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 ; wersje 1.x: Python i Qt, już niepotrzebne
 Type: filesandordirs; Name: "{app}\_internal"
 Type: filesandordirs; Name: "{app}\extensions"
+#ifndef Light
+; pełny instalator przynosi komplet narzędzi, więc stare nie mają po co zostawać
+Type: filesandordirs; Name: "{app}\tools"
+#endif
 
 [Files]
+#ifdef Light
+Source: "..\dist\MegaBypass\*"; Excludes: "\tools"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+#else
 Source: "..\dist\MegaBypass\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+#endif
+#ifndef Light
 Source: "..\dist\webview2.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Check: NeedsWebView
+#endif
 
 [Icons]
 Name: "{autoprograms}\MegaBypass"; Filename: "{app}\MegaBypass.exe"
@@ -64,7 +79,9 @@ Name: "{autodesktop}\MegaBypass"; Filename: "{app}\MegaBypass.exe"; Tasks: deskt
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "MegaBypassSowka"; Flags: uninsdeletevalue dontcreatekey
 
 [Run]
+#ifndef Light
 Filename: "{tmp}\webview2.exe"; Parameters: "/silent /install"; StatusMsg: "Microsoft Edge WebView2"; Flags: waituntilterminated; Check: NeedsWebView
+#endif
 Filename: "{app}\MegaBypass.exe"; Description: "{cm:LaunchProgram,MegaBypass}"; Flags: nowait postinstall skipifsilent
 ; po cichej aktualizacji z programu: włącz go z powrotem tak, jak był (okno albo tylko ikona przy zegarze)
 Filename: "{app}\MegaBypass.exe"; Parameters: "{code:RelaunchArgs}"; Flags: nowait; Check: Relaunch
@@ -100,6 +117,15 @@ begin
   end;
   Result := True;
 end;
+
+#ifdef Light
+{ Mała aktualizacja nie ma narzędzi do filmów, więc bez zainstalowanego programu nie ma sensu }
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  if FileExists(ExpandConstant('{app}\tools\yt-dlp.exe')) then Result := ''
+  else Result := 'This is only an update for an installed MegaBypass. Please download MegaBypass-Setup.exe instead.';
+end;
+#endif
 
 function Relaunch(): Boolean;
 begin
