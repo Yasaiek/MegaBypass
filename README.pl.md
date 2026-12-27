@@ -40,8 +40,8 @@ Skracacze i pasty (linkvertise, work.ink, rentry, pastebin i inne) idą przez by
 - **Jakość i format** – film nawet w 4K jako mp4, mkv, webm, mov albo avi, albo sam dźwięk: mp3, m4a, opus, ogg, flac, wav. Czego strona nie ma, program zamieni sam na Twoim komputerze i pokaże procent, ile czasu zostało i ile zajmie gotowy plik.
 - **Pliki ułożone po Twojemu** – cztery osobne opcje: folder na każdy link, zdjęcia i filmy osobno, nazwy 1, 2, 3…, usuwanie reszty. Albo żadna.
 - **Tryb „Seria”** – numeruje odcinki, zauważa braki, a nieudany odcinek trzyma swój numer, aż się go naprawi.
-- **Tester proxy** – wbudowany, do SmartProxy (niżej).
-- **Strony przez proxy** – otwierasz dowolną stronę przez wybrane proxy. Osobna lista i osobny tester, a przy każdym proxy widać, czy jest włączone, już użyte, czy nowe.
+- **Tester proxy** – wbudowany, do SmartProxy (niżej). Radzi sobie z wielkimi listami, nawet 20 tysięcy proxy.
+- **Strony przez proxy** – otwierasz dowolną stronę przez wybrane proxy. Proxy sprawdzone w SmartProxy trafiają tu same, jest też osobny tester, a przy każdym proxy widać, czy jest włączone, już użyte, czy nowe.
 - **12 języków i 12 motywów.**
 
 ## Instalacja

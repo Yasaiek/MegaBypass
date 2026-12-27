@@ -2,6 +2,14 @@
 
 Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG.md.
 
+## 2.1.3
+- ✨ **Sprawdzone proxy trafiają od razu w oba miejsca.** Tester w SmartProxy dodaje każde działające proxy do pobierania i do „Stron” już w trakcie testu. Do stron trafiają też te za wolne na pobieranie, jeśli otwierają strony.
+- ⚡ **Wielkie listy proxy sprawdza o wiele szybciej.** Najpierw setki naraz przesiewa z tych, które w ogóle nie odpowiadają, a dokładnie testuje tylko resztę. Lista z 20 tysiącami proxy to teraz minuty zamiast godzin.
+- ✨ **Rozwijana lista proxy.** W SmartProxy widać było tylko kilka pozycji. Teraz rozwiniesz całą listę, zarówno wklejoną, jak i sprawdzoną.
+- ✨ **Ten sam link nie pobiera się dwa razy.** Powtórka jest rozpoznawana także wtedy, gdy link jest zapisany inaczej albo ukryty pod inną stroną, i od razu anulowana.
+- ⚡ **Bezpieczniejsza aktualizacja.** Pobieranie staje przed instalacją, zapisuje postęp i po niej wraca samo od tego samego miejsca. Proxy sprawdzone przed aktualizacją też się zapisują i są od razu gotowe do użycia.
+- 🔧 **Wstrzymane zostaje wstrzymane.** Pobieranie wstrzymane ręcznie ruszało samo po aktualizacji.
+
 ## 2.1.2
 - 🔧 **Koniec z białym oknem przy starcie.** Zanim panel się wczytał, całe okno świeciło na biało. Teraz jest ciemne od początku.
 - ⚡ **Ciemniej także w „Stronach”.** Otwierana strona nie zaczyna od białego tła, a witryny z ciemną wersją od razu ją pokazują.

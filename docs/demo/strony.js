@@ -110,6 +110,7 @@ function webFrom(same) {
   $('webSameInfo').hidden = !same;
   $('webText').hidden = same;
   document.querySelector('label[for=webText]').hidden = same;
+  paintUnfold();
 }
 async function webTest() {
   if (webS.running) { await P.appCall('webStop').catch(() => {}); return webPoll(); }
@@ -125,14 +126,14 @@ function webEvent(d) {
   else if (d.what === 'switched') { toast('To proxy nie odpowiadało, biorę następne', 'warn'); log('warn', 'strony: proxy nie odpowiadało, biorę następne'); webPoll(); }
   else if (d.what === 'lost') { toast('To proxy przestało odpowiadać. Wybierz inne z listy.', 'warn'); webPoll(); }
   else if (d.what === 'failed') { toast('Strona się nie otworzyła. Wybierz inne proxy albo sprawdź adres.', 'warn'); webPoll(); }
-  else if (d.what === 'mega') { if (enqueue(d.url, true)) { toast('Link mega trafił do kolejki', 'ok'); run(); } }
+  else if (d.what === 'mega') { if (enqueue(d.url, true)) { toast('Link mega trafił do kolejki', 'ok'); run(); } else if (again) toast('Ten link już jest na liście, drugi raz go nie pobieram', 'warn'); }
   else if (d.what === 'download') toast(`Pobieram plik: ${d.file || ''}`);
   else if (d.what === 'downloaded') { toast('Plik pobrany', 'ok'); log('ok', `pobrane: ${d.file || ''}`); }
   else if (d.what === 'downfail') toast('Pobieranie pliku się nie udało', 'err');
   else if (d.what === 'nodownload') toast('Nie pobieram: ten plik idzie bez szyfrowania, więc proxy mogłoby go podmienić', 'warn');
 }
 /** Wołane, gdy zmienia się zakładka albo język. */
-function sitesPaint() { webSeen = ''; if (webS.list) paintWeb(webS); paintTiles(); paintPage(); }
+function sitesPaint() { webSeen = ''; paintUnfold(); if (pxLast) pxPaint(pxLast); if (webS.list) paintWeb(webS); paintTiles(); paintPage(); }
 
 async function sitesBoot(s) {
   sites = Array.isArray(s.sites) ? s.sites.filter((x) => x && /^https?:\/\//i.test(x.url)) : FIRST_SITES;

@@ -3,7 +3,7 @@
 //! Gdy żadne proxy nie jest wybrane albo nie odpowiada, połączenia nie ma wcale: nic nie idzie prosto.
 use crate::{app::emit, net::{self, Proxy, R, E}, util::*};
 use serde_json::json;
-use std::{collections::{HashMap, HashSet, VecDeque}, io::{Read, Write}, net::{IpAddr, Shutdown, TcpListener, TcpStream}, path::PathBuf, sync::{atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering::SeqCst}, Arc, Mutex}, time::{Duration, Instant}};
+use std::{collections::{HashMap, HashSet}, io::{Read, Write}, net::{IpAddr, Shutdown, TcpListener, TcpStream}, path::PathBuf, sync::{atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering::SeqCst}, Arc, Mutex}, time::{Duration, Instant}};
 
 const CHECK: &str = "https://www.cloudflare.com/cdn-cgi/trace"; // krótka odpowiedź z adresem i krajem, które widzi strona
 const THREADS: usize = 120;
@@ -28,6 +28,11 @@ impl Px {
 struct S { text: String, same: bool, list: Vec<Px>, cur: String, auto: bool, running: bool, phase: String, total: usize, done: usize, ok: usize, error: String }
 pub struct Web { path: PathBuf, check: String, s: Mutex<S>, stop: Mutex<Arc<AtomicBool>>, port: Mutex<u16>, live: Mutex<HashMap<u64, TcpStream>>, seq: AtomicU64, closed: AtomicBool, pub open: AtomicBool }
 
+/// Nowe proxy na listę albo świeże dane do tego, które już na niej jest.
+fn put(list: &mut Vec<Px>, p: &Proxy, kind: &str, ms: u32, cc: String) {
+    let q = p.with_kind(kind);
+    if let Some(x) = list.iter_mut().find(|x| x.p.id() == q.id()) { (x.p, x.ms, x.cc, x.dead, x.fails) = (q, ms, cc, false, 0) } else { list.push(Px { p: q, ms, cc, used: 0, dead: false, fails: 0 }) }
+}
 impl Web {
     pub fn new(data: &std::path::Path) -> Arc<Web> {
         let v = load_json(&data.join("strony.json")).unwrap_or(json!({"auto": true}));
@@ -80,6 +85,16 @@ impl Web {
         });
         json!({"ok": true})
     }
+    /// Proxy, które właśnie przeszło test pobierania. Zanim trafi na listę, sprawdzam jeszcze, czy otwiera strony.
+    pub fn learn(self: &Arc<Self>, p: &Proxy) {
+        let (me, p) = (self.clone(), p.clone());
+        let _ = std::thread::Builder::new().stack_size(256 << 10).spawn(move || {
+            let Some((kind, ms, cc)) = me.probe(&p, &me.closed).or_else(|| { nap(1.0); me.probe(&p, &me.closed) }) else { return };
+            { let mut s = lock(&me.s); put(&mut s.list, &p, kind, ms, cc) }
+            me.save();
+        });
+    }
+    pub fn has(&self, p: &Proxy) -> bool { lock(&self.s).list.iter().any(|x| x.p.id() == p.id()) }
     pub fn stop(&self) { lock(&self.stop).store(true, SeqCst) }
     pub fn running(&self) -> bool { lock(&self.s).running }
     fn run(&self, text: &str, stop: &AtomicBool) -> R<()> {
@@ -91,15 +106,13 @@ impl Web {
         if known.is_empty() && items.is_empty() { return Err(E::msg(if failed.is_empty() { "lista proxy jest pusta".into() } else { format!("nie udało się pobrać list: {}", failed.join(", ")) })) }
         // z długich list biorę losową kolejność, bo początek bywa u wszystkich ten sam i zajechany
         for i in (1..items.len()).rev() { items.swap(i, random() as usize % (i + 1)) }
-        let mut all: VecDeque<Proxy> = known.into();
-        let old = all.len();
-        all.extend(items);
-        { let mut s = lock(&self.s); s.total = all.len(); s.phase = "Testuję proxy…".into() }
-        let (all, seen, ok) = (Mutex::new(all), AtomicUsize::new(0), AtomicUsize::new(0));
-        std::thread::scope(|sc| for _ in 0..THREADS {
-            sc.spawn(|| while !stop.load(SeqCst) {
-                if seen.load(SeqCst) >= old && ok.load(SeqCst) >= ENOUGH { return }
-                let Some(p) = ({ lock(&all).pop_front() }) else { return };
+        let old = known.len();
+        { let mut s = lock(&self.s); s.total = old + items.len(); s.phase = "Testuję proxy…".into() }
+        let (all, seen, ok) = (net::Sieve::new(known, items), AtomicUsize::new(0), AtomicUsize::new(0));
+        let over = || stop.load(SeqCst) || seen.load(SeqCst) >= old && ok.load(SeqCst) >= ENOUGH;
+        let dead = |_: Proxy, _: E| if !stop.load(SeqCst) { lock(&self.s).done += 1 };
+        std::thread::scope(|sc| { all.run(sc, &over, &dead); for _ in 0..THREADS {
+            sc.spawn(|| while let Some(p) = all.next(&over) {
                 seen.fetch_add(1, SeqCst);
                 let r = self.probe(&p, stop).and_then(|(kind, ms, cc)| {
                     let q = p.with_kind(kind);
@@ -110,19 +123,17 @@ impl Web {
                 if stop.load(SeqCst) && r.is_none() { return }
                 let mut s = lock(&self.s);
                 s.done += 1;
-                let id = p.id();
                 match r {
                     // darmowe proxy często odpowie raz, a potem milczy: na listę trafia dopiero po trzech udanych próbach
                     Some((kind, ms, cc)) => {
                         s.ok += 1;
                         ok.fetch_add(1, SeqCst);
-                        let q = p.with_kind(kind);
-                        if let Some(x) = s.list.iter_mut().find(|x| x.p.id() == id) { (x.p, x.ms, x.cc, x.dead, x.fails) = (q, ms, cc, false, 0) } else { s.list.push(Px { p: q, ms, cc, used: 0, dead: false, fails: 0 }) }
+                        put(&mut s.list, &p, kind, ms, cc);
                     }
-                    None => if let Some(x) = s.list.iter_mut().find(|x| x.p.id() == id) { x.dead = true },
+                    None => if let Some(x) = s.list.iter_mut().find(|x| x.p.id() == p.id()) { x.dead = true },
                 }
             });
-        });
+        } });
         Ok(())
     }
     /// Otwiera przez proxy krótką stronę po https z prawdziwym certyfikatem. Prędkość nie ma znaczenia.

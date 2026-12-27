@@ -222,7 +222,7 @@ li.ok.fresh { animation: win .9s cubic-bezier(.2, 1.4, .4, 1); }
 @keyframes win { 0% { transform: scale(1); } 25% { transform: scale(1.03); box-shadow: 0 0 0 6px rgba(52, 211, 153, .35), 0 0 40px rgba(52, 211, 153, .35); } 100% { transform: scale(1); } }
 li.ok .chip { background: rgba(var(--g2-rgb), .14); color: var(--acc2); }
 li.ok .ico { background: rgba(var(--g2-rgb), .14); }
-li.chain { opacity: .78; }
+li.chain, li.dup { opacity: .78; }
 li.chain .chip { background: rgba(var(--g2-rgb), .14); color: var(--acc2); }
 li.err .chip, li.other .chip { background: rgba(248, 113, 113, .15); color: var(--err); }
 li.err.fresh { animation: shake .45s; }
@@ -318,7 +318,12 @@ li.hold .chip { background: rgba(251, 191, 36, .16); color: var(--warn); }
 .thumb .bar i { display: block; height: 100%; transform: translateX(-100%); background: linear-gradient(90deg, var(--acc), var(--acc2)); transition: transform 1s linear; }
 
 /* tester proxy → SmartProxy */
-#pxList { min-height: 84px; height: 84px; }
+#pxList { min-height: 84px; height: 150px; }
+#pxList.tall, #webHome #webText.tall { height: 62vh; }
+.unfold { margin: 8px 0 0; }
+#pxTop.open { max-height: 62vh; overflow-y: auto; padding-right: 6px; }
+#pxTop .slow span:nth-child(3) { color: var(--dim); }
+#pxMore { margin-top: 8px; }
 .pxfields { display: grid; grid-template-columns: 1fr 96px; gap: 10px; margin-top: 12px; }
 #pxResult { margin-top: 14px; }
 #pxResult[hidden] { display: none; }
@@ -503,7 +508,7 @@ body:has(#tab-sites.on) main { display: flex; flex-direction: column; overflow: 
 #webHome { overflow-y: auto; min-height: 0; padding-right: 4px; }
 #webHome .card { margin-bottom: 14px; }
 #webHome .card > .hint { margin: 6px 0 12px; }
-#webHome textarea { height: 92px; font: 12.5px/1.5 "Cascadia Mono", Consolas, monospace; white-space: pre; overflow-x: auto; }
+#webHome textarea { height: 150px; font: 12.5px/1.5 "Cascadia Mono", Consolas, monospace; white-space: pre; overflow-x: auto; }
 #webHome .check { margin: 14px 0; }
 .agreed .risk .plain li:nth-child(n+2) { display: none; }
 #webView { min-height: 0; border: 1px solid var(--line); background: var(--card); display: grid; place-items: center; }

@@ -1,7 +1,7 @@
 //! Sieć: zwykłe połączenia i przez proxy (HTTP, SOCKS5, SOCKS4), HTTP/1.1 i to, czego wymaga serwer mega.
 use crate::util::*;
 use sha2::{Digest, Sha256};
-use std::{collections::HashMap, io::{self, Read, Write}, net::{IpAddr, TcpStream, ToSocketAddrs}, sync::{atomic::{AtomicBool, Ordering::SeqCst}, Mutex, OnceLock}, time::{Duration, Instant}};
+use std::{collections::{HashMap, VecDeque}, io::{self, Read, Write}, net::{IpAddr, TcpStream, ToSocketAddrs}, sync::{atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst}, Mutex, OnceLock}, time::{Duration, Instant}};
 
 pub const UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
 
@@ -177,6 +177,44 @@ pub fn tcp_proxy(p: &Proxy, t: Duration) -> R<TcpStream> {
         io::ErrorKind::ConnectionRefused => "odmowa połączenia".into(),
         _ => format!("brak połączenia ({})", io_text(&e)),
     }))
+}
+/// Sito na długie listy. Większość darmowych proxy w ogóle nie odpowiada, więc setki wątków tylko sprawdzają, czy da się połączyć,
+/// a prawdziwy test dostają te, które żyją. Krótka lista idzie od razu do testu.
+pub struct Sieve { raw: Mutex<VecDeque<Proxy>>, live: Mutex<VecDeque<Proxy>>, left: AtomicUsize }
+pub const LONG: usize = 60;
+impl Sieve {
+    const HANDS: usize = 600;
+    /// first: proxy, które mają iść do testu bez sita.
+    pub fn new(first: Vec<Proxy>, items: Vec<Proxy>) -> Sieve {
+        let (mut live, mut raw) = (VecDeque::from(first), VecDeque::from(items));
+        if raw.len() <= LONG { live.append(&mut raw) }
+        Sieve { left: AtomicUsize::new(raw.len().min(Self::HANDS)), raw: raw.into(), live: live.into() }
+    }
+    pub fn run<'a>(&'a self, sc: &'a std::thread::Scope<'a, '_>, over: &'a (dyn Fn() -> bool + Sync), dead: &'a (dyn Fn(Proxy, E) + Sync)) {
+        for _ in 0..self.left.load(SeqCst) {
+            let work = move || {
+                while !over() {
+                    if lock(&self.live).len() > 400 { nap(0.05); continue } // testy nie nadążają: nie ma po co biec dalej
+                    let Some(p) = ({ lock(&self.raw).pop_front() }) else { break };
+                    match tcp_proxy(&p, secs(4.0)) { Ok(_) => lock(&self.live).push_back(p), Err(e) => dead(p, e) }
+                }
+                self.left.fetch_sub(1, SeqCst);
+            };
+            if std::thread::Builder::new().stack_size(256 << 10).spawn_scoped(sc, work).is_err() { self.left.fetch_sub(1, SeqCst); }
+        }
+    }
+    /// Następne do prawdziwego testu; None, gdy nic już nie przyjdzie.
+    pub fn next(&self, over: &dyn Fn() -> bool) -> Option<Proxy> {
+        loop {
+            if over() { return None }
+            let last = self.left.load(SeqCst) == 0;
+            if let Some(p) = lock(&self.live).pop_front() { return Some(p) }
+            if last { // sito skończyło; gdyby zabrakło wątków, resztę biorę wprost
+                return lock(&self.raw).pop_front();
+            }
+            nap(0.03);
+        }
+    }
 }
 fn exact<const N: usize>(s: &mut TcpStream) -> R<[u8; N]> {
     let mut b = [0; N];

@@ -34,7 +34,7 @@ pub fn leave() -> ! {
     unsafe { let _ = TerminateProcess(GetCurrentProcess(), 0); }
     std::process::exit(0)
 }
-pub struct Win { hwnd: HWND, icon: HICON, core: Arc<Core>, ui: OnceCell<WebView>, web: OnceCell<WebView>, waking: Cell<bool>, clip_tries: Cell<u32>, wanted: RefCell<String>, tester: RefCell<Option<(HWND, WebView)>>, site: RefCell<Option<WebView>>, site_at: Cell<(bool, [i32; 4])>, site_load: Cell<bool>, site_url: RefCell<String>, site_tries: Cell<u32>, site_file: Cell<bool>, site_nav: Cell<u32>, site_seen: Cell<bool>, web_shown: Cell<bool>, side: Cell<i32>, drag: Cell<bool>, busy: Cell<bool>, quitting: Cell<bool>, hinted: Cell<bool>, calm: Cell<i32>, upd_left: Cell<i32>, last_clip: RefCell<String>, last_url: RefCell<String>, data: PathBuf }
+pub struct Win { hwnd: HWND, icon: HICON, core: Arc<Core>, ui: OnceCell<WebView>, web: OnceCell<WebView>, waking: Cell<bool>, updating: Cell<bool>, clip_tries: Cell<u32>, wanted: RefCell<String>, tester: RefCell<Option<(HWND, WebView)>>, site: RefCell<Option<WebView>>, site_at: Cell<(bool, [i32; 4])>, site_load: Cell<bool>, site_url: RefCell<String>, site_tries: Cell<u32>, site_file: Cell<bool>, site_nav: Cell<u32>, site_seen: Cell<bool>, web_shown: Cell<bool>, side: Cell<i32>, drag: Cell<bool>, busy: Cell<bool>, quitting: Cell<bool>, hinted: Cell<bool>, calm: Cell<i32>, upd_left: Cell<i32>, last_clip: RefCell<String>, last_url: RefCell<String>, data: PathBuf }
 
 type Task = Box<dyn FnOnce(&Rc<Win>) + Send>;
 static TASKS: Mutex<VecDeque<Task>> = Mutex::new(VecDeque::new());
@@ -377,9 +377,20 @@ impl Win {
         if state == "ready" && self.core.want_update.load(SeqCst) { self.update_now() }
     }
     pub fn update_now(&self) {
-        if self.quitting.get() { return }
+        if self.quitting.get() || self.updating.replace(true) { return }
         self.core.want_update.store(false, SeqCst);
-        match self.core.updater.launch(self.shown()) { Ok(()) => self.quit(), Err(e) => self.core.updater.fail(e.text()) }
+        let core = self.core.clone();
+        spawn(move || { // najpierw pobieranie staje i zapisuje postęp, dopiero potem rusza instalator
+            let was = core.hold();
+            run(move |w| {
+                w.updating.set(false);
+                if w.quitting.get() { return }
+                match w.core.updater.launch(w.shown()) {
+                    Ok(()) => w.quit(),
+                    Err(e) => { let c = w.core.clone(); spawn(move || c.release(was)); w.core.updater.fail(e.text()) }
+                }
+            });
+        });
     }
 
     // ---- zamykanie
@@ -690,7 +701,7 @@ pub fn start(core: Arc<Core>, hidden: bool, ready: impl FnOnce(&Rc<Win>)) {
         let Ok(hwnd) = CreateWindowExW(WINDOW_EX_STYLE(0), &class("Okno"), &HSTRING::from(APP_NAME), WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, r.left, r.top, r.right - r.left, r.bottom - r.top, None, None, Some(inst), None) else { fatal("Nie udało się otworzyć okna.") };
         dress(hwnd, icon);
         let data = core.data.clone();
-        let win = Rc::new(Win { hwnd, icon, core, ui: OnceCell::new(), web: OnceCell::new(), waking: Cell::new(false), clip_tries: Cell::new(0), wanted: RefCell::new(String::new()), tester: RefCell::new(None), site: RefCell::new(None), site_at: Cell::new((false, [0; 4])), site_load: Cell::new(false), site_url: RefCell::default(), site_tries: Cell::new(0), site_file: Cell::new(false), site_nav: Cell::new(0), site_seen: Cell::new(false), web_shown: Cell::new(false), side: Cell::new(600), drag: Cell::new(false), busy: Cell::new(false), quitting: Cell::new(false), hinted: Cell::new(false), calm: Cell::new(0), upd_left: Cell::new(1), last_clip: RefCell::default(), last_url: RefCell::default(), data: data.clone() });
+        let win = Rc::new(Win { hwnd, icon, core, ui: OnceCell::new(), web: OnceCell::new(), waking: Cell::new(false), updating: Cell::new(false), clip_tries: Cell::new(0), wanted: RefCell::new(String::new()), tester: RefCell::new(None), site: RefCell::new(None), site_at: Cell::new((false, [0; 4])), site_load: Cell::new(false), site_url: RefCell::default(), site_tries: Cell::new(0), site_file: Cell::new(false), site_nav: Cell::new(0), site_seen: Cell::new(false), web_shown: Cell::new(false), side: Cell::new(600), drag: Cell::new(false), busy: Cell::new(false), quitting: Cell::new(false), hinted: Cell::new(false), calm: Cell::new(0), upd_left: Cell::new(1), last_clip: RefCell::default(), last_url: RefCell::default(), data: data.clone() });
         WIN.with(|w| *w.borrow_mut() = Some(win.clone()));
         if !hidden && !win.quiet() {
             // pokazuję dopiero zamalowane okno, żeby nie błysnęło na biało

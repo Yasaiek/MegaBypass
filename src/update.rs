@@ -100,6 +100,7 @@ impl Updater {
     }
     /// Uruchamia instalator, który poczeka, aż ten program się zamknie. Zaraz potem trzeba zakończyć program.
     pub fn launch(&self, shown: bool) -> R<()> {
+        if cfg!(debug_assertions) && std::env::var_os("MEGABYPASS_FAKE_UPDATE").is_some() { return Ok(()) }
         let s = lock(&self.s).clone();
         let Some((file, want)) = s.file.filter(|f| s.state == "ready" && sum(&f.0).is_ok_and(|x| x == f.1)) else { return Err(E::msg("instalator jest uszkodzony")) };
         let _ = want;

@@ -133,13 +133,14 @@ pub fn parse(url: &str) -> Option<(String, String)> {
 fn job_id(vid: &str, fmt: &str, quality: &str) -> String { if (fmt, quality) == ("mp4", "best") { vid.into() } else { format!("{vid}~{fmt}-{quality}") } }
 
 impl Films {
-    pub fn new(data: &std::path::Path, downloads: String, browser: Arc<dyn Browser>) -> Arc<Films> {
+    pub fn new(data: &std::path::Path, downloads: String, browser: Arc<dyn Browser>, paused: bool) -> Arc<Films> {
         let f = Arc::new(Films { browser, episodes: Default::default(), s: Default::default(), path: data.join("cda_kolejka.json"), downloads, slow: OnceLock::new(), adding: Mutex::new(()), resetting: AtomicBool::new(false) });
         for j in load_json(&f.path).as_ref().and_then(J::as_array).into_iter().flatten() { // niedokończone z poprzedniego razu
             if js(j, "id").is_empty() || js(j, "url").is_empty() || js(j, "dir").is_empty() { continue }
             f.push(js(j, "id"), js(j, "url"), js(j, "dir"), js(j, "series"), ji(j, "num"), hosts::clean_stream(&j["stream"]), js(j, "title"), js(j, "fmt"), js(j, "quality"));
             if !js(j, "series").is_empty() { f.episodes.reserve(js(j, "dir"), js(j, "series"), ji(j, "num")) }
         }
+        lock(&f.s).paused = paused;
         f.pump();
         f
     }
@@ -391,6 +392,13 @@ impl Films {
         lock(&self.s).paused = on;
         if on { self.halt() } else { self.pump() }
         json!({"ok": true, "paused": on})
+    }
+    pub fn paused(&self) -> bool { lock(&self.s).paused }
+    /// Staje i czeka, aż yt-dlp puści pliki.
+    pub fn hold(self: &Arc<Self>) {
+        self.pause(true);
+        let end = Instant::now() + Duration::from_secs(4);
+        while Instant::now() < end && lock(&self.s).jobs.iter().any(|j| lock(&j.m).run) { nap(0.05) }
     }
     pub fn reset(self: &Arc<Self>) -> J {
         self.resetting.store(true, SeqCst); // nic nowego nie rusza, dopóki sprzątam

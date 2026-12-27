@@ -69,8 +69,12 @@ impl Core {
         let mega = Engine::new(&api, data.clone(), downloads.clone(), films::episode_of);
         mega.proxy_ok.store(settings.on("smartproxy"), SeqCst);
         if !data.join("smartproxy.txt").exists() { let old = proxy::old_list(); if !old.is_empty() { mega.set_proxies(&old); } }
+        // przed aktualizacją zapisuję, co wstrzymał człowiek: reszta wraca sama
+        let held = settings.text("held");
+        if !held.is_empty() { settings.set("held", json!("")) }
+        if held.contains("mega") { mega.pause() }
         let links = Links::start(port, settings.clone(), Box::new(emit));
-        let films = Films::new(&data, downloads, links.clone());
+        let films = Films::new(&data, downloads, links.clone(), held.contains("films"));
         let slow = Slow::new();
         for s in [&mega.slow, &films.slow] { let w = slow.clone(); let _ = s.set(Box::new(move |id| w.why(id))); }
         let (m, f) = (mega.clone(), films.clone());
@@ -82,12 +86,32 @@ impl Core {
         let (t, u, set) = (proxy.clone(), proxy.clone(), settings.clone());
         // tylko gdy użytkownik pozwolił dopisywać proxy bez pytania
         let _ = mega.refill.set(Refill { start: Box::new(move |link| set.on("proxyAuto") && t.refill(link)), on: Box::new(move || u.running()) });
+        let web = Web::new(&data);
+        let w = web.clone();
+        let _ = proxy.sites.set(Box::new(move |p| w.learn(p)));
+        let (w, late) = (web.clone(), proxy.unshared());
+        if !late.is_empty() { spawn(move || for p in late { if !w.has(&p) { w.learn(&p); nap(0.1) } }) }
         mega.run();
-        Arc::new(Core { proxy, web: Web::new(&data), settings, data, mega, films, links, updater, hidden_start, want_update: Default::default(), updated_from: Default::default(), lang: Mutex::new(lang) })
+        Arc::new(Core { proxy, web, settings, data, mega, films, links, updater, hidden_start, want_update: Default::default(), updated_from: Default::default(), lang: Mutex::new(lang) })
     }
     /// Tekst w wybranym języku.
     pub fn tr(&self, text: &str) -> String { lock(&self.lang).1.get(text).and_then(J::as_str).unwrap_or(text).into() }
-    pub fn close(&self) { self.proxy.stop(); self.web.close(); self.films.close(); self.links.close(); self.mega.close() }
+    pub fn close(&self) { self.proxy.keep(); self.proxy.stop(); self.web.close(); self.films.close(); self.links.close(); self.mega.close() }
+    /// Przed instalacją nowej wersji wszystko staje i zapisuje postęp. Zwraca, co było już wstrzymane.
+    pub fn hold(&self) -> (bool, bool) {
+        let was = (self.mega.paused(), self.films.paused());
+        self.settings.set("held", json!(format!("{} {}", if was.0 { "mega" } else { "" }, if was.1 { "films" } else { "" })));
+        if !self.idle() { emit("log", json!({"type": "info", "text": "wstrzymuję pobieranie na czas aktualizacji"})) }
+        self.proxy.keep();
+        std::thread::scope(|s| { s.spawn(|| self.films.hold()); self.mega.hold() });
+        was
+    }
+    /// Aktualizacja się nie zaczęła: wraca wszystko, co szło wcześniej.
+    pub fn release(&self, was: (bool, bool)) {
+        self.settings.set("held", json!(""));
+        self.mega.unhold(was.0);
+        self.films.pause(was.1);
+    }
     pub fn idle(&self) -> bool { !self.mega.busy() && self.films.empty() && !self.proxy.running() && !self.web.running() && !self.web.open.load(SeqCst) }
 
     /// Porządki zaraz po starcie zwykłej kopii.
@@ -104,7 +128,7 @@ impl Core {
     pub fn save_settings(&self, values: &J) {
         let before = self.settings.on("autostart");
         let mut v = values.as_object().cloned().unwrap_or_default();
-        for k in ["hiddenStart", "updatedFrom", "version", "lastVersion", "win"] { v.remove(k); }
+        for k in ["hiddenStart", "updatedFrom", "version", "lastVersion", "win", "held"] { v.remove(k); }
         self.settings.update(v);
         self.mega.proxy_ok.store(self.settings.on("smartproxy"), SeqCst);
         let now = self.settings.on("autostart");
@@ -138,6 +162,7 @@ impl Core {
                         else if !self.updater.can_install { window::open(&format!("https://github.com/{}/releases/latest", update::REPO)) }
                         else { self.updater.check(true) }
                     }
+                    "try" if cfg!(debug_assertions) => window::run(|w| w.update_now()), // testy: bez prawdziwego instalatora
                     _ => {}
                 }
                 self.updater.state()
@@ -179,9 +204,10 @@ impl Core {
             "proxyStop" => { self.proxy.stop(); ok() }
             "proxyState" => self.proxy.state(),
             "proxyRows" => self.proxy.rows(ji(&a, "run") as u64, ji(&a, "from") as usize),
-            "proxyApply" => return later(Box::new(move || me.proxy.apply())),
+            "proxyApply" => return later(Box::new(move || me.proxy.apply_all())),
             "proxyTester" => { window::run(|w| w.show_tester()); ok() }
             "proxyUrl" => return later(Box::new(move || match crate::net::open(js(&a, "url"), &[], None, 20.0).and_then(|(_, mut r)| Ok(r.read_all(5_000_000)?)) { Ok(b) => json!({"ok": true, "text": String::from_utf8_lossy(&b)}), Err(e) => json!({"ok": false, "error": e.text()}) })),
+            "megaSame" => self.mega.same_jobs(&a["links"]),
             "webState" => self.web.state(),
             "webSave" => self.web.remember(&a),
             "webTest" => self.web.test(&a, &format!("{}\n{}", self.mega.proxy_lines(), a.get("shared").and_then(J::as_str).map_or_else(|| js(&self.proxy.config(), "proxies").to_string(), String::from))),

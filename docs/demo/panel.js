@@ -4,10 +4,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const LABEL = {
   wait: 'czeka', run: 'bypass.city…', captcha: 'kliknij captchę', read: 'czytam pastę…', send: 'wysyłam…',
-  ok: 'pobieram', chain: 'idę dalej', err: 'błąd', other: 'brak mega', hold: 'czeka', off: 'pominięty', cda: 'pobieram film', got: 'pobrane', ask: 'który odcinek?',
+  ok: 'pobieram', chain: 'idę dalej', err: 'błąd', other: 'brak mega', hold: 'czeka', off: 'pominięty', dup: 'anulowany', cda: 'pobieram film', got: 'pobrane', ask: 'który odcinek?',
 };
-const ICON = { wait: '⏳', run: '◌', captcha: '👆', read: '◌', send: '◌', ok: '⬇', chain: '↳', err: '✖', other: '?', hold: '⏸', off: '⏭', cda: '⬇', got: '✔', ask: '?' };
-const FINISHED = ['err', 'other', 'chain', 'off', 'got'];
+const ICON = { wait: '⏳', run: '◌', captcha: '👆', read: '◌', send: '◌', ok: '⬇', chain: '↳', err: '✖', other: '?', hold: '⏸', off: '⏭', dup: '⏭', cda: '⬇', got: '✔', ask: '?' };
+const FINISHED = ['err', 'other', 'chain', 'off', 'got', 'dup'];
 
 let P = null;
 const items = [];
@@ -454,6 +454,31 @@ function destReady() {
   return false;
 }
 
+/** Ten sam link nie pobiera się dwa razy: zostaje pierwszy wiersz, a powtórka jest anulowana. true: nie ma już czego dodawać. */
+async function dropSame(it) {
+  const seen = new Set(), mine = it.jobs || [];
+  let busy = [];
+  if (P.name === 'app') { try { busy = await P.appCall('megaSame', { links: it.mega }); } catch (e) { /* silnik i tak drugi raz nie doda */ } }
+  const others = items.filter((i) => i !== it && ['send', 'hold', 'ask', 'ok'].includes(i.status));
+  const adopt = [], keep = [];
+  it.mega.forEach((u, n) => {
+    const k = MB.norm(u), job = busy[n];
+    if (seen.has(k)) return;
+    seen.add(k);
+    if (others.some((i) => (i.status !== 'ok' ? items.indexOf(i) < items.indexOf(it) : !(i.jobs || []).length || (i.jobs || []).some((id) => liveJobs.has(id))) && i.mega.some((x) => MB.norm(x) === k))) return;
+    // zadanie bez wiersza na liście, np. program zamknął się tuż po dodaniu: przejmuję je zamiast pobierać od nowa
+    if (job && !mine.includes(job)) { if (!items.some((i) => i !== it && (i.jobs || []).includes(job))) adopt.push(job); return; }
+    keep.push(n);
+  });
+  if (keep.length === it.mega.length) return false;
+  if (it.eps && it.eps.length === it.mega.length) it.eps = keep.map((n) => it.eps[n]);
+  if (keep.length) { it.mega = keep.map((n) => it.mega[n]); return false; }
+  if (adopt.length) { it.jobs = adopt; set(it, 'ok', 'ten link już się pobiera'); return true; }
+  set(it, 'dup', 'ten link już się pobiera, więc drugi raz go nie biorę');
+  log('warn', `powtórzony link anulowany: ${short(it.src)}`);
+  return true;
+}
+
 async function deliver(it, mega) {
   if (mega) it.mega = mega;
   if (it.status !== 'ask') set(it, 'send', '');
@@ -461,6 +486,7 @@ async function deliver(it, mega) {
   if (it.dest.anime && !where) {
     set(it, 'err', NO_BASE); log('err', NO_BASE); return;
   }
+  if (await dropSame(it)) return;
   try {
     const { sort, series, del } = it.dest;
     let extra = sort ? '&sort=' + (sort === true ? Object.keys(SORTS).join(',') : sort) + (del ? '&del=' + encodeURIComponent(del) : '') : '';
@@ -515,6 +541,7 @@ let quietUntil = 0;          // po resecie: chwila ciszy, aż silnik posprząta
 let skipSeen = null;         // ile plików silnik już pominął (żeby meldować tylko nowe)
 let noticeSeq = null;        // ostatni pokazany komunikat silnika
 let dlPaused = false;
+let liveJobs = new Set(); // zadania mega, które jeszcze się pobierają
 
 const fmtSize = (b) => {
   if (!b || b <= 0) return '';
@@ -770,6 +797,7 @@ function paintDownloads(j) {
   }
 
   // silnik melduje, gdy cały link jest pobrany i rozłożony
+  liveJobs = new Set((j.jobs || []).filter((x) => x.state === 'run').map((x) => x.id));
   for (const job of j.jobs || []) {
     const mine = items.find((i) => (i.jobs || []).includes(job.id));
     if (mine && job.name && !mine.title && !mine.name && mine.jobs.length === 1) { mine.title = job.name; paint(mine); saveSoon(); }
@@ -1092,6 +1120,9 @@ async function startCda(it) {
   try {
     const r = await P.appCall('cdaAdd', { url: it.src, dir, series: it.dest.series, skip: skipFor(it.dest, it), start: it.dest.start, fmt: it.dest.fmt, quality: it.dest.quality, stream: it.stream, title: it.title, num: it.num || 0 });
     if (r.have) { it.retry = ''; set(it, 'got', r.error); return; }
+    if (r.ok && items.some((i) => i !== it && i.status === 'cda' && i.cda === r.id)) {
+      it.retry = ''; set(it, 'dup', 'ten film już się pobiera, więc drugi raz go nie biorę'); log('warn', `powtórzony link anulowany: ${short(it.src)}`); return;
+    }
     if (!r.ok) { it.retry = ''; it.tries = 0; set(it, 'err', `${site}: ${r.error}`); log('err', `„${label(it)}” — ${it.msg}`); return; }
     it.cda = r.id;
     if (r.name) it.name = r.name;
@@ -1511,6 +1542,15 @@ async function pxApply() {
   } catch (e) { log('err', 'SmartProxy: ' + (e.message || e)); } finally { pxBusy = false; }
 }
 
+const PX_SHORT = 6;
+let pxOpen = false, pxTopKey = '', pxLast = null;
+/** Pola z długą listą: zwinięte pokazują kilka linii, rozwinięte prawie całe okno. */
+function paintUnfold() {
+  for (const b of document.querySelectorAll('.unfold')) {
+    const el = $(b.dataset.for), on = el.classList.contains('tall');
+    b.textContent = T(on ? 'zwiń listę' : 'rozwiń listę'); b.setAttribute('aria-expanded', String(on)); b.hidden = el.hidden;
+  }
+}
 function pxPaint(s) {
   $('pxResult').hidden = !s.total;
   $('pxPhase').textContent = s.running ? T(s.phase) : '';
@@ -1519,9 +1559,21 @@ function pxPaint(s) {
   setStat('pxOk', s.ok);
   setStat('pxSlow', s.slow);
   setStat('pxBad', s.bad);
+  pxLast = s;
+  const all = s.top || [], key = JSON.stringify([all, pxOpen, LANG]);
+  $('pxMore').hidden = all.length <= PX_SHORT;
+  $('pxMore').textContent = pxOpen ? T('zwiń listę') : T(`pokaż wszystkie: ${all.length}`);
+  $('pxMore').setAttribute('aria-expanded', String(pxOpen));
+  $('pxTop').classList.toggle('open', pxOpen);
+  if (key !== pxTopKey) { pxTopKey = key; pxRows(pxOpen ? all : all.slice(0, PX_SHORT)); }
+  $('pxStart').textContent = T(s.running ? 'zatrzymaj' : 'testuj proxy');
+  $('pxApply').disabled = s.running || !s.ok;
+}
+function pxRows(list) {
   $('pxTop').textContent = '';
-  for (const t of s.top) {
+  for (const t of list) {
     const row = document.createElement('div');
+    if (t.slow) { row.className = 'slow'; row.title = T('za wolne do pobierania, dobre do stron'); }
     for (const v of [t.proxy, t.kind, t.speed ? fmtSpeed(t.speed) : T('działa')]) {
       const c = document.createElement('span');
       c.textContent = v;
@@ -1529,8 +1581,6 @@ function pxPaint(s) {
     }
     $('pxTop').append(row);
   }
-  $('pxStart').textContent = T(s.running ? 'zatrzymaj' : 'testuj proxy');
-  $('pxApply').disabled = s.running || !s.ok;
 }
 
 async function pxPoll() {
@@ -1564,6 +1614,9 @@ async function pxBoot(auto) {
   $('pxList').addEventListener('input', pxCount);
   ['pxList', 'pxLink', 'pxMin'].forEach((id) => $(id).addEventListener('input', saveProxySoon));
   $('pxStart').addEventListener('click', pxStart);
+  $('pxMore').addEventListener('click', () => { pxOpen = !pxOpen; if (pxLast) pxPaint(pxLast); });
+  document.querySelectorAll('.unfold').forEach((b) => b.addEventListener('click', () => { $(b.dataset.for).style.height = ''; $(b.dataset.for).classList.toggle('tall'); paintUnfold(); }));
+  paintUnfold();
   $('pxApply').addEventListener('click', pxApply);
   $('pxFiles').addEventListener('click', async () => {
     try {
@@ -1582,6 +1635,8 @@ async function pxBoot(auto) {
     $('pxMin').value = i.min_kbs;
     pxCount();
   } catch (e) { log('warn', 'tester proxy: ' + (e.message || e)); }
+  // wyniki sprzed zamknięcia programu
+  try { const s = await P.appCall('proxyState'); if (s && !pxRunning && (s.ok || s.slow)) pxPaint(s); } catch (e) { /* pusto */ }
   setInterval(pxPoll, 700);
 }
 
@@ -1603,6 +1658,7 @@ function changeMode() {
 }
 
 // ----------------------------------------------------------------- sterowanie
+let again = 0; // ile linków z ostatniego dodania było już na liście
 function enqueue(text, auto) {
   let fresh = MB.parseInput(text);
   // ze schowka biorę tylko to, co znam: mega, skracacze i pasty
@@ -1613,10 +1669,12 @@ function enqueue(text, auto) {
   }
   let added = 0;
   let fixed = 0;
+  again = 0;
   const want = getDest();
   for (const src of fresh) {
     // ten sam film w innym formacie albo jakości to osobna pozycja
-    if (items.some((i) => MB.norm(i.src) === MB.norm(src) && !FINISHED.includes(i.status) && (!isFilm(i) || sameFilm(i.dest, want)))) continue;
+    // złapane samo (ze strony, ze schowka) nie wraca też wtedy, gdy jest już pobrane; ręcznie można pobrać jeszcze raz
+    if (items.some((i) => MB.norm(i.src) === MB.norm(src) && (!FINISHED.includes(i.status) || (auto && i.status === 'got')) && (!isFilm(i) || sameFilm(i.dest, want)))) { again++; continue; }
     const broken = brokenFor({ url: src });
     if (broken) {
       if (isFilm(broken)) broken.dest = { ...broken.dest, fmt: want.fmt, quality: want.quality };
@@ -1628,6 +1686,7 @@ function enqueue(text, auto) {
   }
   if (added) log('info', `${auto ? 'ze schowka' : 'dodano'}: ${added} ${pl(added, 'link', 'linki', 'linków')}`);
   if (fixed) log('info', `ponawiam nieudane: ${fixed}`);
+  if (again) log('info', `pominięte, bo już są na liście: ${again}`);
   summary();
   return added;
 }

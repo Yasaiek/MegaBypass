@@ -1,18 +1,21 @@
 //! Tester proxy: czy mega przez nie działa i jak szybko. Działające trafiają do SmartProxy.
 use crate::{mega::Engine, net::{self, E, Proxy, R}, util::*};
 use serde_json::json;
-use std::{collections::VecDeque, path::PathBuf, sync::{atomic::{AtomicBool, Ordering::SeqCst}, Arc, Condvar, Mutex}, time::{Duration, Instant}};
+use std::{path::PathBuf, sync::{atomic::{AtomicBool, Ordering::SeqCst}, Arc, Condvar, Mutex}, time::{Duration, Instant}};
 
 const PROBE: u64 = 16 * 1024; // mały kawałek: "czy w ogóle pobiera"
-pub fn defaults() -> J { json!({"link": "", "proxies": "", "kind": "Auto", "threads": 20, "timeout": 10, "seconds": 8, "max_mb": 8, "min_kbs": 250, "speed_slots": 3, "ssl": false, "baseline": true, "api": true, "fmt": "MegaBasterd"}) }
+pub fn defaults() -> J { json!({"link": "", "proxies": "", "kind": "Auto", "threads": 20, "timeout": 10, "seconds": 8, "max_mb": 8, "min_kbs": 250, "speed_slots": 3, "fast": true, "ssl": false, "baseline": true, "api": true, "fmt": "MegaBasterd"}) }
 fn code_text(c: i64) -> String {
     match c { -2 => "złe argumenty", -3 => "serwer zajęty (EAGAIN)", -4 => "rate limit", -6 => "za dużo połączeń z tego IP", -9 => "plik/folder nie istnieje", -11 => "brak dostępu", -14 => "zły klucz", -16 => "link zablokowany", -17 => "limit transferu (EOVERQUOTA)", -18 => "plik chwilowo niedostępny", c => return format!("błąd {c}") }.into()
 }
-struct Cfg { threads: usize, timeout: f64, seconds: f64, max: u64, min: f64, slots: usize, ssl: bool, base: bool, api: bool }
+struct Cfg { fast: bool, threads: usize, timeout: f64, seconds: f64, max: u64, min: f64, slots: usize, ssl: bool, base: bool, api: bool }
 impl Cfg {
     fn new(c: &J) -> Cfg {
         let n = |k: &str, a: f64, b: f64| c.get(k).and_then(|v| v.as_f64().or_else(|| v.as_str()?.replace(',', ".").parse().ok())).unwrap_or(defaults()[k].as_f64().unwrap_or(1.0)).clamp(a, b);
-        Cfg { threads: n("threads", 1.0, 200.0) as usize, timeout: n("timeout", 1.0, 120.0), seconds: n("seconds", 1.0, 120.0), max: (n("max_mb", 0.1, 1024.0) * 1048576.0) as u64, min: n("min_kbs", 1.0, 1e9) * 1024.0, slots: n("speed_slots", 1.0, 50.0) as usize, ssl: jb(c, "ssl"), base: jb(c, "baseline"), api: jb(c, "api") }
+        let fast = jb(c, "fast");
+        // „najszybciej”: tyle naraz, ile zwykły komputer i router spokojnie uniosą, i krótsze pomiary
+        let n = |k: &str, a: f64, b: f64| match k { "threads" if fast => 250.0, "timeout" if fast => 7.0, "seconds" if fast => n(k, a, b).min(4.0), "max_mb" if fast => n(k, a, b).min(3.0), "speed_slots" if fast => 6.0, _ => n(k, a, b) };
+        Cfg { fast, threads: n("threads", 1.0, 400.0) as usize, timeout: n("timeout", 1.0, 120.0), seconds: n("seconds", 1.0, 120.0), max: (n("max_mb", 0.1, 1024.0) * 1048576.0) as u64, min: n("min_kbs", 1.0, 1e9) * 1024.0, slots: n("speed_slots", 1.0, 50.0) as usize, ssl: jb(c, "ssl"), base: jb(c, "baseline"), api: jb(c, "api") }
     }
 }
 
@@ -181,10 +184,10 @@ fn test(p: Option<&Proxy>, t: &Target, c: &Cfg, stop: &AtomicBool, slots: &Slots
 
 // ------------------------------------------------------------------ wspólny stan dla panelu i osobnego okna
 #[derive(Default)]
-struct S { running: bool, phase: String, total: usize, error: String, size: u64, rows: Vec<Row>, apply: J, run: u64 }
-pub struct Tester { path: PathBuf, data: PathBuf, engine: Arc<Engine>, s: Mutex<S>, stop: Mutex<Arc<AtomicBool>> }
+struct S { running: bool, phase: String, total: usize, error: String, size: u64, rows: Vec<Row>, apply: J, run: u64, auto: bool, cut: bool }
+pub struct Tester { path: PathBuf, data: PathBuf, engine: Arc<Engine>, s: Mutex<S>, stop: Mutex<Arc<AtomicBool>>, pub sites: std::sync::OnceLock<Box<dyn Fn(&Proxy) + Send + Sync>> }
 impl Tester {
-    pub fn new(data: &std::path::Path, engine: Arc<Engine>) -> Arc<Tester> { Arc::new(Tester { path: data.join("proxy_tester.json"), data: data.into(), engine, s: Default::default(), stop: Default::default() }) }
+    pub fn new(data: &std::path::Path, engine: Arc<Engine>) -> Arc<Tester> { let s = Mutex::new(restore(data)); Arc::new(Tester { path: data.join("proxy_tester.json"), data: data.into(), engine, s, stop: Default::default(), sites: Default::default() }) }
     pub fn config(&self) -> J {
         let mut c = defaults();
         if let Some(J::Object(m)) = load_json(&self.path) { for (k, v) in m { c[&k] = v } }
@@ -195,7 +198,7 @@ impl Tester {
         let mut c = self.config();
         for k in ["link", "proxies"] { if let Some(v) = new.get(k).and_then(J::as_str) { c[k] = json!(v.trim()) } }
         for k in ["threads", "timeout", "seconds", "max_mb", "min_kbs", "speed_slots"] { if let Some(n) = new.get(k).and_then(loose_int) { c[k] = json!(n.max(1)) } }
-        for k in ["ssl", "baseline", "api"] { if let Some(J::Bool(b)) = new.get(k) { c[k] = json!(b) } }
+        for k in ["ssl", "baseline", "api", "fast"] { if let Some(J::Bool(b)) = new.get(k) { c[k] = json!(b) } }
         for (k, ok) in [("kind", &["Auto", "HTTP", "SOCKS5", "SOCKS4"][..]), ("fmt", &["MegaBasterd", "ip:port", "typ://ip:port"])] { if ok.contains(&js(new, k)) { c[k] = new[k].clone() } }
         match save(&self.path, &serde_json::to_string_pretty(&c).unwrap_or_default()) { Ok(()) => json!({"ok": true}), Err(e) => json!({"ok": false, "error": io_text(&e)}) }
     }
@@ -230,17 +233,17 @@ impl Tester {
     fn go(self: &Arc<Self>, c: J, text: String, kind: &'static str, count: usize, auto: bool, enough: usize) {
         let stop = Arc::new(AtomicBool::new(false));
         *lock(&self.stop) = stop.clone();
-        { let mut s = lock(&self.s); *s = S { running: true, phase: "zaczynam…".into(), total: count, run: s.run + 1, ..Default::default() } }
+        { let mut s = lock(&self.s); *s = S { running: true, phase: "zaczynam…".into(), total: count, auto, run: s.run + 1, ..Default::default() } }
         let me = self.clone();
         spawn(move || {
-            if let Err(e) = me.run(&c, &text, kind, enough, &stop) { lock(&me.s).error = e.text() }
+            if let Err(e) = me.run(&c, &text, kind, enough, auto, &stop) { lock(&me.s).error = e.text() }
             if auto && !me.good().is_empty() { lock(&me.s).phase = "wpisuję do SmartProxy…".into(); me.apply(); }
             let mut s = lock(&me.s);
             s.phase = if stop.load(SeqCst) { "przerwane" } else { "koniec" }.into();
             s.running = false;
         });
     }
-    fn run(&self, c: &J, text: &str, kind: &str, enough: usize, stop: &AtomicBool) -> R<()> {
+    fn run(&self, c: &J, text: &str, kind: &str, enough: usize, auto: bool, stop: &AtomicBool) -> R<()> {
         let cfg = Cfg::new(c);
         let phase = |t: &str| lock(&self.s).phase = t.into();
         if !net::list_urls(text).is_empty() { phase("Pobieram listy proxy…") }
@@ -253,17 +256,48 @@ impl Tester {
         let slots = Slots(Mutex::new(cfg.slots), Condvar::new());
         let ok = std::sync::atomic::AtomicUsize::new(0);
         let add = |r: Row| if r.status != "stop" {
-            if r.status == "ok" && r.proxy.is_some() { ok.fetch_add(1, SeqCst); if enough > 0 { if let Some(p) = &r.proxy { self.engine.add_proxy(p) } } }
+            if let Some(p) = &r.proxy {
+                if r.status == "ok" { ok.fetch_add(1, SeqCst); if auto { self.engine.add_proxy(p) } }
+                if auto && matches!(r.status, "ok" | "slow") { self.share(p) } // stronom wystarczy też wolne
+            }
             lock(&self.s).rows.push(r)
         };
-        if cfg.base && !stop.load(SeqCst) { phase("Test bez proxy (dla porównania)…"); add(test(None, &t, &cfg, stop, &slots)) }
+        if cfg.base && !stop.load(SeqCst) { phase("Test bez proxy (dla porównania)…");
+            let r = test(None, &t, &cfg, stop, &slots);
+            // tyle pomiarów naraz, żeby łącza starczyło każdemu z dużym zapasem
+            if let Some(v) = r.speed.filter(|_| cfg.fast) { *lock(&slots.0) = ((v / cfg.min / 3.0) as usize).clamp(3, 20) }
+            add(r)
+        }
         phase("Testuję proxy…");
         let n = cfg.threads.min(items.len());
-        let left = Mutex::new(VecDeque::from(items));
-        std::thread::scope(|s| for _ in 0..n {
-            s.spawn(|| while !stop.load(SeqCst) && (enough == 0 || ok.load(SeqCst) < enough) { let Some(p) = ({ lock(&left).pop_front() }) else { return }; add(test(Some(&p), &t, &cfg, stop, &slots)) });
+        let sieve = if cfg.fast { net::Sieve::new(vec![], items) } else { net::Sieve::new(items, vec![]) };
+        let over = || stop.load(SeqCst) || enough > 0 && ok.load(SeqCst) >= enough;
+        let dead = |p: Proxy, e: E| if !stop.load(SeqCst) { let mut r = Row::new(Some(&p)); (r.dead, r.note) = (true, e.text()); add(r) };
+        std::thread::scope(|s| {
+            sieve.run(s, &over, &dead);
+            for _ in 0..n {
+                let work = || while let Some(p) = sieve.next(&over) { add(test(Some(&p), &t, &cfg, stop, &slots)) };
+                let _ = std::thread::Builder::new().spawn_scoped(s, work);
+            }
         });
         Ok(())
+    }
+    /// Zamykanie i aktualizacja: to, co już sprawdzone, trafia na dysk, a działające od razu do pobierania.
+    pub fn keep(&self) {
+        let now = { let mut s = lock(&self.s); s.cut |= s.running; s.running && s.auto };
+        if now && !self.good().is_empty() { self.apply(); }
+        let s = lock(&self.s);
+        let rows: Vec<J> = s.rows.iter().filter(|r| matches!(r.status, "ok" | "slow")).filter_map(|r| { let p = r.proxy.as_ref()?; Some(json!([p.as_line(), p.kind, r.status, r.speed])) }).collect();
+        let _ = save(&self.data.join(RESULTS), &json!({"cut": s.cut && s.auto, "rows": rows}).to_string());
+    }
+    /// Znalezione tuż przed zamknięciem, gdy test przerwano: strony mogły ich jeszcze nie dostać.
+    pub fn unshared(&self) -> Vec<Proxy> { let s = lock(&self.s); if s.cut { s.rows.iter().filter_map(|r| r.proxy.clone()).collect() } else { vec![] } }
+    fn share(&self, p: &Proxy) { if let Some(f) = self.sites.get() { f(p) } }
+    /// Przycisk: działające do pobierania i do stron.
+    pub fn apply_all(&self) -> J {
+        let all: Vec<Proxy> = lock(&self.s).rows.iter().filter(|r| matches!(r.status, "ok" | "slow")).filter_map(|r| r.proxy.clone()).collect();
+        for p in &all { self.share(p) }
+        self.apply()
     }
     pub fn stop(&self) { lock(&self.stop).store(true, SeqCst) }
     pub fn running(&self) -> bool { lock(&self.s).running }
@@ -277,11 +311,11 @@ impl Tester {
         let s = lock(&self.s);
         let rows = || s.rows.iter().filter(|r| r.proxy.is_some());
         let count = |k: &str| rows().filter(|r| r.status == k).count();
-        let mut top: Vec<&Row> = rows().filter(|r| r.status == "ok").collect();
+        let mut top: Vec<&Row> = rows().filter(|r| matches!(r.status, "ok" | "slow")).collect();
         top.sort_by(|a, b| b.speed.unwrap_or(0.0).total_cmp(&a.speed.unwrap_or(0.0)));
         let (all, ok, slow) = (rows().count(), count("ok"), count("slow"));
         json!({"running": s.running, "phase": s.phase, "total": s.total, "done": all, "ok": ok, "slow": slow, "bad": all - ok - slow, "base": s.rows.iter().find(|r| r.proxy.is_none()).and_then(|r| r.speed), "error": s.error, "apply": s.apply,
-            "top": top.iter().take(6).map(|r| { let p = r.proxy.as_ref().unwrap(); json!({"proxy": p.label(), "kind": p.kind, "speed": r.speed.unwrap_or(0.0)}) }).collect::<Vec<_>>()})
+            "top": top.iter().take(500).map(|r| { let p = r.proxy.as_ref().unwrap(); json!({"proxy": p.label(), "kind": p.kind, "speed": r.speed.unwrap_or(0.0), "slow": r.status == "slow"}) }).collect::<Vec<_>>()})
     }
     /// Dla osobnego okna: wyniki od numeru from.
     pub fn rows(&self, run: u64, from: usize) -> J {
@@ -307,6 +341,19 @@ impl Tester {
         lock(&self.s).apply = out.clone();
         out
     }
+}
+const RESULTS: &str = "proxy_wyniki.json";
+/// Wyniki z poprzedniego uruchomienia: panel pokazuje je od razu.
+fn restore(data: &std::path::Path) -> S {
+    let Some(d) = load_json(&data.join(RESULTS)) else { return S::default() };
+    let rows: Vec<Row> = jlist(&d, "rows").iter().filter_map(|x| {
+        let p = net::parse_list(x[0].as_str()?, x[1].as_str()?).0.into_iter().next()?;
+        let mut r = Row::new(Some(&p));
+        (r.status, r.speed) = (if x[2] == "slow" { "slow" } else { "ok" }, x[3].as_f64());
+        Some(r)
+    }).collect();
+    if rows.is_empty() { return S::default() }
+    S { phase: "koniec".into(), total: rows.len(), cut: jb(&d, "cut"), run: 1, rows, ..Default::default() }
 }
 /// Kilka plików .txt -> jeden tekst z nagłówkami "# plik: ...".
 pub fn read_files(paths: &[PathBuf]) -> J {

@@ -78,7 +78,13 @@
   MB.isVideo = (url) => MB.isCda(url) || MB.isVk(url) || !!MB.host(url);
   /** mega | cda | vk | host (→ lista hosty.js) | short (→ bypass.city) | paste (→ czytam stronę) | other */
   MB.kind = (url) => (MB.isMega(url) ? 'mega' : MB.isCda(url) ? 'cda' : MB.isVk(url) ? 'vk' : MB.host(url) ? 'host' : MB.isShortener(url) ? 'short' : MB.isPaste(url) ? 'paste' : 'other');
-  MB.norm = (url) => String(url).trim().replace(/\/+$/, '').toLowerCase();
+  /** Ten sam plik mega bywa zapisany na kilka sposobów (/file/, #!, embed, mega.co.nz), a w kodzie i kluczu liczy się wielkość liter. */
+  const MEGA_ID = /^https?:\/\/mega(?:\.co)?\.nz\/(?:embed\/?)?(?:#(F?)!|(file|folder)\/|)([\w-]+)(?:[#!]([\w-]+))?(?:(?:\/(?:file|folder)\/|[!?])([\w-]+))?/i;
+  MB.norm = (url) => {
+    const m = String(url).trim().match(MEGA_ID);
+    if (m) return `mega:${m[1] || /^folder$/i.test(m[2] || '') ? 'd' : 'f'}:${m[3]}:${m[4] || ''}:${m[5] || ''}`;
+    return String(url).trim().replace(/\/+$/, '').toLowerCase();
+  };
 
   /** Linki wklejone przez użytkownika: oddzielone przecinkami, liniami, spacjami albo sklejone jeden za drugim. */
   MB.parseInput = (text) => {

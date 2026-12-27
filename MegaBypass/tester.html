@@ -32,6 +32,7 @@
     #status { flex: 1; min-width: 200px; user-select: text; }
     .pxbar { margin: 0; }
     button { padding: 8px 14px; }
+    input:disabled { opacity: .4; cursor: default; }
   </style>
 </head>
 <body>
@@ -47,6 +48,7 @@
     <label><span data-t>OK od (KB/s)</span><input id="min_kbs" type="text" inputmode="numeric"></label>
   </div>
   <div class="checks">
+    <label class="check"><input id="fast" type="checkbox"><span data-t>najszybciej, jak się da</span></label>
     <label class="check"><input id="api" type="checkbox"><span data-t>sprawdzaj też API mega przez proxy</span></label>
     <label class="check"><input id="baseline" type="checkbox"><span data-t>najpierw test bez proxy (dla porównania)</span></label>
     <label class="check"><input id="ssl" type="checkbox"><span data-t>pobieraj po HTTPS</span></label>

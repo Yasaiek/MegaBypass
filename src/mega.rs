@@ -246,13 +246,13 @@ struct Ban { until: Instant, at: Instant, fails: usize }
 pub struct Refill { pub start: Box<dyn Fn(&str) -> bool + Send + Sync>, pub on: Box<dyn Fn() -> bool + Send + Sync> }
 enum Route { Direct, Via(Proxy), Wait, Full }
 pub type EpisodeOf = fn(&str, &str) -> i64;
-pub struct Engine { pub api: String, data: PathBuf, default_dir: String, episode_of: EpisodeOf, s: Mutex<S>, stopping: AtomicBool, resume: AtomicBool, dirty: AtomicBool, seq: AtomicI64, api_seq: AtomicU64, bytes: AtomicU64, progress: Mutex<Instant>,
+pub struct Engine { pub api: String, data: PathBuf, default_dir: String, episode_of: EpisodeOf, s: Mutex<S>, stopping: AtomicBool, resume: AtomicBool, held: AtomicBool, adding: Mutex<()>, dirty: AtomicBool, seq: AtomicI64, api_seq: AtomicU64, bytes: AtomicU64, progress: Mutex<Instant>,
     pub proxy_ok: AtomicBool, pub lang: RwLock<String>, pub slow: OnceLock<Box<dyn Fn(&str) -> String + Send + Sync>>, pub refill: OnceLock<Refill> }
 type Eng = Arc<Engine>;
 
 impl Engine {
     pub fn new(api: &str, data: PathBuf, default_dir: String, episode_of: EpisodeOf) -> Eng {
-        let e = Arc::new(Engine { api: api.into(), data, default_dir, episode_of, s: Default::default(), stopping: AtomicBool::new(false), resume: AtomicBool::new(true), dirty: AtomicBool::new(false),
+        let e = Arc::new(Engine { api: api.into(), data, default_dir, episode_of, s: Default::default(), stopping: AtomicBool::new(false), resume: AtomicBool::new(true), held: AtomicBool::new(false), adding: Mutex::new(()), dirty: AtomicBool::new(false),
             seq: AtomicI64::new((unix() * 1000.0) as i64 % 1_000_000_000), api_seq: AtomicU64::new(random() % (1 << 31)), bytes: AtomicU64::new(0), progress: Mutex::new(Instant::now()), proxy_ok: AtomicBool::new(false), lang: RwLock::new("pl".into()), slow: OnceLock::new(), refill: OnceLock::new() });
         e.load_proxies(&[]);
         if let Some(J::Array(rows)) = load_json(&e.state_file()) {
@@ -895,7 +895,7 @@ impl Engine {
         match path.split('?').next().unwrap_or("").trim_matches('/') {
             "ping" => json!({"ok": true, "app": "MegaBypass", "ready": true, "visible": false, "defaultPath": self.default_dir}),
             "add" => self.add(&q, body),
-            "control" => { match g("do") { "pause" => self.resume.store(false, SeqCst), "resume" => self.resume.store(true, SeqCst), _ => {} } json!({"ok": true}) }
+            "control" => { match g("do") { "pause" => self.resume.store(false, SeqCst), "resume" => self.go_on(), _ => {} } json!({"ok": true}) }
             "downloads" => self.downloads(),
             "smartproxy" => if method == "POST" { self.set_proxies(body) } else { self.proxy_state() },
             p @ ("sortscan" | "sortrun") => {
@@ -913,7 +913,7 @@ impl Engine {
         let bad = |s: String| json!({"ok": false, "error": s});
         let g = |k: &str| q.get(k).map_or("", |s| s.trim());
         let mut seen = HashSet::new();
-        let links: Vec<String> = all(r#"(?i)(?:https?://)?mega(?:\.co)?\.nz/(?:(?:embed/?)?(?:#F?!|file/|folder/)|embed/)[^\s"'<>]+"#, body).into_iter().map(|m| m[0].clone()).filter(|l| seen.insert(l.clone())).collect();
+        let links: Vec<String> = all(r#"(?i)(?:https?://)?mega(?:\.co)?\.nz/(?:(?:embed/?)?(?:#F?!|file/|folder/)|embed/)[^\s"'<>]+"#, body).into_iter().map(|m| m[0].clone()).filter(|l| seen.insert(link_id(l))).collect();
         if links.is_empty() { return bad("brak linków mega".into()) }
         let base = if g("path").is_empty() { self.default_dir.clone() } else { g("path").into() };
         let series = g("anime");
@@ -925,17 +925,33 @@ impl Engine {
         let sort: Vec<String> = if series.is_empty() { g("sort").split(',').filter(|o| so::OPTIONS.contains(o)).map(String::from).collect() } else { vec![] };
         if sort.len() == so::OPTIONS.len() { let _ = so::migrate_old(&base, &|b| self.numbers(b)); }
         let t = local_time();
-        let mut ids = vec![];
+        let (mut ids, mut again) = (vec![], 0);
+        let _one = lock(&self.adding);
         for (i, link) in links.iter().enumerate() {
+            if let Some(id) = self.same(link) { ids.push(id); again += 1; continue } // ten sam link już się pobiera
             let id = format!("{:04}{:02}{:02}-{:02}{:02}{:02}-{}", t[0], t[1], t[2], t[3], t[4], t[5], self.id());
             let n = NewJob { sort: sort.clone(), series: series.into(), ep: eps.get(i).copied().unwrap_or(0), skip: skip.clone(), names: so::names_for(&self.lang.read().unwrap()), formats: so::formats_of(g("del")), start: ints("start").first().copied().unwrap_or(0) };
             lock(&self.s).jobs.push(Arc::new(Job::new(id.clone(), link.clone(), norm(&base), n)));
             ids.push(id);
         }
         self.save();
-        self.resume.store(true, SeqCst);
-        json!({"ok": true, "added": links.len(), "jobs": ids})
+        self.go_on();
+        json!({"ok": true, "added": links.len() - again, "again": again, "jobs": ids})
     }
+    /// Zadanie, które już pobiera ten link (także zapisany inaczej).
+    fn same(&self, link: &str) -> Option<String> { let k = link_id(link); self.running().iter().find(|j| link_id(&j.link) == k).map(|j| j.id.clone()) }
+    pub fn same_jobs(&self, links: &J) -> J { links.as_array().into_iter().flatten().map(|l| json!(l.as_str().and_then(|l| self.same(l)).unwrap_or_default())).collect() }
+    fn go_on(&self) { if !self.held.load(SeqCst) { self.resume.store(true, SeqCst) } }
+    pub fn paused(&self) -> bool { !self.resume.load(SeqCst) }
+    pub fn pause(&self) { self.resume.store(false, SeqCst) }
+    /// Przed aktualizacją: wszystkie połączenia stają, a postęp trafia na dysk. Nowe linki czekają w kolejce.
+    pub fn hold(&self) {
+        self.held.store(true, SeqCst);
+        self.pause();
+        nap(0.3);
+        self.save(); // resztę domyka close(), gdy program się zamyka
+    }
+    pub fn unhold(&self, paused: bool) { self.held.store(false, SeqCst); if !paused { self.go_on() } }
     /// Co się teraz naprawdę pobiera, dla slow.rs.
     pub fn active(&self) -> Vec<Live> {
         if !self.resume.load(SeqCst) { return vec![] }
@@ -1001,6 +1017,11 @@ impl Engine {
         while Instant::now() < end && self.jobs().iter().any(|j| j.files().iter().any(|f| f.live.load(SeqCst))) { nap(0.05) }
         self.save();
     }
+}
+/// Ten sam plik albo folder mega daje ten sam znacznik, bez względu na zapis linku (/file/, #!, embed, mega.co.nz).
+fn link_id(l: &str) -> String {
+    let Some(m) = cap(r"(?i)mega(?:\.co)?\.nz/(?:embed/?)?(?:#(F?)!|(file|folder)/|)([\w-]+)(?:[#!]([\w-]+))?(?:(?:/(?:file|folder)/|[!?])([\w-]+))?", l) else { return l.into() };
+    format!("{}:{}:{}:{}", if !m[1].is_empty() || m[2].eq_ignore_ascii_case("folder") { "d" } else { "f" }, m[3], m[4], m[5])
 }
 fn free_space(dir: &str) -> Option<u64> {
     use windows::{core::HSTRING, Win32::Storage::FileSystem::GetDiskFreeSpaceExW};

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.3
+- ✨ **Checked proxies go to both places right away.** The SmartProxy tester adds every working proxy to downloads and to “Websites” while the test is still running. Ones too slow for downloading also go to websites, as long as they open pages.
+- ⚡ **Huge proxy lists are checked much faster.** Hundreds at a time are first sifted for ones that don't respond at all, and only the rest is tested in detail. A list of 20,000 proxies now takes minutes instead of hours.
+- ✨ **Expandable proxy list.** SmartProxy showed only a few entries. Now you can expand the whole list, both the pasted and the checked one.
+- ✨ **The same link is not downloaded twice.** A repeat is recognised even when the link is written differently or hidden behind another page, and is cancelled right away.
+- ⚡ **Safer updates.** Downloads stop before the installation, save their progress and afterwards continue by themselves from the same place. Proxies checked before the update are saved too and ready to use right after it.
+- 🔧 **Paused stays paused.** Downloads you had paused by hand used to start by themselves after an update.
+
 ## 2.1.2
 - 🔧 **No more white window at startup.** Until the panel loaded, the whole window was glowing white. Now it is dark from the start.
 - ⚡ **Darker in “Websites” too.** A page no longer starts with a white background, and sites that have a dark version show it right away.

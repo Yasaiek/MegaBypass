@@ -1,6 +1,6 @@
 // Osobne okno testera proxy: wszystkie ustawienia, tabela wyników i zapis działających.
 const $ = (id) => document.getElementById(id);
-const NUMS = ['threads', 'timeout', 'seconds', 'max_mb', 'speed_slots', 'min_kbs'], CHECKS = ['api', 'baseline', 'ssl'], TEXTS = ['link', 'proxies', 'kind', 'fmt'];
+const NUMS = ['threads', 'timeout', 'seconds', 'max_mb', 'speed_slots', 'min_kbs'], CHECKS = ['fast', 'api', 'baseline', 'ssl'], TEXTS = ['link', 'proxies', 'kind', 'fmt'];
 const STATUS = { ok: ['OK', 0], slow: ['wolne', 1], limit: ['limit 509', 2], error: ['błąd', 3], dead: ['martwe', 4] };
 const speed = (v) => (v == null ? '–' : v >= 1048576 ? (v / 1048576).toFixed(2) + ' MB/s' : (v / 1024).toFixed(0) + ' KB/s');
 const size = (n) => (!n ? '–' : n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1024).toFixed(0) + ' KB');
@@ -17,6 +17,9 @@ const COLS = [
   ['note', 'Uwagi', '', (r) => T(r.note), (r) => r.note],
 ];
 let P, rows = [], run = 0, col = '', rev = false, total = 0, phase = '', going = false;
+const SHOWN = 500; // przy wielkich listach tabela pokazuje początek, a licznik i zapis obejmują wszystko
+// w trybie „najszybciej” program sam dobiera te liczby
+const paintFast = () => { for (const k of ['threads', 'timeout', 'seconds', 'max_mb', 'speed_slots']) $(k).disabled = $('fast').checked; };
 const say = (t) => { $('status').textContent = T(t); };
 
 function collect() {
@@ -43,12 +46,13 @@ function paint() {
   const list = rows.filter((r) => !r.base).sort(by(col ? [key(col)] : [key('status'), key('speed'), key('ttfb')]));
   if (col && rev) list.reverse();
   $('rows').textContent = '';
-  for (const r of [...rows.filter((x) => x.base), ...list]) {
+  for (const r of [...rows.filter((x) => x.base), ...list.slice(0, SHOWN)]) {
     const tr = document.createElement('tr');
     if (r.base) tr.className = 'base';
     for (const [k, , cls, show] of COLS) { const td = document.createElement('td'); td.textContent = show(r); td.className = cls + (k === 'status' ? ' s-' + r.status : ''); tr.append(td); }
     $('rows').append(tr);
   }
+  if (list.length > SHOWN) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = COLS.length; td.textContent = T(`…i jeszcze ${list.length - SHOWN}`); tr.append(td); $('rows').append(tr); }
   const n = (s) => rows.filter((r) => !r.base && r.status === s).length;
   $('fill').style.width = total ? (100 * rows.filter((r) => !r.base).length) / total + '%' : '0';
   if (phase) $('status').textContent = [T(phase), `${rows.filter((r) => !r.base).length} / ${total}`, ...Object.keys(STATUS).map((s) => `${T(STATUS[s][0])} ${n(s)}`)].join('  ·  ');
@@ -78,7 +82,8 @@ const add = (t) => { if (!t) return; const box = $('proxies'); box.value = (box.
   const c = await P.appCall('proxyInfo', {});
   for (const k of [...NUMS, ...TEXTS]) $(k).value = c[k] ?? '';
   for (const k of CHECKS) $(k).checked = !!c[k];
-  countList(); head();
+  countList(); head(); paintFast();
+  $('fast').addEventListener('change', paintFast);
   say('Wklej link i listę proxy, potem Start.');
   for (const k of [...NUMS, ...TEXTS, ...CHECKS]) $(k).addEventListener('change', keep);
   $('proxies').addEventListener('input', countList);
