@@ -133,7 +133,7 @@ function webEvent(d) {
   else if (d.what === 'nodownload') toast('Nie pobieram: ten plik idzie bez szyfrowania, więc proxy mogłoby go podmienić', 'warn');
 }
 /** Wołane, gdy zmienia się zakładka albo język. */
-function sitesPaint() { webSeen = ''; paintUnfold(); if (pxLast) pxPaint(pxLast); if (webS.list) paintWeb(webS); paintTiles(); paintPage(); }
+function sitesPaint() { webSeen = ''; paintUnfold(); if (pxLast) pxPaint(pxLast); if (pgLast) pgPaint(pgLast); else $('pgStart').textContent = T('testuj proxy'); bothPaint(); if (webS.list) paintWeb(webS); paintTiles(); paintPage(); }
 
 async function sitesBoot(s) {
   sites = Array.isArray(s.sites) ? s.sites.filter((x) => x && /^https?:\/\//i.test(x.url)) : FIRST_SITES;
@@ -167,11 +167,13 @@ async function sitesBoot(s) {
   $('webDead').addEventListener('click', () => P.appCall('webForget', { what: 'dead' }).then(webPoll));
   $('webUnused').addEventListener('click', () => P.appCall('webForget', { what: 'used' }).then(webPoll));
   $('webAuto').addEventListener('change', () => P.appCall('webSave', { auto: $('webAuto').checked }).catch(() => {}));
+  $('webFresh').addEventListener('change', () => P.appCall('webSave', { fresh: $('webFresh').checked }).catch(() => {}));
   $('webText').addEventListener('input', () => { clearTimeout(webTimer); webTimer = setTimeout(() => P.appCall('webSave', { text: $('webText').value }).catch(() => {}), 600); });
   await webPoll();
   $('webText').value = webS.text || '';
   webFrom(webS.same !== false);
   $('webAuto').checked = webS.auto !== false;
+  $('webFresh').checked = webS.fresh !== false;
   new ResizeObserver(webPlace).observe($('webView'));
   new MutationObserver(webPlace).observe(document.body, { childList: true }); // okienka programu nie mogą chować się pod stroną
   addEventListener('resize', webPlace);

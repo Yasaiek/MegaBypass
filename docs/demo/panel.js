@@ -1600,7 +1600,7 @@ function pxApplied(r) {
   if (!r) return;
   if (r.ok) {
     log('ok', `SmartProxy: wpisane działające proxy: ${r.added}`);
-    toast('Stare proxy zamienione na działające', 'ok');
+    toast('Działające proxy są już w pobieraniu', 'ok');
     pxSmart();
   } else log('warn', 'SmartProxy: ' + r.error);
 }
@@ -1639,13 +1639,15 @@ function pxPaint(s) {
   $('pxTop').classList.toggle('open', pxOpen);
   if (key !== pxTopKey) { pxTopKey = key; pxRows(pxOpen ? all : all.slice(0, PX_SHORT)); }
   $('pxStart').textContent = T(s.running ? 'zatrzymaj' : 'testuj proxy');
+  bothPaint();
   $('pxApply').disabled = !s.ok;
+  $('pxSave').disabled = !s.ok;
 }
 function pxRows(list) {
   $('pxTop').textContent = '';
   for (const t of list) {
     const row = document.createElement('div');
-    if (t.slow) { row.className = 'slow'; row.title = T('za wolne do pobierania, dobre do stron'); }
+    if (t.slow) { row.className = 'slow'; row.title = T('za wolne do pobierania'); }
     for (const v of [t.proxy, t.kind, t.speed ? fmtSpeed(t.speed) : T('działa')]) {
       const c = document.createElement('span');
       c.textContent = v;
@@ -1680,6 +1682,91 @@ async function pxStart() {
   } catch (e) { log('err', 'test proxy: ' + (e.message || e)); }
 }
 
+async function proxyToFile(what, name) {
+  try {
+    const text = await P.appCall(what);
+    if (!text) return toast('nie ma jeszcze żadnego działającego proxy', 'warn');
+    const r = await P.appCall('saveText', { text: text + '\n', name });
+    if (r) toast(r.ok ? `Zapisano: ${r.path}` : `Nie udało się zapisać: ${r.error}`, r.ok ? 'ok' : 'err');
+  } catch (e) { log('err', 'zapis proxy: ' + (e.message || e)); }
+}
+
+// ---------------------------------------------------------------- tester stron: osobny link, wyniki i przyciski
+let pgOpen = false, pgKey = '', pgLast = null, pgRunning = false, pgBusy = false;
+function pgPaint(s) {
+  pgLast = s;
+  $('pgResult').hidden = !s.total;
+  $('pgPhase').textContent = s.running ? T(s.phase) : '';
+  $('pgFill').style.width = s.total ? ((s.done / s.total) * 100).toFixed(1) + '%' : '0';
+  setStat('pgDone', `${s.done}/${s.total}`);
+  setStat('pgOk', s.ok); setStat('pgAsk', s.ask); setStat('pgBad', s.bad);
+  const all = s.top || [], key = JSON.stringify([all, pgOpen, LANG]);
+  $('pgMore').hidden = all.length <= PX_SHORT;
+  $('pgMore').textContent = pgOpen ? T('zwiń listę') : T(`pokaż wszystkie: ${all.length}`);
+  $('pgMore').setAttribute('aria-expanded', String(pgOpen));
+  $('pgTop').classList.toggle('open', pgOpen);
+  if (key !== pgKey) {
+    pgKey = key;
+    $('pgTop').replaceChildren(...(pgOpen ? all : all.slice(0, PX_SHORT)).map((t) => {
+      const row = mk('div', t.state);
+      row.append(mk('span', '', t.proxy), mk('span', '', t.kind), mk('span', '', t.state === 'error' ? T('błąd') : (t.ms / 1000).toFixed(1) + ' s'));
+      if (t.note) row.append(mk('small', '', T(t.note)));
+      return row;
+    }));
+  }
+  $('pgStart').textContent = T(s.running ? 'zatrzymaj' : 'testuj proxy');
+  bothPaint();
+  $('pgApply').disabled = $('pgSave').disabled = !(s.ok + s.ask);
+}
+function pgApplied(r) {
+  if (!r) return;
+  if (r.ok) { log('ok', `proxy do stron: wpisane działające proxy: ${r.added}`); toast('Działające proxy są już w „Stronach”', 'ok'); webPoll(); } else log('warn', 'proxy do stron: ' + r.error);
+}
+async function pgPoll() {
+  if (!pgRunning || pgBusy) return;
+  pgBusy = true;
+  const s = await P.appCall('pageState').catch(() => null);
+  pgBusy = false;
+  if (!s || !pgRunning) return;
+  pgPaint(s);
+  if (s.running) return;
+  pgRunning = false;
+  if (s.error) { log('err', 'test stron: ' + s.error); toast('Test proxy się nie udał', 'err'); return; }
+  log(s.ok + s.ask ? 'ok' : 'warn', `test stron: ładuje się przez ${s.ok} z ${s.done}${s.ask ? ` · pyta o bota: ${s.ask}` : ''}`);
+  pgApplied(s.apply);
+}
+async function pgStart() {
+  if (pgRunning) return P.appCall('pageStop').catch(() => {});
+  try {
+    const r = await P.appCall('pageStart', { page: $('pgPage').value, proxies: $('pxList').value, auto: $('pgAuto').checked });
+    if (!r.ok) { log('err', 'test stron: ' + r.error); return toast(r.error, 'err'); }
+    pgRunning = true;
+    log('step', `test stron: ${r.count}${r.lists ? ` · listy z internetu: ${r.lists}` : ''}`);
+    pgPoll();
+  } catch (e) { log('err', 'test stron: ' + (e.message || e)); }
+}
+/** Jedna lista, dwa testy w tym samym czasie. Trwa choć jeden: przycisk zatrzymuje. */
+const bothPaint = () => { $('bothStart').textContent = T((pxLast && pxLast.running) || (pgLast && pgLast.running) ? 'zatrzymaj' : 'testuj oba naraz'); };
+async function bothStart() {
+  if (pxRunning || pgRunning) return Promise.all([pxRunning && pxStart(), pgRunning && pgStart()]);
+  if (!$('pxLink').value.trim()) { toast('Brakuje linku mega, więc sprawdzam tylko strony', 'warn'); return pgStart(); }
+  return Promise.all([pxStart(), pgStart()]);
+}
+async function pgBoot(auto) {
+  $('bothStart').addEventListener('click', bothStart);
+  $('pgAuto').checked = auto;
+  $('pgAuto').addEventListener('change', saveSettings);
+  $('pgPage').addEventListener('input', saveProxySoon);
+  $('pgStart').addEventListener('click', pgStart);
+  $('pgApply').addEventListener('click', () => P.appCall('pageApply').then(pgApplied).catch(() => {}));
+  $('pgSave').addEventListener('click', () => proxyToFile('pageLines', 'proxy_do_stron.txt'));
+  $('pgMore').addEventListener('click', () => { pgOpen = !pgOpen; if (pgLast) pgPaint(pgLast); });
+  $('pgStart').textContent = T('testuj proxy');
+  bothPaint();
+  try { const s = await P.appCall('pageState'); if (s && s.total && !pgRunning) pgPaint(s); } catch (e) { /* pusto */ }
+  setInterval(pgPoll, 700);
+}
+
 async function pxBoot(auto) {
   $('pxAuto').checked = auto;
   $('pxAuto').addEventListener('change', saveSettings);
@@ -1690,6 +1777,7 @@ async function pxBoot(auto) {
   document.querySelectorAll('.unfold').forEach((b) => b.addEventListener('click', () => { $(b.dataset.for).style.height = ''; $(b.dataset.for).classList.toggle('tall'); paintUnfold(); }));
   paintUnfold();
   $('pxApply').addEventListener('click', pxApply);
+  $('pxSave').addEventListener('click', () => proxyToFile('proxyLines', 'proxy_do_pobierania.txt'));
   $('pxFiles').addEventListener('click', async () => {
     try {
       const r = await P.appCall('proxyFiles');
@@ -1704,6 +1792,7 @@ async function pxBoot(auto) {
     const i = await P.appCall('proxyInfo');
     $('pxList').value = i.proxies || '';
     $('pxLink').value = i.link || '';
+    $('pgPage').value = i.page || '';
     $('pxMin').value = i.min_kbs;
     pxCount();
   } catch (e) { log('warn', 'tester proxy: ' + (e.message || e)); }
@@ -1901,7 +1990,7 @@ function saveSoon() {
   saveTimer = setTimeout(saveSettings, 400);
 }
 
-const proxyFields = () => ({ link: $('pxLink').value, proxies: $('pxList').value, min_kbs: $('pxMin').value });
+const proxyFields = () => ({ link: $('pxLink').value, page: $('pgPage').value, proxies: $('pxList').value, min_kbs: $('pxMin').value });
 function saveProxySoon() {
   clearTimeout(pxTimer);
   pxTimer = setTimeout(() => { pxTimer = null; P.appCall('proxySave', proxyFields()).catch(() => {}); }, 800);
@@ -1917,7 +2006,7 @@ function panelState() {
   return {
     folder: $('folder').value.trim(), cdaFolder: $('cdaFolder').value.trim(), 
     clip: $('optClip').checked, autostart: $('optAuto').checked, tray: $('optTray').checked, sort: sortPicked(), delMode: $('delPick').checked ? 'pick' : 'all', delExt: delExt.join(','), filmFormat: filmSet.fmt, filmQuality: filmSet.video, filmRate: filmSet.audio, thumbs: $('optThumbs').checked,
-    bypass: useBypass(), proxyAuto: $('pxAuto').checked, smartproxy: $('optSmart').checked, update: $('optUpdate').checked, anim: $('optAnim').checked, theme, deco, lang: langPref, anime: animeOn(), animeName: $('animeName').value.trim(), animeStart: startBySeries, animeSeen: {},
+    bypass: useBypass(), proxyAuto: $('pxAuto').checked, pageAuto: $('pgAuto').checked, smartproxy: $('optSmart').checked, update: $('optUpdate').checked, anim: $('optAnim').checked, theme, deco, lang: langPref, anime: animeOn(), animeName: $('animeName').value.trim(), animeStart: startBySeries, animeSeen: {},
     ...sitesState(),
     links: $('links').value, queue: packQueue(), queueRun: running && !stopReq,
   };
@@ -2008,7 +2097,7 @@ async function boot() {
   }
   P.attention = () => P.appCall('attention', {});
 
-  const s = await P.settingsGet({ folder: '', cdaFolder: '', anime: false, animeName: '', animeStart: {}, animeSeen: {}, total: 0, clip: false, autostart: false, tray: true, sort: true, thumbs: true, bypass: true, proxyAuto: true, links: '', queue: [], queueRun: false, sites: null, webOk: false, theme: 'megabypass', lang: 'auto', anim: true, smartproxy: false, delMode: 'all', delExt: 'txt,url,lnk,html,nfo', filmFormat: 'mp4', filmQuality: 'best', filmRate: 'best' });
+  const s = await P.settingsGet({ folder: '', cdaFolder: '', anime: false, animeName: '', animeStart: {}, animeSeen: {}, total: 0, clip: false, autostart: false, tray: true, sort: true, thumbs: true, bypass: true, proxyAuto: true, pageAuto: true, links: '', queue: [], queueRun: false, sites: null, webOk: false, theme: 'megabypass', lang: 'auto', anim: true, smartproxy: false, delMode: 'all', delExt: 'txt,url,lnk,html,nfo', filmFormat: 'mp4', filmQuality: 'best', filmRate: 'best' });
   applyTheme(s.theme);
   await chooseLang(s.lang || 'auto', true);
   $('folder').value = s.folder || '';
@@ -2236,7 +2325,7 @@ async function boot() {
 
   log('info', 'MegaBypass gotowy');
   summary();
-  if (P.name === 'app') { await pxBoot(s.proxyAuto !== false); await sitesBoot(s); }
+  if (P.name === 'app') { await pxBoot(s.proxyAuto !== false); await pgBoot(s.pageAuto !== false); await sitesBoot(s); }
   restored = true;
   for (const i of items.filter((x) => x.status === 'ask')) await goOnAsk(i); // pytania z ostatniego razu, na świeżo
   if (P.name === 'app') takeBrowser(); // przyszły, zanim panel wstał

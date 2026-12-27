@@ -62,6 +62,11 @@ pub struct Proxy {
     pub source: String,
 }
 impl Proxy {
+    pub fn pack(&self) -> J { serde_json::json!({"kind": self.kind, "host": self.host, "port": self.port, "user": self.user, "password": self.password}) }
+    pub fn unpack(v: &J) -> Option<Proxy> {
+        let p = Proxy { kind: js(v, "kind").into(), host: js(v, "host").into(), port: ji(v, "port").try_into().ok()?, user: js(v, "user").into(), password: js(v, "password").into(), source: String::new() };
+        (!p.host.is_empty() && !p.kind.is_empty()).then_some(p)
+    }
     pub fn with_kind(&self, k: &str) -> Proxy { Proxy { kind: k.into(), ..self.clone() } }
     pub fn key(&self) -> String { format!("{}|{}|{}|{}", self.kind, self.host.to_lowercase(), self.port, self.user) }
     /// To samo proxy bez względu na typ.

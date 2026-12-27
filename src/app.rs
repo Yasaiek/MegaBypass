@@ -1,5 +1,5 @@
 //! Część programu bez okna: ustawienia, języki, polecenia z panelu. Okno jest w window.rs.
-use crate::{films::{self, root, Films}, hosts::{self, Browser}, mega::{Engine, Refill}, proxy::{self, Tester}, recap::Recap, server::Links, slow::Slow, thumbs, update::{self, Updater, VERSION}, util::*, web::{self, Web}, window::{self, Win}};
+use crate::{films::{self, root, Films}, hosts::{self, Browser}, mega::{Engine, Refill}, pages::Pages, proxy::{self, Tester}, recap::Recap, server::Links, slow::Slow, thumbs, update::{self, Updater, VERSION}, util::*, web::{self, Web}, window::{self, Win}};
 use include_dir::{include_dir, Dir};
 use serde_json::{json, Map};
 use std::{path::{Path, PathBuf}, sync::{Arc, Mutex, atomic::Ordering::SeqCst}};
@@ -19,7 +19,7 @@ pub fn data_dir() -> PathBuf {
 pub struct Settings { path: PathBuf, v: Mutex<Map<String, J>> }
 impl Settings {
     fn new(data: &Path) -> Settings {
-        let J::Object(mut v) = json!({"folder": "", "total": 0, "clip": false, "autostart": false, "tray": true, "sort": true, "thumbs": true, "bypass": true, "proxyAuto": true, "cdaFolder": "", "anime": false, "animeName": "",
+        let J::Object(mut v) = json!({"folder": "", "total": 0, "clip": false, "autostart": false, "tray": true, "sort": true, "thumbs": true, "bypass": true, "proxyAuto": true, "pageAuto": true, "cdaFolder": "", "anime": false, "animeName": "",
             "filmFormat": "mp4", "filmQuality": "best", "filmRate": "best", "animeStart": {}, "animeSeen": {}, "links": "", "queue": [], "queueRun": false, "win": "", "theme": "megabypass", "deco": true, "lang": "auto",
             "smartproxy": false, "update": true, "lastVersion": "", "webOk": false, "sites": null, "delMode": "all", "delExt": "txt,url,lnk,html,nfo"}) else { unreachable!() };
         let path = data.join("ustawienia.json");
@@ -56,7 +56,7 @@ fn set_autostart(on: bool) -> std::io::Result<()> {
     match key.delete_value(APP_ID) { Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()), r => r }
 }
 
-pub struct Core { pub settings: Arc<Settings>, pub data: PathBuf, pub mega: Arc<Engine>, pub films: Arc<Films>, pub links: Arc<Links>, pub proxy: Arc<Tester>, pub web: Arc<Web>, pub recap: Arc<Recap>, pub updater: Arc<Updater>, pub hidden_start: bool, pub want_update: std::sync::atomic::AtomicBool, updated_from: Mutex<String>, lang: Mutex<(String, J)> }
+pub struct Core { pub settings: Arc<Settings>, pub data: PathBuf, pub mega: Arc<Engine>, pub films: Arc<Films>, pub links: Arc<Links>, pub proxy: Arc<Tester>, pub web: Arc<Web>, pub pages: Arc<Pages>, pub recap: Arc<Recap>, pub updater: Arc<Updater>, pub hidden_start: bool, pub want_update: std::sync::atomic::AtomicBool, updated_from: Mutex<String>, lang: Mutex<(String, J)> }
 
 pub fn emit(kind: &str, data: J) { window::event(kind, data) }
 
@@ -92,18 +92,13 @@ impl Core {
         // tylko gdy użytkownik pozwolił dopisywać proxy bez pytania
         let _ = mega.refill.set(Refill { start: Box::new(move |link| set.on("proxyAuto") && t.refill(link)), on: Box::new(move || u.running()) });
         let web = Web::new(&data);
-        let w = web.clone();
-        let _ = proxy.sites.set(Box::new(move |p| w.learn(p)));
-        let w = web.clone();
-        let _ = proxy.only.set(Box::new(move |p| w.only(p)));
-        let (w, late) = (web.clone(), proxy.unshared());
-        if !late.is_empty() { spawn(move || for p in late { if !w.has(&p) { w.learn(&p); nap(0.1) } }) }
+        let pages = Pages::new(&data, web.clone());
         mega.run();
-        Arc::new(Core { proxy, web, recap, settings, data, mega, films, links, updater, hidden_start, want_update: Default::default(), updated_from: Default::default(), lang: Mutex::new(lang) })
+        Arc::new(Core { proxy, web, pages, recap, settings, data, mega, films, links, updater, hidden_start, want_update: Default::default(), updated_from: Default::default(), lang: Mutex::new(lang) })
     }
     /// Tekst w wybranym języku.
     pub fn tr(&self, text: &str) -> String { lock(&self.lang).1.get(text).and_then(J::as_str).unwrap_or(text).into() }
-    pub fn close(&self) { self.proxy.keep(); self.proxy.stop(); self.web.close(); self.films.close(); self.links.close(); self.mega.close(); self.recap.save() }
+    pub fn close(&self) { self.proxy.keep(); self.proxy.stop(); self.pages.stop(); self.pages.save(); self.web.close(); self.films.close(); self.links.close(); self.mega.close(); self.recap.save() }
     /// Przed instalacją nowej wersji wszystko staje i zapisuje postęp. Zwraca, co było już wstrzymane.
     pub fn hold(&self) -> (bool, bool) {
         let was = (self.mega.paused(), self.films.paused());
@@ -119,7 +114,7 @@ impl Core {
         self.mega.unhold(was.0);
         self.films.pause(was.1);
     }
-    pub fn idle(&self) -> bool { !self.mega.busy() && self.films.empty() && !self.proxy.running() && !self.web.running() && !self.web.open.load(SeqCst) }
+    pub fn idle(&self) -> bool { !self.mega.busy() && self.films.empty() && !self.proxy.running() && !self.web.running() && !self.pages.running() && !self.web.open.load(SeqCst) }
 
     /// Porządki zaraz po starcie zwykłej kopii.
     pub fn started(&self) {
@@ -225,7 +220,13 @@ impl Core {
             "proxyStop" => { self.proxy.stop(); ok() }
             "proxyState" => self.proxy.state(),
             "proxyRows" => self.proxy.rows(ji(&a, "run") as u64, ji(&a, "from") as usize),
-            "proxyApply" => return later(Box::new(move || me.proxy.apply_all())),
+            "proxyApply" => return later(Box::new(move || me.proxy.apply())),
+            "proxyLines" => json!(self.proxy.good().join("\n")),
+            "pageStart" => self.pages.start(&a),
+            "pageStop" => { self.pages.stop(); ok() }
+            "pageState" => self.pages.state(),
+            "pageApply" => self.pages.apply(),
+            "pageLines" => json!(self.pages.lines()),
             "proxyTester" => { window::run(|w| w.show_tester()); ok() }
             "proxyUrl" => return later(Box::new(move || match crate::net::open(js(&a, "url"), &[], None, 20.0).and_then(|(_, mut r)| Ok(r.read_all(5_000_000)?)) { Ok(b) => json!({"ok": true, "text": String::from_utf8_lossy(&b)}), Err(e) => json!({"ok": false, "error": e.text()}) })),
             "megaSame" => self.mega.same_jobs(&a["links"]),
@@ -243,7 +244,7 @@ impl Core {
             }
             "webDo" => { w.site_do(js(&a, "what")); ok() }
             "webPlace" => { let n = |k: &str| ji(&a, k) as i32; w.site_place(jb(&a, "on"), [n("x"), n("y"), n("w"), n("h")]); ok() }
-            "saveText" => { let text = js(&a, "text").to_string(); return window::run(move |w| { let r = w.save_as(from, "proxy_dzialajace.txt").map(|p| match std::fs::write(&p, &text) { Ok(()) => json!({"ok": true, "path": p}), Err(e) => json!({"ok": false, "error": io_text(&e)}) }); window::reply(from, id, r.unwrap_or(J::Null)) }) }
+            "saveText" => { let text = js(&a, "text").to_string(); return window::run(move |w| { let r = w.save_as(from, if js(&a, "name").is_empty() { "proxy_dzialajace.txt" } else { js(&a, "name") }).map(|p| match std::fs::write(&p, &text) { Ok(()) => json!({"ok": true, "path": p}), Err(e) => json!({"ok": false, "error": io_text(&e)}) }); window::reply(from, id, r.unwrap_or(J::Null)) }) }
             "nav" => { let url = js(&a, "url"); if hit(r"(?i)^https?://", url) { w.browse(url); ok() } else { json!({"__error": "zły adres"}) } }
             "extract" => return w.extract(from, id, js(&a, "source")),
             "done" => { w.browse_idle(); ok() }

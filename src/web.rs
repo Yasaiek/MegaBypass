@@ -18,15 +18,14 @@ impl Px {
         let id = self.p.id();
         json!({"proxy": self.p.label(), "kind": self.p.kind.trim_end_matches('a'), "ms": self.ms, "cc": self.cc, "used": self.used, "state": if id == cur { "now" } else if self.dead { "dead" } else if self.used > 0 { "used" } else { "new" }, "id": id, "dead": self.dead})
     }
-    fn pack(&self) -> J { let p = &self.p; json!({"kind": p.kind, "host": p.host, "port": p.port, "user": p.user, "password": p.password, "ms": self.ms, "cc": self.cc, "used": self.used, "dead": self.dead}) }
+    fn pack(&self) -> J { let mut o = self.p.pack(); for (k, v) in [("ms", json!(self.ms)), ("cc", json!(self.cc)), ("used", json!(self.used)), ("dead", json!(self.dead))] { o[k] = v } o }
     fn unpack(v: &J) -> Option<Px> {
-        let p = Proxy { kind: js(v, "kind").into(), host: js(v, "host").into(), port: ji(v, "port").try_into().ok()?, user: js(v, "user").into(), password: js(v, "password").into(), source: String::new() };
-        (!p.host.is_empty() && !p.kind.is_empty()).then(|| Px { p, ms: ji(v, "ms") as u32, cc: js(v, "cc").into(), used: ji(v, "used"), dead: jb(v, "dead"), fails: 0 })
+        Proxy::unpack(v).map(|p| Px { p, ms: ji(v, "ms") as u32, cc: js(v, "cc").into(), used: ji(v, "used"), dead: jb(v, "dead"), fails: 0 })
     }
 }
 #[derive(Default)]
-struct S { text: String, same: bool, list: Vec<Px>, cur: String, auto: bool, running: bool, phase: String, total: usize, done: usize, ok: usize, error: String }
-pub struct Web { path: PathBuf, check: String, s: Mutex<S>, stop: Mutex<Arc<AtomicBool>>, port: Mutex<u16>, live: Mutex<HashMap<u64, TcpStream>>, seq: AtomicU64, closed: AtomicBool, learning: AtomicUsize, pub open: AtomicBool }
+struct S { text: String, same: bool, list: Vec<Px>, cur: String, auto: bool, fresh: bool, running: bool, phase: String, total: usize, done: usize, ok: usize, error: String }
+pub struct Web { path: PathBuf, check: String, s: Mutex<S>, stop: Mutex<Arc<AtomicBool>>, port: Mutex<u16>, live: Mutex<HashMap<u64, TcpStream>>, seq: AtomicU64, closed: AtomicBool, pub open: AtomicBool }
 
 /// Nowe proxy na listę albo świeże dane do tego, które już na niej jest.
 fn put(list: &mut Vec<Px>, p: &Proxy, kind: &str, ms: u32, cc: String) {
@@ -38,13 +37,13 @@ impl Web {
         let v = load_json(&data.join("strony.json")).unwrap_or(json!({"auto": true}));
         // ta sama lista do sprawdzenia co przy pobieraniu; wcześniej wpisana własna zostaje własną
         let same = v.get("same").and_then(J::as_bool).unwrap_or(js(&v, "text").is_empty());
-        let s = S { same, text: js(&v, "text").into(), list: jlist(&v, "list").iter().filter_map(Px::unpack).collect(), cur: js(&v, "cur").into(), auto: jb(&v, "auto"), ..Default::default() };
+        let s = S { same, text: js(&v, "text").into(), list: jlist(&v, "list").iter().filter_map(Px::unpack).collect(), cur: js(&v, "cur").into(), auto: jb(&v, "auto"), fresh: v.get("fresh").and_then(J::as_bool).unwrap_or(true), ..Default::default() };
         // adres sprawdzający można podmienić tylko w wersji testowej
         let check = if cfg!(debug_assertions) { std::env::var("MEGABYPASS_CHECK").ok() } else { None }.unwrap_or(CHECK.into());
-        Arc::new(Web { path: data.join("strony.json"), check, s: Mutex::new(s), stop: Default::default(), port: Mutex::new(0), live: Default::default(), seq: AtomicU64::new(0), closed: AtomicBool::new(false), learning: AtomicUsize::new(0), open: AtomicBool::new(false) })
+        Arc::new(Web { path: data.join("strony.json"), check, s: Mutex::new(s), stop: Default::default(), port: Mutex::new(0), live: Default::default(), seq: AtomicU64::new(0), closed: AtomicBool::new(false), open: AtomicBool::new(false) })
     }
     fn save(&self) {
-        let v = { let s = lock(&self.s); json!({"text": s.text, "same": s.same, "auto": s.auto, "cur": s.cur, "list": s.list.iter().map(Px::pack).collect::<Vec<_>>()}) };
+        let v = { let s = lock(&self.s); json!({"text": s.text, "same": s.same, "auto": s.auto, "fresh": s.fresh, "cur": s.cur, "list": s.list.iter().map(Px::pack).collect::<Vec<_>>()}) };
         let _ = save(&self.path, &v.to_string());
     }
     pub fn close(&self) { self.closed.store(true, SeqCst); self.stop(); self.cut() }
@@ -52,11 +51,11 @@ impl Web {
         let s = lock(&self.s);
         let mut l: Vec<&Px> = s.list.iter().collect();
         l.sort_by_key(|x| (x.dead, x.ms));
-        json!({"text": s.text, "same": s.same, "auto": s.auto, "cur": s.cur, "running": s.running, "phase": s.phase, "total": s.total, "done": s.done, "ok": s.ok, "error": s.error, "list": l.iter().map(|x| x.json(&s.cur)).collect::<Vec<_>>()})
+        json!({"text": s.text, "same": s.same, "auto": s.auto, "fresh": s.fresh, "cur": s.cur, "running": s.running, "phase": s.phase, "total": s.total, "done": s.done, "ok": s.ok, "error": s.error, "list": l.iter().map(|x| x.json(&s.cur)).collect::<Vec<_>>()})
     }
     /// Lista do sprawdzenia i przełącznik „weź następne”.
     pub fn remember(&self, a: &J) -> J {
-        { let mut s = lock(&self.s); if let Some(t) = a.get("text").and_then(J::as_str) { s.text = t.trim().into() } if let Some(J::Bool(b)) = a.get("auto") { s.auto = *b } if let Some(J::Bool(b)) = a.get("same") { s.same = *b } }
+        { let mut s = lock(&self.s); if let Some(t) = a.get("text").and_then(J::as_str) { s.text = t.trim().into() } if let Some(J::Bool(b)) = a.get("auto") { s.auto = *b } if let Some(J::Bool(b)) = a.get("same") { s.same = *b } if let Some(J::Bool(b)) = a.get("fresh") { s.fresh = *b } }
         self.save();
         json!({"ok": true})
     }
@@ -85,39 +84,22 @@ impl Web {
         });
         json!({"ok": true})
     }
-    /// Proxy, które właśnie przeszło test pobierania. Zanim trafi na listę, sprawdzam jeszcze, czy otwiera strony.
-    pub fn learn(self: &Arc<Self>, p: &Proxy) {
-        let (me, p) = (self.clone(), p.clone());
-        self.learning.fetch_add(1, SeqCst);
-        let go = std::thread::Builder::new().stack_size(256 << 10).spawn(move || {
-            struct Off(Arc<Web>);
-            impl Drop for Off { fn drop(&mut self) { self.0.learning.fetch_sub(1, SeqCst); } }
-            let me = Off(me);
-            let me = &me.0;
-            let Some((kind, ms, cc)) = me.probe(&p, &me.closed).or_else(|| { nap(1.0); me.probe(&p, &me.closed) }) else { return };
-            { let mut s = lock(&me.s); put(&mut s.list, &p, kind, ms, cc) }
-            me.save();
-        });
-        if go.is_err() { self.learning.fetch_sub(1, SeqCst); }
+    /// Z testera stron (pages.rs): działające trafia na listę od razu.
+    pub fn add(&self, p: &Proxy, ms: u32, cc: &str) { { let mut s = lock(&self.s); put(&mut s.list, p, &p.kind, ms, cc.into()) } self.save() }
+    /// Nowe proxy zastępują stare. To, przez które idzie teraz otwarta strona, zostaje.
+    pub fn replace(&self, new: &[(Proxy, u32, String)]) {
+        {
+            let mut s = lock(&self.s);
+            for (p, ms, cc) in new { put(&mut s.list, p, &p.kind, *ms, cc.clone()) }
+            let ids: HashSet<String> = new.iter().map(|x| x.0.id()).collect();
+            let cur = if self.open.load(SeqCst) { s.cur.clone() } else { String::new() };
+            s.list.retain(|x| ids.contains(&x.p.id()) || x.p.id() == cur);
+            if !s.list.iter().any(|x| x.p.id() == s.cur) { s.cur.clear() }
+        }
+        self.save();
     }
-    /// Nowe proxy zastępują stare. Czekam, aż skończą się sprawdzać; gdy żadne nie otwiera stron, stara lista zostaje.
-    pub fn only(self: &Arc<Self>, new: Vec<Proxy>) {
-        let me = self.clone();
-        spawn(move || {
-            let end = Instant::now() + Duration::from_secs(60);
-            while me.learning.load(SeqCst) > 0 && Instant::now() < end { nap(0.1) }
-            let ids: HashSet<String> = new.iter().map(Proxy::id).collect();
-            {
-                let mut s = lock(&me.s);
-                if !s.list.iter().any(|x| !x.dead && ids.contains(&x.p.id())) { return }
-                let cur = if me.open.load(SeqCst) { s.cur.clone() } else { String::new() }; // przez to idzie teraz otwarta strona
-                s.list.retain(|x| ids.contains(&x.p.id()) || x.p.id() == cur);
-                if !s.list.iter().any(|x| x.p.id() == s.cur) { s.cur.clear() }
-            }
-            me.save();
-        });
-    }
-    pub fn has(&self, p: &Proxy) -> bool { lock(&self.s).list.iter().any(|x| x.p.id() == p.id()) }
+    /// Po zmianie proxy strona otwiera się w czystej przeglądarce: bez ciasteczek i logowania z poprzedniego.
+    pub fn fresh(&self) -> bool { lock(&self.s).fresh }
     pub fn stop(&self) { lock(&self.stop).store(true, SeqCst) }
     pub fn running(&self) -> bool { lock(&self.s).running }
     fn run(&self, text: &str, stop: &AtomicBool) -> R<()> {
@@ -160,7 +142,7 @@ impl Web {
         Ok(())
     }
     /// Otwiera przez proxy krótką stronę po https z prawdziwym certyfikatem. Prędkość nie ma znaczenia.
-    fn probe(&self, p: &Proxy, stop: &AtomicBool) -> Option<(&'static str, u32, String)> {
+    pub fn probe(&self, p: &Proxy, stop: &AtomicBool) -> Option<(&'static str, u32, String)> {
         let kinds: &[&'static str] = match p.kind.as_str() { "http" => &["http"], "socks5" => &["socks5", "socks4a"], "socks4" | "socks4a" => &["socks4a"], _ => &["http", "socks5", "socks4a"] };
         for k in kinds {
             if stop.load(SeqCst) { return None }
@@ -302,6 +284,7 @@ impl Web {
                 auto
             };
             let r = if next { self.pick("") } else { self.save(); json!({"ok": false}) };
+            if jb(&r, "ok") && self.fresh() { crate::window::run(|w| w.site_do("dead")) } // strona zaczyna od nowa w czystej przeglądarce
             emit("web", json!({"what": if jb(&r, "ok") { "switched" } else { "lost" }, "px": r["px"]}));
             if !jb(&r, "ok") { return None }
         }
@@ -331,7 +314,7 @@ fn pump(from: &mut TcpStream, to: &mut TcpStream) {
     while let Ok(n) = from.read(&mut b) { if n == 0 || to.write_all(&b[..n]).is_err() { return } }
 }
 /// Ten komputer i sieć domowa.
-fn local(host: &str) -> bool {
+pub fn local(host: &str) -> bool {
     if cfg!(debug_assertions) && std::env::var_os("MEGABYPASS_CHECK").is_some() { return false } // testy mają strony u siebie
     let h = host.trim_end_matches('.').to_lowercase();
     match h.parse::<IpAddr>() {

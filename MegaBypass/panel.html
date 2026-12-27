@@ -179,6 +179,7 @@
             <textarea id="webText" spellcheck="false" data-tp placeholder="ip:port albo adres listy, jedno w linii…"></textarea>
             <button class="mini unfold" type="button" aria-expanded="false" aria-controls="webText" data-for="webText"></button>
             <label class="check"><input id="webAuto" type="checkbox" checked><span data-t>Gdy proxy przestanie odpowiadać, weź następne</span></label>
+            <label class="check"><input id="webFresh" type="checkbox" checked><span data-t>Po zmianie proxy otwórz stronę w czystej przeglądarce</span></label>
             <div class="row"><button id="webTest" class="mini go" type="button"></button><button id="webFiles" class="mini" type="button" data-t>wczytaj z pliku…</button></div>
           </div>
         </div>
@@ -207,33 +208,63 @@
         <label class="check sw"><input id="optSmart" type="checkbox"><span data-t>Rozumiem ryzyko i chcę używać SmartProxy</span></label>
         <span id="pxSmart" class="hint"></span>
       </div>
-      <div class="card proxycard" id="cardProxy">
-        <div class="listhead"><h2><span data-t>Tester proxy</span> <span class="live" id="pxPhase"></span></h2></div>
-        <label for="pxList"><span data-t>Lista do sprawdzenia</span> <span class="hint" id="pxCount"></span></label>
-        <textarea id="pxList" spellcheck="false" data-tp placeholder="ip:port albo adres listy, jedno w linii…"></textarea>
-        <button class="mini unfold" type="button" aria-expanded="false" aria-controls="pxList" data-for="pxList"></button>
-        <div class="pxfields">
-          <div><label for="pxLink" data-t>Link testowy mega</label><input id="pxLink" type="text" spellcheck="false" data-tp placeholder="dowolny publiczny plik albo folder"></div>
-          <div><label for="pxMin" data-t>Min. KB/s</label><input id="pxMin" type="text" inputmode="numeric"></div>
+      <div id="cardProxy">
+        <div class="card">
+          <div class="listhead"><h2><span data-t>Lista proxy</span></h2><span class="hint" id="pxCount"></span></div>
+          <p class="hint" data-t>Jedna lista do obu testów. Reszta jest osobno: link, wyniki i przyciski.</p>
+          <label for="pxList" data-t>Lista do sprawdzenia</label>
+          <textarea id="pxList" spellcheck="false" data-tp placeholder="ip:port albo adres listy, jedno w linii…"></textarea>
+          <div class="row pxbtns"><button id="bothStart" class="mini go" type="button"></button><button class="mini unfold" type="button" aria-expanded="false" aria-controls="pxList" data-for="pxList"></button><button id="pxFiles" class="mini" type="button" data-t>wczytaj z pliku…</button></div>
         </div>
-        <label class="check"><input id="pxAuto" type="checkbox" checked><span data-t>Działające od razu do pobierania i do stron, zamiast starych</span></label>
-        <div id="pxResult" hidden>
-          <div class="pxbar"><i id="pxFill"></i></div>
-          <div class="dlstats">
-            <div><b id="pxDone">0</b><span data-t>sprawdzone</span></div>
-            <div><b id="pxOk">0</b><span data-t>działa</span></div>
-            <div><b id="pxSlow">0</b><span data-t>za wolne</span></div>
-            <div><b id="pxBad">0</b><span data-t>nie działa</span></div>
+        <div class="pxtwo">
+          <div class="card" id="cardPx">
+            <div class="listhead"><h2><span data-t>Do pobierania</span> <span class="live" id="pxPhase"></span></h2></div>
+            <div class="pxfields">
+              <div><label for="pxLink" data-t>Link testowy mega</label><input id="pxLink" type="text" spellcheck="false" data-tp placeholder="dowolny publiczny plik albo folder"></div>
+              <div><label for="pxMin" data-t>Min. KB/s</label><input id="pxMin" type="text" inputmode="numeric"></div>
+            </div>
+            <label class="check"><input id="pxAuto" type="checkbox" checked><span data-t>Działające od razu do pobierania, zamiast starych</span></label>
+            <div class="row pxbtns">
+              <button id="pxStart" class="mini go" type="button"></button>
+              <button id="pxApply" class="mini" type="button" disabled data-t>wrzuć do pobierania</button>
+              <button id="pxSave" class="mini" type="button" disabled data-t>zapisz do pliku…</button>
+              <button id="proxyBtn" class="mini" type="button" data-t>pełny tester</button>
+            </div>
+            <div id="pxResult" class="pxresult" hidden>
+              <div class="pxbar"><i id="pxFill"></i></div>
+              <div class="dlstats">
+                <div><b id="pxDone">0</b><span data-t>sprawdzone</span></div>
+                <div><b id="pxOk">0</b><span data-t>działa</span></div>
+                <div><b id="pxSlow">0</b><span data-t>za wolne</span></div>
+                <div><b id="pxBad">0</b><span data-t>nie działa</span></div>
+              </div>
+              <div id="pxTop" class="pxtop"></div>
+              <button id="pxMore" class="mini" type="button" aria-expanded="false" aria-controls="pxTop" hidden></button>
+            </div>
           </div>
-          <div id="pxTop"></div>
-          <button id="pxMore" class="mini" type="button" aria-expanded="false" aria-controls="pxTop" hidden></button>
-        </div>
-        <div class="row pxbtns">
-          <button id="pxStart" class="mini go" type="button"></button>
-          <button id="pxFiles" class="mini" type="button" data-t>wczytaj z pliku…</button>
-          <button id="pxApply" class="mini" type="button" disabled data-t>zamień w pobieraniu i w stronach</button>
-          <span class="grow"></span>
-          <button id="proxyBtn" class="mini" type="button" data-t>pełny tester</button>
+          <div class="card" id="cardPg">
+            <div class="listhead"><h2><span data-t>Do stron</span> <span class="live" id="pgPhase"></span></h2></div>
+            <div class="pxfields one">
+              <div><label for="pgPage" data-t>Strona do sprawdzenia</label><input id="pgPage" type="text" spellcheck="false" data-tp placeholder="adres strony, którą chcesz otwierać"></div>
+            </div>
+            <label class="check"><input id="pgAuto" type="checkbox" checked><span data-t>Działające od razu do stron, zamiast starych</span></label>
+            <div class="row pxbtns">
+              <button id="pgStart" class="mini go" type="button"></button>
+              <button id="pgApply" class="mini" type="button" disabled data-t>wrzuć do stron</button>
+              <button id="pgSave" class="mini" type="button" disabled data-t>zapisz do pliku…</button>
+            </div>
+            <div id="pgResult" class="pxresult" hidden>
+              <div class="pxbar"><i id="pgFill"></i></div>
+              <div class="dlstats">
+                <div><b id="pgDone">0</b><span data-t>sprawdzone</span></div>
+                <div><b id="pgOk">0</b><span data-t>ładuje się</span></div>
+                <div><b id="pgAsk">0</b><span data-t>pyta o bota</span></div>
+                <div><b id="pgBad">0</b><span data-t>błąd</span></div>
+              </div>
+              <div id="pgTop" class="pxtop"></div>
+              <button id="pgMore" class="mini" type="button" aria-expanded="false" aria-controls="pgTop" hidden></button>
+            </div>
+          </div>
         </div>
       </div>
     </section>

@@ -34,7 +34,7 @@ pub fn leave() -> ! {
     unsafe { let _ = TerminateProcess(GetCurrentProcess(), 0); }
     std::process::exit(0)
 }
-pub struct Win { hwnd: HWND, icon: HICON, core: Arc<Core>, ui: OnceCell<WebView>, web: OnceCell<WebView>, waking: Cell<bool>, updating: Cell<bool>, clip_tries: Cell<u32>, wanted: RefCell<String>, tester: RefCell<Option<(HWND, WebView)>>, site: RefCell<Option<WebView>>, site_at: Cell<(bool, [i32; 4])>, site_load: Cell<bool>, site_url: RefCell<String>, site_tries: Cell<u32>, site_file: Cell<bool>, site_nav: Cell<u32>, site_seen: Cell<bool>, web_shown: Cell<bool>, side: Cell<i32>, drag: Cell<bool>, busy: Cell<bool>, quitting: Cell<bool>, hinted: Cell<bool>, calm: Cell<i32>, upd_left: Cell<i32>, last_clip: RefCell<String>, last_url: RefCell<String>, data: PathBuf }
+pub struct Win { hwnd: HWND, icon: HICON, core: Arc<Core>, ui: OnceCell<WebView>, web: OnceCell<WebView>, waking: Cell<bool>, updating: Cell<bool>, clip_tries: Cell<u32>, wanted: RefCell<String>, tester: RefCell<Option<(HWND, WebView)>>, site: RefCell<Option<WebView>>, site_at: Cell<(bool, [i32; 4])>, site_load: Cell<bool>, site_url: RefCell<String>, site_tries: Cell<u32>, site_file: Cell<bool>, site_nav: Cell<u32>, site_seen: Cell<bool>, site_making: Cell<bool>, web_shown: Cell<bool>, side: Cell<i32>, drag: Cell<bool>, busy: Cell<bool>, quitting: Cell<bool>, hinted: Cell<bool>, calm: Cell<i32>, upd_left: Cell<i32>, last_clip: RefCell<String>, last_url: RefCell<String>, data: PathBuf }
 
 type Task = Box<dyn FnOnce(&Rc<Win>) + Send>;
 static TASKS: Mutex<VecDeque<Task>> = Mutex::new(VecDeque::new());
@@ -220,16 +220,39 @@ impl Win {
         }
     }
     pub fn site_open(&self, url: &str) -> Result<(), String> {
-        if self.site.borrow().is_none() {
-            let port = self.core.web.port().map_err(|e| io_text(&e))?;
-            let v = site_view(self.hwnd, &self.core.data, port).map_err(|e| e.to_string())?;
-            *self.site.borrow_mut() = Some(v);
-            self.core.web.open.store(true, SeqCst);
-            self.site_fit();
-        }
         self.site_tries.set(0);
+        if self.site.borrow().is_none() { return self.site_make(url) }
         self.site_go(url);
         Ok(())
+    }
+    /// Nowa przeglądarka w trybie prywatnym, a poprzednia znika razem ze wszystkim, co strony w niej zapisały.
+    fn site_make(&self, url: &str) -> Result<(), String> {
+        *self.site_url.borrow_mut() = url.into();
+        if self.site_making.replace(true) { return Ok(()) } // już powstaje i zaraz otworzy ten adres
+        self.site_nav.set(self.site_nav.get() + 1); // spóźnione wieści ze starej już się nie liczą
+        self.site_load.set(true);
+        self.core.web.open.store(true, SeqCst);
+        let old = self.site.borrow_mut().take();
+        if let Some(v) = &old { wipe(v) }
+        drop(old);
+        let made = self.core.web.port().map_err(|e| io_text(&e)).and_then(|port| site_view(self.hwnd, &self.core.data, port).map_err(|e| e.to_string()));
+        self.site_making.set(false);
+        match made {
+            Ok(v) if self.core.web.open.load(SeqCst) => {
+                *self.site.borrow_mut() = Some(v);
+                self.site_fit();
+                let url = self.site_url.borrow().clone();
+                self.site_go(&url);
+                Ok(())
+            }
+            Ok(_) => Ok(()), // ktoś ją w tym czasie zamknął
+            Err(e) => { self.site_do("close"); Err(e) }
+        }
+    }
+    /// Strona idzie teraz przez inne proxy. Żeby nie łączyła go z poprzednim, zaczyna od czystej przeglądarki (da się to wyłączyć).
+    fn site_moved(&self, url: &str) {
+        if !self.core.web.fresh() { return self.site_go(url) }
+        if self.site_make(url).is_err() { event("web", json!({"what": "failed"})) }
     }
     fn site_go(&self, url: &str) {
         *self.site_url.borrow_mut() = url.into();
@@ -240,19 +263,27 @@ impl Win {
     pub fn site_do(&self, what: &str) {
         if what == "close" {
             let old = self.site.borrow_mut().take();
+            if let Some(v) = &old { wipe(v) }
             drop(old);
             self.core.web.open.store(false, SeqCst);
             self.site_load.set(false);
             self.site_url.borrow_mut().clear();
             return self.site_tell();
         }
+        if what == "dead" { // proxy padło w trakcie, web.rs wybrał już następne
+            if self.site_making.get() || self.site.borrow().is_none() || self.site_tries.get() >= 6 { return }
+            self.site_tries.set(self.site_tries.get() + 1);
+            let url = self.site_url.borrow().clone();
+            return self.site_moved(&url);
+        }
         self.site_tries.set(0);
         let again = self.site_url.borrow().clone();
-        if what == "again" && !again.is_empty() { return self.site_go(&again) } // po zmianie proxy, także gdy na ekranie jest strona błędu
+        if what == "again" && !again.is_empty() { return self.site_moved(&again) } // po zmianie proxy, także gdy na ekranie jest strona błędu
         if let Some(v) = &*self.site.borrow() { let w = v.webview(); let _ = unsafe { match what { "back" => w.GoBack(), "forward" => w.GoForward(), "reload" => w.Reload(), "stop" => w.Stop(), _ => Ok(()) } }; }
     }
     /// Adres, tytuł i strzałki dla paska w panelu.
     fn site_tell(&self) {
+        if self.site_making.get() { return }
         let s = self.site.borrow();
         let Some(v) = &*s else { return event("web", json!({"what": "page", "open": false})) };
         let (mut url, mut title, mut back, mut fwd) = (PWSTR::null(), PWSTR::null(), BOOL(0), BOOL(0));
@@ -307,7 +338,7 @@ impl Win {
             if self.site_tries.get() <= 6 && self.core.web.failed() {
                 event("web", json!({"what": "switched"}));
                 let url = self.site_url.borrow().clone();
-                return self.site_go(&url);
+                return self.site_moved(&url);
             }
             event("web", json!({"what": "failed"}));
         } else { self.site_tries.set(0) }
@@ -514,6 +545,8 @@ fn work_view(parent: HWND, data: &Path) -> wry::Result<WebView> {
     Ok(v)
 }
 
+/// Zapisane dane stron z tej sesji: ciasteczka, pamięć stron, pliki podręczne.
+fn wipe(v: &WebView) { let _ = v.clear_all_browsing_data(); }
 /// Okno ze stroną z internetu. Osobne dane (tryb prywatny) i całe połączenie tylko przez nasz serwer proxy: także to, co strona
 /// chciałaby wysłać bokiem (WebRTC, QUIC, adresy tego komputera).
 fn site_view(parent: HWND, data: &Path, port: u16) -> wry::Result<WebView> {
@@ -702,7 +735,7 @@ pub fn start(core: Arc<Core>, hidden: bool, ready: impl FnOnce(&Rc<Win>)) {
         let Ok(hwnd) = CreateWindowExW(WINDOW_EX_STYLE(0), &class("Okno"), &HSTRING::from(APP_NAME), WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, r.left, r.top, r.right - r.left, r.bottom - r.top, None, None, Some(inst), None) else { fatal("Nie udało się otworzyć okna.") };
         dress(hwnd, icon);
         let data = core.data.clone();
-        let win = Rc::new(Win { hwnd, icon, core, ui: OnceCell::new(), web: OnceCell::new(), waking: Cell::new(false), updating: Cell::new(false), clip_tries: Cell::new(0), wanted: RefCell::new(String::new()), tester: RefCell::new(None), site: RefCell::new(None), site_at: Cell::new((false, [0; 4])), site_load: Cell::new(false), site_url: RefCell::default(), site_tries: Cell::new(0), site_file: Cell::new(false), site_nav: Cell::new(0), site_seen: Cell::new(false), web_shown: Cell::new(false), side: Cell::new(600), drag: Cell::new(false), busy: Cell::new(false), quitting: Cell::new(false), hinted: Cell::new(false), calm: Cell::new(0), upd_left: Cell::new(1), last_clip: RefCell::default(), last_url: RefCell::default(), data: data.clone() });
+        let win = Rc::new(Win { hwnd, icon, core, ui: OnceCell::new(), web: OnceCell::new(), waking: Cell::new(false), updating: Cell::new(false), clip_tries: Cell::new(0), wanted: RefCell::new(String::new()), tester: RefCell::new(None), site: RefCell::new(None), site_at: Cell::new((false, [0; 4])), site_load: Cell::new(false), site_url: RefCell::default(), site_tries: Cell::new(0), site_file: Cell::new(false), site_nav: Cell::new(0), site_seen: Cell::new(false), site_making: Cell::new(false), web_shown: Cell::new(false), side: Cell::new(600), drag: Cell::new(false), busy: Cell::new(false), quitting: Cell::new(false), hinted: Cell::new(false), calm: Cell::new(0), upd_left: Cell::new(1), last_clip: RefCell::default(), last_url: RefCell::default(), data: data.clone() });
         WIN.with(|w| *w.borrow_mut() = Some(win.clone()));
         if !hidden && !win.quiet() {
             // pokazuję dopiero zamalowane okno, żeby nie błysnęło na biało

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.7
+- ✨ **Two separate proxy tests.** SmartProxy now has “For downloads” and “For websites”. Each test has its own link, results, save to file and a button that puts the working proxies where they belong. One button can also run both at once.
+- ✨ **Check the website you choose.** Enter an address and the program opens it through every proxy, then shows whether it loads, asks for a bot check or fails, and with which error.
+- ⚡ **Clean browser after a proxy change.** The site opens afresh, without cookies or saved data from the previous proxy, so you have to log in again. You can turn this off in the “Websites” tab.
+
 ## 2.1.6
 - ✨ **Download summary.** When everything is finished, you see how many files, photos and videos there were, how long it took, which sites they came from and what could not be downloaded. The program doesn't pop up because of it: the summary waits until you open the window.
 - ⚡ **Updates wait for the summary.** The program won't update until you close it. The numbers also survive a restart.

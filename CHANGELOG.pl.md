@@ -2,6 +2,11 @@
 
 Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG.md.
 
+## 2.1.7
+- ✨ **Dwa osobne testy proxy.** W SmartProxy jest teraz „Do pobierania” i „Do stron”. Każdy test ma własny link, wyniki, zapis do pliku i przycisk, który wrzuca działające tam, gdzie trzeba. Możesz też puścić oba naraz jednym przyciskiem.
+- ✨ **Sprawdzanie wybranej strony.** Wpisujesz adres, a program otwiera go przez każde proxy i pokazuje, czy strona się ładuje, pyta o bota, czy wyskakuje błąd i jaki.
+- ⚡ **Czysta przeglądarka po zmianie proxy.** Strona otwiera się od nowa, bez ciasteczek i zapisanych danych z poprzedniego proxy. Trzeba się więc zalogować jeszcze raz. Wyłączysz to w zakładce „Strony”.
+
 ## 2.1.6
 - ✨ **Podsumowanie pobierania.** Gdy wszystko się skończy, zobaczysz, ile było plików, zdjęć i filmów, ile to trwało, z jakich stron i czego nie udało się pobrać. Program sam przez to nie wyskakuje: podsumowanie czeka, aż go otworzysz.
 - ⚡ **Aktualizacja czeka na podsumowanie.** Program nie zaktualizuje się, dopóki go nie zamkniesz. Liczby zostają też po ponownym uruchomieniu.

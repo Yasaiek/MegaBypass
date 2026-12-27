@@ -4,7 +4,7 @@ use serde_json::json;
 use std::{path::PathBuf, sync::{atomic::{AtomicBool, Ordering::SeqCst}, Arc, Condvar, Mutex}, time::{Duration, Instant}};
 
 const PROBE: u64 = 16 * 1024; // mały kawałek: "czy w ogóle pobiera"
-pub fn defaults() -> J { json!({"link": "", "proxies": "", "kind": "Auto", "threads": 20, "timeout": 10, "seconds": 8, "max_mb": 8, "min_kbs": 250, "speed_slots": 3, "fast": true, "ssl": false, "baseline": true, "api": true, "fmt": "MegaBasterd"}) }
+pub fn defaults() -> J { json!({"link": "", "page": "", "proxies": "", "kind": "Auto", "threads": 20, "timeout": 10, "seconds": 8, "max_mb": 8, "min_kbs": 250, "speed_slots": 3, "fast": true, "ssl": false, "baseline": true, "api": true, "fmt": "MegaBasterd"}) }
 fn code_text(c: i64) -> String {
     match c { -2 => "złe argumenty", -3 => "serwer zajęty (EAGAIN)", -4 => "rate limit", -6 => "za dużo połączeń z tego IP", -9 => "plik/folder nie istnieje", -11 => "brak dostępu", -14 => "zły klucz", -16 => "link zablokowany", -17 => "limit transferu (EOVERQUOTA)", -18 => "plik chwilowo niedostępny", c => return format!("błąd {c}") }.into()
 }
@@ -188,10 +188,10 @@ fn test(p: Option<&Proxy>, t: &Target, c: &Cfg, stop: &AtomicBool, slots: &Slots
 
 // ------------------------------------------------------------------ wspólny stan dla panelu i osobnego okna
 #[derive(Default)]
-struct S { running: bool, phase: String, total: usize, error: String, size: u64, rows: Vec<Row>, apply: J, run: u64, auto: bool, cut: bool }
-pub struct Tester { path: PathBuf, data: PathBuf, engine: Arc<Engine>, s: Mutex<S>, stop: Mutex<Arc<AtomicBool>>, pub sites: std::sync::OnceLock<Box<dyn Fn(&Proxy) + Send + Sync>>, pub only: std::sync::OnceLock<Box<dyn Fn(Vec<Proxy>) + Send + Sync>> }
+struct S { running: bool, phase: String, total: usize, error: String, size: u64, rows: Vec<Row>, apply: J, run: u64, auto: bool }
+pub struct Tester { path: PathBuf, data: PathBuf, engine: Arc<Engine>, s: Mutex<S>, stop: Mutex<Arc<AtomicBool>> }
 impl Tester {
-    pub fn new(data: &std::path::Path, engine: Arc<Engine>) -> Arc<Tester> { let s = Mutex::new(restore(data)); Arc::new(Tester { path: data.join("proxy_tester.json"), data: data.into(), engine, s, stop: Default::default(), sites: Default::default(), only: Default::default() }) }
+    pub fn new(data: &std::path::Path, engine: Arc<Engine>) -> Arc<Tester> { let s = Mutex::new(restore(data)); Arc::new(Tester { path: data.join("proxy_tester.json"), data: data.into(), engine, s, stop: Default::default() }) }
     pub fn config(&self) -> J {
         let mut c = defaults();
         if let Some(J::Object(m)) = load_json(&self.path) { for (k, v) in m { c[&k] = v } }
@@ -200,7 +200,7 @@ impl Tester {
     /// Zapamiętuje ustawienia bez uruchamiania testu.
     pub fn remember(&self, new: &J) -> J {
         let mut c = self.config();
-        for k in ["link", "proxies"] { if let Some(v) = new.get(k).and_then(J::as_str) { c[k] = json!(v.trim()) } }
+        for k in ["link", "page", "proxies"] { if let Some(v) = new.get(k).and_then(J::as_str) { c[k] = json!(v.trim()) } }
         for k in ["threads", "timeout", "seconds", "max_mb", "min_kbs", "speed_slots"] { if let Some(n) = new.get(k).and_then(loose_int) { c[k] = json!(n.max(1)) } }
         for k in ["ssl", "baseline", "api", "fast"] { if let Some(J::Bool(b)) = new.get(k) { c[k] = json!(b) } }
         for (k, ok) in [("kind", &["Auto", "HTTP", "SOCKS5", "SOCKS4"][..]), ("fmt", &["MegaBasterd", "ip:port", "typ://ip:port"])] { if ok.contains(&js(new, k)) { c[k] = new[k].clone() } }
@@ -245,7 +245,6 @@ impl Tester {
             if auto && !me.good().is_empty() {
                 lock(&me.s).phase = "wpisuję do SmartProxy…".into();
                 me.apply();
-                if enough == 0 { me.swap(me.found()) } // szukanie w trakcie limitu tylko dopisuje
             }
             let mut s = lock(&me.s);
             s.phase = if stop.load(SeqCst) { "przerwane" } else { "koniec" }.into();
@@ -265,10 +264,7 @@ impl Tester {
         let slots = Slots(Mutex::new(cfg.slots), Condvar::new());
         let ok = std::sync::atomic::AtomicUsize::new(0);
         let add = |r: Row| if r.status != "stop" {
-            if let Some(p) = &r.proxy {
-                if r.status == "ok" { ok.fetch_add(1, SeqCst); if auto { self.engine.add_proxy(p) } }
-                if auto && matches!(r.status, "ok" | "slow") { self.share(p) } // stronom wystarczy też wolne
-            }
+            if let Some(p) = r.proxy.as_ref().filter(|_| r.status == "ok") { ok.fetch_add(1, SeqCst); if auto { self.engine.add_proxy(p) } }
             lock(&self.s).rows.push(r)
         };
         if cfg.base && !stop.load(SeqCst) { phase("Test bez proxy (dla porównania)…");
@@ -297,27 +293,15 @@ impl Tester {
     }
     /// Zamykanie i aktualizacja: to, co już sprawdzone, trafia na dysk, a działające od razu do pobierania.
     pub fn keep(&self) {
-        let now = { let mut s = lock(&self.s); s.cut |= s.running; s.running && s.auto };
+        let now = { let s = lock(&self.s); s.running && s.auto };
         if now && !self.good().is_empty() { self.apply(); }
         let s = lock(&self.s);
         let rows: Vec<J> = s.rows.iter().filter(|r| matches!(r.status, "ok" | "slow")).filter_map(|r| { let p = r.proxy.as_ref()?; Some(json!([p.as_line(), p.kind, r.status, r.speed])) }).collect();
-        let _ = save(&self.data.join(RESULTS), &json!({"cut": s.cut && s.auto, "rows": rows}).to_string());
+        let _ = save(&self.data.join(RESULTS), &json!({"rows": rows}).to_string());
     }
-    /// Znalezione tuż przed zamknięciem, gdy test przerwano: strony mogły ich jeszcze nie dostać.
-    pub fn unshared(&self) -> Vec<Proxy> { let s = lock(&self.s); if s.cut { s.rows.iter().filter_map(|r| r.proxy.clone()).collect() } else { vec![] } }
-    fn share(&self, p: &Proxy) { if let Some(f) = self.sites.get() { f(p) } }
-    /// Przycisk: działające zamiast starych w pobieraniu i w stronach.
-    pub fn apply_all(&self) -> J {
-        let all = self.found();
-        for p in &all { self.share(p) }
-        self.swap(all);
-        self.apply()
-    }
-    fn found(&self) -> Vec<Proxy> { lock(&self.s).rows.iter().filter(|r| matches!(r.status, "ok" | "slow")).filter_map(|r| r.proxy.clone()).collect() }
-    fn swap(&self, all: Vec<Proxy>) { if let Some(f) = self.only.get() { f(all) } }
     pub fn stop(&self) { lock(&self.stop).store(true, SeqCst) }
     pub fn running(&self) -> bool { lock(&self.s).running }
-    fn good(&self) -> Vec<String> {
+    pub fn good(&self) -> Vec<String> {
         let mut g: Vec<(f64, String)> = lock(&self.s).rows.iter().filter(|r| r.status == "ok").filter_map(|r| Some((r.speed.unwrap_or(0.0), r.proxy.as_ref()?.as_line()))).collect();
         g.sort_by(|a, b| b.0.total_cmp(&a.0));
         g.into_iter().map(|x| x.1).collect()
@@ -369,7 +353,7 @@ fn restore(data: &std::path::Path) -> S {
         Some(r)
     }).collect();
     if rows.is_empty() { return S::default() }
-    S { phase: "koniec".into(), total: rows.len(), cut: jb(&d, "cut"), run: 1, rows, ..Default::default() }
+    S { phase: "koniec".into(), total: rows.len(), run: 1, rows, ..Default::default() }
 }
 /// Kilka plików .txt -> jeden tekst z nagłówkami "# plik: ...".
 pub fn read_files(paths: &[PathBuf]) -> J {

@@ -38,12 +38,12 @@
     return { ok: false, error: 'demo' };
   };
   // zakładka „Strony”: przykładowa lista proxy (adresy z puli do dokumentacji), żadna strona się nie otwiera
-  const web = { ok: false, same: true, text: '', auto: true, cur: '', running: false, phase: '', total: 0, done: 0, error: '', list: [['203.0.113.24:8080', 'http', 640, 'DE'], ['198.51.100.7:1080', 'socks5', 910, 'NL'], ['203.0.113.88:3128', 'http', 1480, 'US'], ['192.0.2.41:4145', 'socks4', 2300, 'JP'], ['198.51.100.93:8080', 'http', 3900, 'BR']].map(([proxy, kind, ms, cc], i) => ({ id: proxy, proxy, kind, ms, cc, used: i === 1 ? Math.floor(Date.now() / 1000) - 840 : 0, dead: false })) };
+  const web = { ok: false, same: true, text: '', auto: true, fresh: true, cur: '', running: false, phase: '', total: 0, done: 0, error: '', list: [['203.0.113.24:8080', 'http', 640, 'DE'], ['198.51.100.7:1080', 'socks5', 910, 'NL'], ['203.0.113.88:3128', 'http', 1480, 'US'], ['192.0.2.41:4145', 'socks4', 2300, 'JP'], ['198.51.100.93:8080', 'http', 3900, 'BR']].map(([proxy, kind, ms, cc], i) => ({ id: proxy, proxy, kind, ms, cc, used: i === 1 ? Math.floor(Date.now() / 1000) - 840 : 0, dead: false })) };
   const page = { what: 'page', open: false, url: '', title: '', loading: false, back: false, fwd: false }, tell = (data) => subs.forEach((f) => f({ kind: 'web', data: { ...data } }));
   const pick = (id) => { const x = web.list.find((p) => p.id === id) || web.list.find((p) => !p.used) || web.list.find((p) => p.id !== web.cur); web.cur = x.id; x.used = Math.floor(Date.now() / 1000); };
   const webCall = (m, a) => {
     if (m === 'webState') return { ...web, ok: web.list.length, list: web.list.map((x) => ({ ...x, state: x.id === web.cur ? 'now' : x.used ? 'used' : 'new' })) };
-    if (m === 'webSave') { if (a.text !== undefined) web.text = a.text; if (a.auto !== undefined) web.auto = a.auto; if (a.same !== undefined) web.same = a.same; }
+    if (m === 'webSave') { if (a.text !== undefined) web.text = a.text; if (a.auto !== undefined) web.auto = a.auto; if (a.same !== undefined) web.same = a.same; if (a.fresh !== undefined) web.fresh = a.fresh; }
     if (m === 'webTest') { Object.assign(web, { running: true, phase: 'Testuję proxy…', total: 60, done: 0 }); const t = setInterval(() => { web.done += 6; if (web.done >= web.total || !web.running) { clearInterval(t); web.running = false; web.phase = 'koniec'; } }, 300); }
     if (m === 'webStop') web.running = false;
     if (m === 'webForget') web.list.forEach((x) => { if (x.id !== web.cur) x.used = 0; });
@@ -58,7 +58,7 @@
       const code = a.code !== 'auto' && LANGS[a.code] ? a.code : LANGS[(navigator.language || 'en').slice(0, 2)] ? navigator.language.slice(0, 2) : 'en';
       return { code, dict: code === 'pl' ? {} : await (await fetch(`lang/${code}.json`)).json() };
     }
-    if (m === 'update') return { state: 'latest', version: '2.1.6', new: '', pct: 0, error: '' };
+    if (m === 'update') return { state: 'latest', version: '2.1.7', new: '', pct: 0, error: '' };
     if (m === 'cdaState') return { ...cda, zen: false, ext: { on: true, list: [{ name: 'Chrome', 'version': '1.7.0', want: '1.7.0', fox: false, old: false }] } };
     if (m === 'news') { const get = (f) => fetch(f).then((r) => (r.ok ? r.text() : '')).catch(() => ''); return { en: await get('changelog.md'), pl: await get('changelog.pl.md') }; }
     if (m === 'ytList') return { ok: true, urls: ['aqz-KE-bpKQ', 'eRsGyueVLvQ', 'R6MlUcmOul8'].map((x) => 'https://www.youtube.com/watch?v=' + x) };

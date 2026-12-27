@@ -9,6 +9,7 @@ mod films;
 mod hosts;
 mod mega;
 mod net;
+mod pages;
 mod proxy;
 mod recap;
 mod server;

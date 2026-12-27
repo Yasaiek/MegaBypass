@@ -23,8 +23,11 @@
     ["label[for=pxList]", "Adresy proxy, po jednym w linii, np. 1.2.3.4:8080. Znajdziesz je na stronach z listami proxy."],
     ["label[for=pxLink]", "Na tym pliku program mierzy prędkość każdego proxy. Pasuje dowolny publiczny link do mega, najlepiej do pliku większego niż 10 MB."],
     ["label[for=pxMin]", "Wolniejsze proxy odpadają jako za wolne. 1000 KB/s to około 1 MB/s."],
-    ["#pxAuto + span", "Włączone: działające proxy trafiają od razu do pobierania i do stron, a po teście zastępują stare. Gdy w trakcie limitu odpadnie cała lista, program sam sprawdzi ją od nowa. Wyłączone: zamieniasz je sam przyciskiem."],
+    ["#pxAuto + span", "Włączone: działające proxy trafiają od razu do pobierania, a po teście zastępują stare. Gdy w trakcie limitu odpadnie cała lista, program sam sprawdzi ją od nowa. Wyłączone: wrzucasz je sam przyciskiem."],
+    ["label[for=pgPage]", "Program otwiera tę stronę przez każde proxy i pokazuje, czy się ładuje, czy wyskakuje błąd i jaki. Puste pole: sprawdza tylko, czy przez proxy da się wejść na jakąkolwiek stronę."],
+    ["#pgAuto + span", "Włączone: działające proxy trafiają od razu do zakładki „Strony”, a po teście zastępują stare. Wyłączone: wrzucasz je sam przyciskiem."],
     ["#webAuto + span", "Najpierw bierze proxy, których jeszcze nie było. Wyłączone: zostaje przy wybranym, a gdy padnie, sam wybierasz inne z listy."],
+    ["#webFresh + span", "Ciasteczka i zapisane dane stron znikają, a strona otwiera się od nowa. Przez to po zmianie proxy trzeba się na niej zalogować jeszcze raz. Wyłączone: zostajesz zalogowany."],
   ];
   const TESTER = [
     ["label[for=link]", "Na tym pliku program mierzy prędkość każdego proxy. Pasuje dowolny publiczny link do mega, najlepiej do pliku większego niż 10 MB."],
