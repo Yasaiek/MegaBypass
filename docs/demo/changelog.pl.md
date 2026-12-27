@@ -2,6 +2,11 @@
 
 Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG.md.
 
+## 2.1.9
+- ✨ **Nowa tożsamość po każdej zmianie proxy.** W zakładce „Strony” strona dostaje całkiem nową przeglądarkę: bez ciasteczek, ze strefą czasu z kraju proxy, po angielsku i z innym obrazem, dźwiękiem i kartą graficzną. Wyłączysz to w tej samej zakładce.
+- ✨ **Widać, które proxy jest domowe.** Program rozpoznaje łącza domowe, komórkowe i serwerownie, a domowe bierze najpierw. Pyta o to serwis ip-api.com przez samo proxy, więc nie widzi on Twojego adresu.
+- 🔧 **Stara karta nie wyśle już nic przez nowe proxy.** Tuż po zmianie mogła jeszcze przez chwilę łączyć się nowym adresem ze starymi ciasteczkami.
+
 ## 2.1.8
 - ⚡ **Dużo mniejsze aktualizacje.** Program ściąga teraz samego siebie, czyli kilka MB zamiast ponad stu. Narzędzia do filmów pobiera tylko wtedy, gdy się zmieniły. Zadziała od następnej wersji: tę jeszcze pobiera stary program.
 - ⚡ **Duży plik idzie kilkoma połączeniami naraz.** Świeże wydanie GitHub potrafi oddawać bardzo wolno. Gdy jedno połączenie się wlecze albo zerwie, resztę biorą pozostałe.

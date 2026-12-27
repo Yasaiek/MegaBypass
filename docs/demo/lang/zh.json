@@ -763,5 +763,13 @@
 "Włączone: działające proxy trafiają od razu do zakładki „Strony”, a po teście zastępują stare. Wyłączone: wrzucasz je sam przyciskiem.": "开启：可用代理立即进入“网站”标签，测试后替换旧的。关闭：由你用按钮添加。",
 "Ciasteczka i zapisane dane stron znikają, a strona otwiera się od nowa. Przez to po zmianie proxy trzeba się na niej zalogować jeszcze raz. Wyłączone: zostajesz zalogowany.": "Cookie 和已保存的网站数据会被清除，网站重新打开，因此更换代理后需要重新登录。关闭：保持登录状态。",
 "testuj oba naraz": "同时进行两项测试",
-"Brakuje linku mega, więc sprawdzam tylko strony": "缺少 mega 链接，因此只测试网站"
+"Brakuje linku mega, więc sprawdzam tylko strony": "缺少 mega 链接，因此只测试网站",
+"Przy każdej zmianie proxy udawaj nową osobę": "每次更换代理都像换了一个人",
+"Strona dostaje nową przeglądarkę: bez ciasteczek, ze strefą czasu z kraju proxy, po angielsku i z innym obrazem, dźwiękiem i kartą graficzną. Najpierw idą proxy z domowych łączy. Strefę i rodzaj łącza podaje ip-api.com, a pytanie idzie przez samo proxy. Wyłącz, jeśli jakaś strona źle działa.": "网站看到的是全新的浏览器：没有 Cookie，时区与代理所在国家一致，语言为英语，图像、声音和显卡信息也不同。优先使用家庭宽带的代理。时区和线路类型由 ip-api.com 提供，查询经由该代理本身发出。如果某个网站工作不正常，请关闭此项。",
+"Nowa tożsamość bardzo utrudnia rozpoznanie Cię, ale go nie wyklucza. Jeśli zalogujesz się na to samo konto, strona od razu wie, że to Ty.": "新身份会让网站很难认出你，但并非绝对。如果登录同一个账号，网站马上就知道是你。",
+"nowa tożsamość": "新身份",
+"domowe": "家庭宽带",
+"komórkowe": "移动网络",
+"domowe, ale znane jako proxy": "家庭宽带，但已知是代理",
+"serwerownia": "数据中心"
 }

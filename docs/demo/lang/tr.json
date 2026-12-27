@@ -763,5 +763,13 @@
 "Włączone: działające proxy trafiają od razu do zakładki „Strony”, a po teście zastępują stare. Wyłączone: wrzucasz je sam przyciskiem.": "Açık: çalışan proxy'ler hemen “Siteler” sekmesine gider, testten sonra eskilerin yerini alır. Kapalı: düğmeyle kendin eklersin.",
 "Ciasteczka i zapisane dane stron znikają, a strona otwiera się od nowa. Przez to po zmianie proxy trzeba się na niej zalogować jeszcze raz. Wyłączone: zostajesz zalogowany.": "Çerezler ve kayıtlı site verileri silinir, site baştan açılır. Bu yüzden proxy değişince yeniden giriş yapman gerekir. Kapalı: oturumun açık kalır.",
 "testuj oba naraz": "iki testi birden başlat",
-"Brakuje linku mega, więc sprawdzam tylko strony": "mega bağlantısı yok, bu yüzden yalnızca siteler test ediliyor"
+"Brakuje linku mega, więc sprawdzam tylko strony": "mega bağlantısı yok, bu yüzden yalnızca siteler test ediliyor",
+"Przy każdej zmianie proxy udawaj nową osobę": "Her proxy değişiminde yeni biri gibi görün",
+"Strona dostaje nową przeglądarkę: bez ciasteczek, ze strefą czasu z kraju proxy, po angielsku i z innym obrazem, dźwiękiem i kartą graficzną. Najpierw idą proxy z domowych łączy. Strefę i rodzaj łącza podaje ip-api.com, a pytanie idzie przez samo proxy. Wyłącz, jeśli jakaś strona źle działa.": "Site yeni bir tarayıcı alır: çerezsiz, proxy ülkesinin saat diliminde, İngilizce ve farklı görüntü, ses ve ekran kartı bilgileriyle. Önce ev bağlantısındaki proxy'ler kullanılır. Saat dilimini ve bağlantı türünü ip-api.com verir, soru proxy'nin kendisi üzerinden gider. Bir site düzgün çalışmazsa kapat.",
+"Nowa tożsamość bardzo utrudnia rozpoznanie Cię, ale go nie wyklucza. Jeśli zalogujesz się na to samo konto, strona od razu wie, że to Ty.": "Yeni kimlik seni tanımayı çok zorlaştırır ama imkânsız kılmaz. Aynı hesaba girersen site hemen sen olduğunu anlar.",
+"nowa tożsamość": "yeni kimlik",
+"domowe": "ev",
+"komórkowe": "mobil",
+"domowe, ale znane jako proxy": "ev, ama proxy olarak biliniyor",
+"serwerownia": "veri merkezi"
 }

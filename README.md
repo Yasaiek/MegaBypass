@@ -86,6 +86,8 @@ The *Websites* tab, right under *Download*. Choose whether to take the same prox
 
 - This is not a VPN: the owner of the proxy sees your IP address and the names of the sites you open. Do not log in through free proxies and do not enter passwords or card details.
 - Sites open in private mode and never fall back to your normal connection when a proxy dies.
+- After every proxy change the site gets a new identity: a clean browser, the time zone of the proxy's country, English language, and different graphics, sound and graphics card details. This makes you much harder to recognise, but not impossible (fonts stay the same, for example). If you log in to the same account, the site still knows it is you.
+- The type of connection cannot be faked, so the program only recognises it and takes proxies on home connections first. The time zone and connection type come from ip-api.com, asked through the proxy itself.
 - Files that a site sends without encryption are not downloaded through a proxy, because someone could swap them.
 
 ## Rules

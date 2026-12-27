@@ -82,6 +82,8 @@ Zakładka *Strony* pod *Pobieraniem*. Wybierasz, czy brać te same proxy co przy
 
 - To nie jest VPN: właściciel proxy widzi Twój adres IP i nazwy stron, które otwierasz. Nie loguj się przez darmowe proxy i nie podawaj haseł ani danych karty.
 - Strony otwierają się w trybie prywatnym i nigdy nie idą zwykłym połączeniem, gdy proxy padnie.
+- Po każdej zmianie proxy strona dostaje nową tożsamość: czystą przeglądarkę, strefę czasu z kraju proxy, język angielski oraz inny obraz, dźwięk i kartę graficzną. To bardzo utrudnia rozpoznanie Cię, ale go nie wyklucza (zostają na przykład czcionki). Po zalogowaniu na to samo konto strona i tak wie, że to Ty.
+- Rodzaju łącza nie da się podrobić, więc program go tylko rozpoznaje i najpierw bierze proxy z domowych łączy. Strefę i rodzaj łącza podaje ip-api.com, pytany przez samo proxy.
 - Plików, które strona wysyła bez szyfrowania, program przez proxy nie pobiera, bo ktoś mógłby je podmienić.
 
 ## Zasady

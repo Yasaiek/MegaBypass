@@ -1,10 +1,10 @@
 //! Okno programu: panel po lewej, strona z captchą po prawej (wysuwa się tylko, gdy trzeba ją kliknąć), ikona przy zegarze.
 //! Strony pokazuje WebView2, czyli przeglądarka, która jest już w Windows.
-use crate::{app::{self, Core, APP_ID, APP_NAME, UI}, util::*};
+use crate::{app::{self, Core, APP_ID, APP_NAME, UI}, mask::{self, Mask}, util::*};
 use raw_window_handle::{HandleError, HasWindowHandle, RawWindowHandle, Win32WindowHandle, WindowHandle};
 use serde_json::json;
 use std::{cell::{Cell, OnceCell, RefCell}, collections::VecDeque, num::NonZeroIsize, path::{Path, PathBuf}, rc::Rc, sync::{atomic::{AtomicIsize, AtomicU32, Ordering::SeqCst}, Arc, Mutex}};
-use webview2_com::{take_pwstr, ContentLoadingEventHandler, HistoryChangedEventHandler, Microsoft::Web::WebView2::Win32::*, NavigationCompletedEventHandler, NewWindowRequestedEventHandler, PermissionRequestedEventHandler, ProcessFailedEventHandler, ServerCertificateErrorDetectedEventHandler, SourceChangedEventHandler};
+use webview2_com::{take_pwstr, CallDevToolsProtocolMethodCompletedHandler, ContentLoadingEventHandler, DevToolsProtocolEventReceivedEventHandler, HistoryChangedEventHandler, Microsoft::Web::WebView2::Win32::*, NavigationCompletedEventHandler, NewWindowRequestedEventHandler, PermissionRequestedEventHandler, ProcessFailedEventHandler, ServerCertificateErrorDetectedEventHandler, SourceChangedEventHandler};
 use windows::{core::{w, Interface, BOOL, HSTRING, PCWSTR, PWSTR}, Win32::{Foundation::*, Graphics::{Dwm::*, Gdi::*}, System::{Com::CoTaskMemFree, DataExchange::*, LibraryLoader::GetModuleHandleW, Memory::*, Threading::CreateMutexW}, UI::{HiDpi::*, Input::KeyboardAndMouse::{ReleaseCapture, SetCapture}, Shell::*, WindowsAndMessaging::*}}};
 use wry::{dpi::{PhysicalPosition, PhysicalSize}, http::{Request, Response}, MemoryUsageLevel, NewWindowResponse, PageLoadEvent, Rect, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows, WebViewExtWindows};
 
@@ -34,7 +34,7 @@ pub fn leave() -> ! {
     unsafe { let _ = TerminateProcess(GetCurrentProcess(), 0); }
     std::process::exit(0)
 }
-pub struct Win { hwnd: HWND, icon: HICON, core: Arc<Core>, ui: OnceCell<WebView>, web: OnceCell<WebView>, waking: Cell<bool>, updating: Cell<bool>, clip_tries: Cell<u32>, wanted: RefCell<String>, tester: RefCell<Option<(HWND, WebView)>>, site: RefCell<Option<WebView>>, site_at: Cell<(bool, [i32; 4])>, site_load: Cell<bool>, site_url: RefCell<String>, site_tries: Cell<u32>, site_file: Cell<bool>, site_nav: Cell<u32>, site_seen: Cell<bool>, site_making: Cell<bool>, web_shown: Cell<bool>, side: Cell<i32>, drag: Cell<bool>, busy: Cell<bool>, quitting: Cell<bool>, hinted: Cell<bool>, calm: Cell<i32>, upd_left: Cell<i32>, last_clip: RefCell<String>, last_url: RefCell<String>, data: PathBuf }
+pub struct Win { hwnd: HWND, icon: HICON, core: Arc<Core>, ui: OnceCell<WebView>, web: OnceCell<WebView>, waking: Cell<bool>, updating: Cell<bool>, clip_tries: Cell<u32>, wanted: RefCell<String>, tester: RefCell<Option<(HWND, WebView)>>, site: RefCell<Option<WebView>>, site_at: Cell<(bool, [i32; 4])>, site_load: Cell<bool>, site_url: RefCell<String>, site_tries: Cell<u32>, site_file: Cell<bool>, site_nav: Cell<u32>, site_seen: Cell<bool>, site_making: Cell<bool>, site_mask: RefCell<(Option<Mask>, PathBuf)>, web_shown: Cell<bool>, side: Cell<i32>, drag: Cell<bool>, busy: Cell<bool>, quitting: Cell<bool>, hinted: Cell<bool>, calm: Cell<i32>, upd_left: Cell<i32>, last_clip: RefCell<String>, last_url: RefCell<String>, data: PathBuf }
 
 type Task = Box<dyn FnOnce(&Rc<Win>) + Send>;
 static TASKS: Mutex<VecDeque<Task>> = Mutex::new(VecDeque::new());
@@ -212,7 +212,8 @@ impl Win {
     /// Leży na panelu dokładnie w miejscu, które panel jej zostawił. W innej zakładce i w schowanym oknie jest ukryta.
     pub fn site_place(&self, on: bool, at: [i32; 4]) { self.site_at.set((on, at)); self.site_fit() }
     fn site_fit(&self) {
-        let (on, [x, y, w, h]) = self.site_at.get();
+        let (on, [mut x, mut y, mut w, mut h]) = self.site_at.get();
+        if let Some(m) = &self.site_mask.borrow().0 { let (a, b) = m.trim(); (x, y, w, h) = (x + a / 2, y + b / 2, w - a, h - b) }
         let awake = cfg!(debug_assertions) && std::env::var_os("MEGABYPASS_DEBUG_PORT").is_some() || self.shown() && !unsafe { IsIconic(self.hwnd) }.as_bool();
         if let Some(v) = &*self.site.borrow() {
             if on { let _ = v.set_bounds(Rect { position: PhysicalPosition::new(x, y).into(), size: PhysicalSize::new(w.max(1) as u32, h.max(1) as u32).into() }); }
@@ -221,7 +222,7 @@ impl Win {
     }
     pub fn site_open(&self, url: &str) -> Result<(), String> {
         self.site_tries.set(0);
-        if self.site.borrow().is_none() { return self.site_make(url) }
+        if self.site.borrow().is_none() || self.core.web.stale() { return self.site_make(url) }
         self.site_go(url);
         Ok(())
     }
@@ -232,27 +233,41 @@ impl Win {
         self.site_nav.set(self.site_nav.get() + 1); // spóźnione wieści ze starej już się nie liczą
         self.site_load.set(true);
         self.core.web.open.store(true, SeqCst);
-        let old = self.site.borrow_mut().take();
-        if let Some(v) = &old { wipe(v) }
-        drop(old);
-        let made = self.core.web.port().map_err(|e| io_text(&e)).and_then(|port| site_view(self.hwnd, &self.core.data, port).map_err(|e| e.to_string()));
+        self.site_drop();
+        let mask = (self.core.web.mask(), sites_dir(&self.core.data).join(format!("{:x}", random())));
+        let made = self.core.web.port().map_err(|e| io_text(&e)).and_then(|port| site_view(self.hwnd, &mask.1, port, mask.0.as_ref()).map_err(|e| e.to_string()));
+        *self.site_mask.borrow_mut() = mask;
         self.site_making.set(false);
         match made {
             Ok(v) if self.core.web.open.load(SeqCst) => {
+                if self.core.web.stale() { // w trakcie tworzenia ktoś wybrał następne
+                    drop(v);
+                    let url = self.site_url.borrow().clone();
+                    return self.site_make(&url);
+                }
                 *self.site.borrow_mut() = Some(v);
                 self.site_fit();
                 let url = self.site_url.borrow().clone();
                 self.site_go(&url);
                 Ok(())
             }
-            Ok(_) => Ok(()), // ktoś ją w tym czasie zamknął
+            Ok(v) => { drop(v); self.site_drop(); Ok(()) } // ktoś ją w tym czasie zamknął
             Err(e) => { self.site_do("close"); Err(e) }
         }
+    }
+    /// Zamyka przeglądarkę. Jej folder też znika, gdy tylko Windows go puści.
+    fn site_drop(&self) {
+        let old = self.site.borrow_mut().take();
+        if let Some(v) = &old { wipe(v) }
+        drop(old);
+        let (_, dir) = self.site_mask.take();
+        if dir != PathBuf::new() { spawn(move || for _ in 0..40 { nap(0.5); if std::fs::remove_dir_all(&dir).is_ok() || !dir.exists() { return } }) }
     }
     /// Strona idzie teraz przez inne proxy. Żeby nie łączyła go z poprzednim, zaczyna od czystej przeglądarki (da się to wyłączyć).
     fn site_moved(&self, url: &str) {
         if !self.core.web.fresh() { return self.site_go(url) }
-        if self.site_make(url).is_err() { event("web", json!({"what": "failed"})) }
+        let url = if self.core.web.masked() { mask::clean(url) } else { url.into() };
+        if self.site_make(&url).is_err() { event("web", json!({"what": "failed"})) }
     }
     fn site_go(&self, url: &str) {
         *self.site_url.borrow_mut() = url.into();
@@ -260,14 +275,20 @@ impl Win {
         if let Some(v) = &*self.site.borrow() { let _ = v.load_url(url); }
         self.site_tell();
     }
+    pub fn core_web(&self) -> &crate::web::Web { &self.core.web }
     pub fn site_do(&self, what: &str) {
         if what == "close" {
-            let old = self.site.borrow_mut().take();
-            if let Some(v) = &old { wipe(v) }
-            drop(old);
+            self.site_drop();
             self.core.web.open.store(false, SeqCst);
             self.site_load.set(false);
             self.site_url.borrow_mut().clear();
+            return self.site_tell();
+        }
+        if what == "hush" { // zaraz przyjdzie nowa przeglądarka: błędy starej już nikogo nie obchodzą
+            if !self.core.web.fresh() { return }
+            self.site_nav.set(self.site_nav.get() + 1);
+            if let Some(v) = &*self.site.borrow() { let _ = unsafe { v.webview().Stop() }; }
+            self.site_load.set(true);
             return self.site_tell();
         }
         if what == "dead" { // proxy padło w trakcie, web.rs wybrał już następne
@@ -278,7 +299,7 @@ impl Win {
         }
         self.site_tries.set(0);
         let again = self.site_url.borrow().clone();
-        if what == "again" && !again.is_empty() { return self.site_moved(&again) } // po zmianie proxy, także gdy na ekranie jest strona błędu
+        if (what == "again" || what == "reload" && self.core.web.stale()) && !again.is_empty() { return self.site_moved(&again) } // po zmianie proxy, także gdy na ekranie jest strona błędu
         if let Some(v) = &*self.site.borrow() { let w = v.webview(); let _ = unsafe { match what { "back" => w.GoBack(), "forward" => w.GoForward(), "reload" => w.Reload(), "stop" => w.Stop(), _ => Ok(()) } }; }
     }
     /// Adres, tytuł i strzałki dla paska w panelu.
@@ -545,15 +566,45 @@ fn work_view(parent: HWND, data: &Path) -> wry::Result<WebView> {
     Ok(v)
 }
 
+fn sites_dir(data: &Path) -> PathBuf { data.join("webview-strony") }
 /// Zapisane dane stron z tej sesji: ciasteczka, pamięć stron, pliki podręczne.
 fn wipe(v: &WebView) { let _ = v.clear_all_browsing_data(); }
+/// Strefa czasu dla strony i dla każdej ramki z innej strony. Te działają w osobnych procesach, więc czekają na starcie, aż dostaną swoją.
+fn zone(v: &WebView, zone: String) -> windows::core::Result<()> {
+    unsafe fn call(w: &ICoreWebView2_11, session: &str, method: &str, args: &str) {
+        let done = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(|_, _| Ok(())));
+        let _ = w.CallDevToolsProtocolMethodForSession(&HSTRING::from(session), &HSTRING::from(method), &HSTRING::from(args), &done);
+    }
+    const FRAMES: (&str, &str) = ("Target.setAutoAttach", r#"{"autoAttach":true,"waitForDebuggerOnStart":true,"flatten":true}"#);
+    unsafe {
+        let (mut t, w) = (0, v.webview().cast::<ICoreWebView2_11>()?);
+        let zone2 = zone.clone();
+        w.GetDevToolsProtocolEventReceiver(w!("Target.attachedToTarget"))?.add_DevToolsProtocolEventReceived(&DevToolsProtocolEventReceivedEventHandler::create(Box::new(move |w, a| {
+            let (Some(w), Some(a)) = (w, a) else { return Ok(()) };
+            let mut s = PWSTR::null();
+            a.ParameterObjectAsJson(&mut s)?;
+            let e: J = serde_json::from_str(&take_pwstr(s)).unwrap_or(J::Null);
+            let (w, id) = (w.cast::<ICoreWebView2_11>()?, js(&e, "sessionId"));
+            call(&w, id, "Emulation.setTimezoneOverride", &zone2);
+            call(&w, id, FRAMES.0, FRAMES.1);
+            call(&w, id, "Runtime.runIfWaitingForDebugger", "{}"); // bez tego ramka stałaby w miejscu
+            Ok(())
+        })), &mut t)?;
+        call(&w, "", "Emulation.setTimezoneOverride", &zone);
+        call(&w, "", FRAMES.0, FRAMES.1);
+    }
+    Ok(())
+}
 /// Okno ze stroną z internetu. Osobne dane (tryb prywatny) i całe połączenie tylko przez nasz serwer proxy: także to, co strona
 /// chciałaby wysłać bokiem (WebRTC, QUIC, adresy tego komputera).
-fn site_view(parent: HWND, data: &Path, port: u16) -> wry::Result<WebView> {
+fn site_view(parent: HWND, dir: &Path, port: u16, mask: Option<&Mask>) -> wry::Result<WebView> {
     let mut args = format!("--disable-features=msWebOOUI,msPdfOOUI --proxy-server=http://127.0.0.1:{port} --proxy-bypass-list=<-loopback> --force-webrtc-ip-handling-policy=disable_non_proxied_udp --disable-quic");
-    if cfg!(debug_assertions) { if let Some(p) = std::env::var("MEGABYPASS_DEBUG_PORT").ok().and_then(|p| p.parse::<u16>().ok()) { args += &format!(" --remote-debugging-port={}", p + 2000) } }
-    let mut ctx = WebContext::new(Some(data.join("webview-strony")));
-    let v = WebViewBuilder::new_with_web_context(&mut ctx)
+    if cfg!(debug_assertions) { if let Some(p) = std::env::var("MEGABYPASS_DEBUG_PORT").ok().and_then(|p| p.parse::<u16>().ok()) { args += &format!(" --remote-debugging-port={} --disable-renderer-backgrounding --disable-background-timer-throttling --disable-backgrounding-occluded-windows", p + 2000) } } // ukryta strona w testach nie może zwalniać
+    // folder za każdym razem nowy: w używanym Edge nie pozwala zmienić ustawień, dopóki poprzednia przeglądarka się nie zamknie
+    let mut ctx = WebContext::new(Some(dir.into()));
+    let mut b = WebViewBuilder::new_with_web_context(&mut ctx);
+    if let Some(m) = mask { args += m.args(); b = b.with_initialization_script_for_main_only(m.script(), false) }
+    let v = b
         .with_bounds(Rect { position: PhysicalPosition::new(0, 0).into(), size: PhysicalSize::new(800, 600).into() })
         .with_visible(false).with_incognito(true).with_theme(wry::Theme::Dark).with_background_color((14, 14, 18, 255)).with_devtools(cfg!(debug_assertions)).with_additional_browser_args(args).with_autoplay(false).with_hotkeys_zoom(true)
         .with_navigation_handler(|u| {
@@ -572,6 +623,7 @@ fn site_view(parent: HWND, data: &Path, port: u16) -> wry::Result<WebView> {
         })
         .with_download_completed_handler(|_, p, ok| event("web", json!({"what": if ok { "downloaded" } else { "downfail" }, "file": p.map(|p| p.to_string_lossy().into_owned())})))
         .build_as_child(&Handle(parent))?;
+    if let Some(m) = mask { let _ = zone(&v, m.zone()); }
     unsafe {
         let (mut t, w) = (0, v.webview());
         let _ = w.add_PermissionRequested(&PermissionRequestedEventHandler::create(Box::new(|_, a| { if let Some(a) = a { a.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY)? } Ok(()) })), &mut t);
@@ -735,7 +787,8 @@ pub fn start(core: Arc<Core>, hidden: bool, ready: impl FnOnce(&Rc<Win>)) {
         let Ok(hwnd) = CreateWindowExW(WINDOW_EX_STYLE(0), &class("Okno"), &HSTRING::from(APP_NAME), WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, r.left, r.top, r.right - r.left, r.bottom - r.top, None, None, Some(inst), None) else { fatal("Nie udało się otworzyć okna.") };
         dress(hwnd, icon);
         let data = core.data.clone();
-        let win = Rc::new(Win { hwnd, icon, core, ui: OnceCell::new(), web: OnceCell::new(), waking: Cell::new(false), updating: Cell::new(false), clip_tries: Cell::new(0), wanted: RefCell::new(String::new()), tester: RefCell::new(None), site: RefCell::new(None), site_at: Cell::new((false, [0; 4])), site_load: Cell::new(false), site_url: RefCell::default(), site_tries: Cell::new(0), site_file: Cell::new(false), site_nav: Cell::new(0), site_seen: Cell::new(false), site_making: Cell::new(false), web_shown: Cell::new(false), side: Cell::new(600), drag: Cell::new(false), busy: Cell::new(false), quitting: Cell::new(false), hinted: Cell::new(false), calm: Cell::new(0), upd_left: Cell::new(1), last_clip: RefCell::default(), last_url: RefCell::default(), data: data.clone() });
+        { let d = sites_dir(&core.data); spawn(move || { let _ = std::fs::remove_dir_all(d); }) } // resztki po nagłym zamknięciu
+        let win = Rc::new(Win { hwnd, icon, core, ui: OnceCell::new(), web: OnceCell::new(), waking: Cell::new(false), updating: Cell::new(false), clip_tries: Cell::new(0), wanted: RefCell::new(String::new()), tester: RefCell::new(None), site: RefCell::new(None), site_at: Cell::new((false, [0; 4])), site_load: Cell::new(false), site_url: RefCell::default(), site_tries: Cell::new(0), site_file: Cell::new(false), site_nav: Cell::new(0), site_seen: Cell::new(false), site_making: Cell::new(false), site_mask: RefCell::default(), web_shown: Cell::new(false), side: Cell::new(600), drag: Cell::new(false), busy: Cell::new(false), quitting: Cell::new(false), hinted: Cell::new(false), calm: Cell::new(0), upd_left: Cell::new(1), last_clip: RefCell::default(), last_url: RefCell::default(), data: data.clone() });
         WIN.with(|w| *w.borrow_mut() = Some(win.clone()));
         if !hidden && !win.quiet() {
             // pokazuję dopiero zamalowane okno, żeby nie błysnęło na biało

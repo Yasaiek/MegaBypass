@@ -763,5 +763,13 @@
 "Włączone: działające proxy trafiają od razu do zakładki „Strony”, a po teście zastępują stare. Wyłączone: wrzucasz je sam przyciskiem.": "Ligado: os proxies que funcionam vão logo para o separador “Sites” e, após o teste, substituem os antigos. Desligado: coloca-os você com o botão.",
 "Ciasteczka i zapisane dane stron znikają, a strona otwiera się od nowa. Przez to po zmianie proxy trzeba się na niej zalogować jeszcze raz. Wyłączone: zostajesz zalogowany.": "Os cookies e os dados dos sites são apagados e o site abre de novo. Por isso é preciso iniciar sessão outra vez após mudar de proxy. Desligado: continua com a sessão iniciada.",
 "testuj oba naraz": "fazer os dois testes",
-"Brakuje linku mega, więc sprawdzam tylko strony": "Falta o link do mega: só testo os sites"
+"Brakuje linku mega, więc sprawdzam tylko strony": "Falta o link do mega: só testo os sites",
+"Przy każdej zmianie proxy udawaj nową osobę": "Parecer uma pessoa nova a cada mudança de proxy",
+"Strona dostaje nową przeglądarkę: bez ciasteczek, ze strefą czasu z kraju proxy, po angielsku i z innym obrazem, dźwiękiem i kartą graficzną. Najpierw idą proxy z domowych łączy. Strefę i rodzaj łącza podaje ip-api.com, a pytanie idzie przez samo proxy. Wyłącz, jeśli jakaś strona źle działa.": "O site recebe um navegador novo: sem cookies, com o fuso horário do país do proxy, em inglês e com outros dados de imagem, som e placa gráfica. Primeiro vão os proxies de ligações domésticas. O fuso e o tipo de ligação vêm de ip-api.com, consultado através do próprio proxy. Desliga se algum site não funcionar bem.",
+"Nowa tożsamość bardzo utrudnia rozpoznanie Cię, ale go nie wyklucza. Jeśli zalogujesz się na to samo konto, strona od razu wie, że to Ty.": "Uma nova identidade torna muito mais difícil reconhecer-te, mas não impossível. Se entrares na mesma conta, o site sabe logo que és tu.",
+"nowa tożsamość": "nova identidade",
+"domowe": "doméstica",
+"komórkowe": "móvel",
+"domowe, ale znane jako proxy": "doméstica, mas conhecida como proxy",
+"serwerownia": "centro de dados"
 }

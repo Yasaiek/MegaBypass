@@ -54,6 +54,7 @@ function paintTiles() {
 
 // ---------------------------------------------------------------- lista proxy
 const country = (cc) => { try { return cc ? new Intl.DisplayNames([LANG], { type: 'region' }).of(cc) : ''; } catch (e) { return cc; } };
+const WEB_LINK = { home: 'domowe', mobile: 'komórkowe', known: 'domowe, ale znane jako proxy', host: 'serwerownia' };
 const WEB_MARK = { now: 'włączone', used: 'już użyte', new: 'nowe', dead: 'nie działa' };
 function ago(t) {
   const m = Math.max(0, Math.round((Date.now() / 1000 - t) / 60));
@@ -68,6 +69,7 @@ function paintWeb(s) {
   $('webProg').hidden = !s.running;
   $('webFill').style.width = s.total ? Math.max(2, (100 * s.done) / s.total) + '%' : '2%';
   $('webPhase').textContent = s.running ? T(s.phase) + (s.total ? ` ${s.done}/${s.total} · ` + T(`działa: ${s.ok}`) : '') : s.error ? T(s.error) : '';
+  $('webNext').textContent = T(s.mask === false ? 'następne proxy' : 'nowa tożsamość');
   $('webNext').disabled = !s.list.some((x) => !x.dead && x.state !== 'now');
   $('webNone').hidden = s.list.length > 0;
   $('webDead').disabled = !s.list.some((x) => x.dead && x.state !== 'now');
@@ -80,6 +82,7 @@ function paintWeb(s) {
     b.type = 'button'; b.dataset.id = x.id;
     b.setAttribute('aria-pressed', String(x.state === 'now'));
     t.append(mk('b', '', country(x.cc) || T('nieznany kraj')), mk('small', '', `${x.proxy} · ${x.kind.toUpperCase()} · ${(x.ms / 1000).toFixed(1)} s`));
+    if (WEB_LINK[x.link]) t.append(mk('small', 'link ' + x.link, T(WEB_LINK[x.link])));
     if (x.used && x.state !== 'now') m.title = ago(x.used);
     if (x.state === 'used') m.append(mk('small', '', ago(x.used)));
     b.append(mk('i', '', x.cc || '?'), t, m);
@@ -112,6 +115,7 @@ function webFrom(same) {
   document.querySelector('label[for=webText]').hidden = same;
   paintUnfold();
 }
+const webMasked = () => { $('webFresh').disabled = $('webMask').checked; $('webFresh').closest('label').classList.toggle('off', $('webMask').checked); };
 async function webTest() {
   if (webS.running) { await P.appCall('webStop').catch(() => {}); return webPoll(); }
   if (!$('optWeb').checked) { toast('Najpierw zaznacz, że rozumiesz ryzyko', 'warn'); return $('optWeb').focus(); }
@@ -168,12 +172,16 @@ async function sitesBoot(s) {
   $('webUnused').addEventListener('click', () => P.appCall('webForget', { what: 'used' }).then(webPoll));
   $('webAuto').addEventListener('change', () => P.appCall('webSave', { auto: $('webAuto').checked }).catch(() => {}));
   $('webFresh').addEventListener('change', () => P.appCall('webSave', { fresh: $('webFresh').checked }).catch(() => {}));
+  // nowa osoba zawsze zaczyna od czystej przeglądarki
+  $('webMask').addEventListener('change', () => { webMasked(); P.appCall('webSave', { mask: $('webMask').checked }).then(webPoll).catch(() => {}); });
   $('webText').addEventListener('input', () => { clearTimeout(webTimer); webTimer = setTimeout(() => P.appCall('webSave', { text: $('webText').value }).catch(() => {}), 600); });
   await webPoll();
   $('webText').value = webS.text || '';
   webFrom(webS.same !== false);
   $('webAuto').checked = webS.auto !== false;
   $('webFresh').checked = webS.fresh !== false;
+  $('webMask').checked = webS.mask !== false;
+  webMasked();
   new ResizeObserver(webPlace).observe($('webView'));
   new MutationObserver(webPlace).observe(document.body, { childList: true }); // okienka programu nie mogą chować się pod stroną
   addEventListener('resize', webPlace);

@@ -763,5 +763,13 @@
 "Włączone: działające proxy trafiają od razu do zakładki „Strony”, a po teście zastępują stare. Wyłączone: wrzucasz je sam przyciskiem.": "Activado: los proxys que funcionan pasan al momento a la pestaña «Sitios web» y, tras la prueba, sustituyen a los antiguos. Desactivado: los pasas tú con el botón.",
 "Ciasteczka i zapisane dane stron znikają, a strona otwiera się od nowa. Przez to po zmianie proxy trzeba się na niej zalogować jeszcze raz. Wyłączone: zostajesz zalogowany.": "Se borran las cookies y los datos de los sitios y la página se abre de cero. Por eso hay que iniciar sesión otra vez tras cambiar de proxy. Desactivado: sigues con la sesión abierta.",
 "testuj oba naraz": "hacer las dos pruebas",
-"Brakuje linku mega, więc sprawdzam tylko strony": "Falta el enlace de mega: solo se prueban los sitios"
+"Brakuje linku mega, więc sprawdzam tylko strony": "Falta el enlace de mega: solo se prueban los sitios",
+"Przy każdej zmianie proxy udawaj nową osobę": "Aparentar ser otra persona en cada cambio de proxy",
+"Strona dostaje nową przeglądarkę: bez ciasteczek, ze strefą czasu z kraju proxy, po angielsku i z innym obrazem, dźwiękiem i kartą graficzną. Najpierw idą proxy z domowych łączy. Strefę i rodzaj łącza podaje ip-api.com, a pytanie idzie przez samo proxy. Wyłącz, jeśli jakaś strona źle działa.": "El sitio recibe un navegador nuevo: sin cookies, con la zona horaria del país del proxy, en inglés y con otros datos de imagen, sonido y tarjeta gráfica. Primero van los proxies de conexiones domésticas. La zona y el tipo de conexión los da ip-api.com, consultado a través del propio proxy. Desactívalo si algún sitio no funciona bien.",
+"Nowa tożsamość bardzo utrudnia rozpoznanie Cię, ale go nie wyklucza. Jeśli zalogujesz się na to samo konto, strona od razu wie, że to Ty.": "Una identidad nueva hace mucho más difícil reconocerte, pero no imposible. Si entras en la misma cuenta, el sitio sabe enseguida que eres tú.",
+"nowa tożsamość": "nueva identidad",
+"domowe": "doméstica",
+"komórkowe": "móvil",
+"domowe, ale znane jako proxy": "doméstica, pero conocida como proxy",
+"serwerownia": "centro de datos"
 }

@@ -763,5 +763,13 @@
 "Włączone: działające proxy trafiają od razu do zakładki „Strony”, a po teście zastępują stare. Wyłączone: wrzucasz je sam przyciskiem.": "オン: 使えるプロキシはすぐ「サイト」タブに入り、テスト後に古いものと入れ替わります。オフ: ボタンで自分で追加します。",
 "Ciasteczka i zapisane dane stron znikają, a strona otwiera się od nowa. Przez to po zmianie proxy trzeba się na niej zalogować jeszcze raz. Wyłączone: zostajesz zalogowany.": "Cookie と保存データが消え、サイトを最初から開き直します。そのためプロキシを替えるたびに再ログインが必要です。オフ: ログインしたままです。",
 "testuj oba naraz": "両方まとめてテスト",
-"Brakuje linku mega, więc sprawdzam tylko strony": "mega のリンクがないため、サイトだけをテストします"
+"Brakuje linku mega, więc sprawdzam tylko strony": "mega のリンクがないため、サイトだけをテストします",
+"Przy każdej zmianie proxy udawaj nową osobę": "プロキシを替えるたびに別人として振る舞う",
+"Strona dostaje nową przeglądarkę: bez ciasteczek, ze strefą czasu z kraju proxy, po angielsku i z innym obrazem, dźwiękiem i kartą graficzną. Najpierw idą proxy z domowych łączy. Strefę i rodzaj łącza podaje ip-api.com, a pytanie idzie przez samo proxy. Wyłącz, jeśli jakaś strona źle działa.": "サイトには新しいブラウザーを見せます。Cookie なし、タイムゾーンはプロキシの国、言語は英語、画像・音声・グラフィックカードの情報も別のものになります。家庭用回線のプロキシを優先します。タイムゾーンと回線の種類は、そのプロキシ経由で ip-api.com に問い合わせます。正しく動かないサイトがあればオフにしてください。",
+"Nowa tożsamość bardzo utrudnia rozpoznanie Cię, ale go nie wyklucza. Jeśli zalogujesz się na to samo konto, strona od razu wie, że to Ty.": "新しい ID にすると見分けられにくくなりますが、絶対ではありません。同じアカウントにログインすれば、すぐにあなただと分かります。",
+"nowa tożsamość": "新しい ID",
+"domowe": "家庭用",
+"komórkowe": "モバイル",
+"domowe, ale znane jako proxy": "家庭用（プロキシとして既知）",
+"serwerownia": "データセンター"
 }

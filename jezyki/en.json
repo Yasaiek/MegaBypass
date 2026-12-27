@@ -763,5 +763,13 @@
 "Włączone: działające proxy trafiają od razu do zakładki „Strony”, a po teście zastępują stare. Wyłączone: wrzucasz je sam przyciskiem.": "On: working proxies go straight to the “Websites” tab and replace the old ones after the test. Off: you add them yourself with the button.",
 "Ciasteczka i zapisane dane stron znikają, a strona otwiera się od nowa. Przez to po zmianie proxy trzeba się na niej zalogować jeszcze raz. Wyłączone: zostajesz zalogowany.": "Cookies and saved site data are cleared and the site opens afresh. That means you have to log in again after a proxy change. Off: you stay logged in.",
 "testuj oba naraz": "run both tests",
-"Brakuje linku mega, więc sprawdzam tylko strony": "No mega link, so only websites are being tested"
+"Brakuje linku mega, więc sprawdzam tylko strony": "No mega link, so only websites are being tested",
+"Przy każdej zmianie proxy udawaj nową osobę": "Act as a new person after every proxy change",
+"Strona dostaje nową przeglądarkę: bez ciasteczek, ze strefą czasu z kraju proxy, po angielsku i z innym obrazem, dźwiękiem i kartą graficzną. Najpierw idą proxy z domowych łączy. Strefę i rodzaj łącza podaje ip-api.com, a pytanie idzie przez samo proxy. Wyłącz, jeśli jakaś strona źle działa.": "The site gets a new browser: no cookies, the time zone of the proxy's country, English language, and different graphics, sound and graphics card details. Proxies on home connections go first. The time zone and connection type come from ip-api.com, asked through the proxy itself. Turn this off if a site doesn't work properly.",
+"Nowa tożsamość bardzo utrudnia rozpoznanie Cię, ale go nie wyklucza. Jeśli zalogujesz się na to samo konto, strona od razu wie, że to Ty.": "A new identity makes you much harder to recognise, but not impossible. If you log in to the same account, the site knows at once that it's you.",
+"nowa tożsamość": "new identity",
+"domowe": "home",
+"komórkowe": "mobile",
+"domowe, ale znane jako proxy": "home, but known as a proxy",
+"serwerownia": "data center"
 }

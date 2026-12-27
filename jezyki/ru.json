@@ -763,5 +763,13 @@
 "Włączone: działające proxy trafiają od razu do zakładki „Strony”, a po teście zastępują stare. Wyłączone: wrzucasz je sam przyciskiem.": "Включено: рабочие прокси сразу попадают во вкладку «Сайты», а после проверки заменяют старые. Выключено: добавляете их кнопкой сами.",
 "Ciasteczka i zapisane dane stron znikają, a strona otwiera się od nowa. Przez to po zmianie proxy trzeba się na niej zalogować jeszcze raz. Wyłączone: zostajesz zalogowany.": "Куки и сохранённые данные сайтов удаляются, и сайт открывается заново. Поэтому после смены прокси нужно снова войти в аккаунт. Выключено: вы остаётесь в аккаунте.",
 "testuj oba naraz": "проверить всё сразу",
-"Brakuje linku mega, więc sprawdzam tylko strony": "Нет ссылки mega, поэтому проверяются только сайты"
+"Brakuje linku mega, więc sprawdzam tylko strony": "Нет ссылки mega, поэтому проверяются только сайты",
+"Przy każdej zmianie proxy udawaj nową osobę": "При каждой смене прокси выглядеть новым человеком",
+"Strona dostaje nową przeglądarkę: bez ciasteczek, ze strefą czasu z kraju proxy, po angielsku i z innym obrazem, dźwiękiem i kartą graficzną. Najpierw idą proxy z domowych łączy. Strefę i rodzaj łącza podaje ip-api.com, a pytanie idzie przez samo proxy. Wyłącz, jeśli jakaś strona źle działa.": "Сайт получает новый браузер: без cookie, с часовым поясом страны прокси, на английском и с другими данными изображения, звука и видеокарты. Сначала идут прокси с домашним подключением. Пояс и тип подключения сообщает ip-api.com, запрос идёт через сам прокси. Выключите, если какой-то сайт работает неправильно.",
+"Nowa tożsamość bardzo utrudnia rozpoznanie Cię, ale go nie wyklucza. Jeśli zalogujesz się na to samo konto, strona od razu wie, że to Ty.": "С новой личностью узнать вас намного труднее, но всё же возможно. Если войти в тот же аккаунт, сайт сразу поймёт, что это вы.",
+"nowa tożsamość": "новая личность",
+"domowe": "домашнее",
+"komórkowe": "мобильное",
+"domowe, ale znane jako proxy": "домашнее, но известно как прокси",
+"serwerownia": "дата-центр"
 }

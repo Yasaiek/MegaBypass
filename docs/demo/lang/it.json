@@ -763,5 +763,13 @@
 "Włączone: działające proxy trafiają od razu do zakładki „Strony”, a po teście zastępują stare. Wyłączone: wrzucasz je sam przyciskiem.": "Attivo: i proxy funzionanti vanno subito nella scheda “Siti web” e dopo il test sostituiscono i vecchi. Disattivo: li inserisci tu con il pulsante.",
 "Ciasteczka i zapisane dane stron znikają, a strona otwiera się od nowa. Przez to po zmianie proxy trzeba się na niej zalogować jeszcze raz. Wyłączone: zostajesz zalogowany.": "I cookie e i dati dei siti vengono cancellati e il sito si apre da capo. Quindi dopo un cambio di proxy bisogna accedere di nuovo. Disattivo: resti connesso.",
 "testuj oba naraz": "avvia entrambi i test",
-"Brakuje linku mega, więc sprawdzam tylko strony": "Manca il link mega: controllo solo i siti"
+"Brakuje linku mega, więc sprawdzam tylko strony": "Manca il link mega: controllo solo i siti",
+"Przy każdej zmianie proxy udawaj nową osobę": "A ogni cambio di proxy sembra una persona nuova",
+"Strona dostaje nową przeglądarkę: bez ciasteczek, ze strefą czasu z kraju proxy, po angielsku i z innym obrazem, dźwiękiem i kartą graficzną. Najpierw idą proxy z domowych łączy. Strefę i rodzaj łącza podaje ip-api.com, a pytanie idzie przez samo proxy. Wyłącz, jeśli jakaś strona źle działa.": "Il sito riceve un browser nuovo: senza cookie, con il fuso orario del paese del proxy, in inglese e con immagine, audio e scheda grafica diversi. Prima vengono i proxy su linee domestiche. Fuso e tipo di linea arrivano da ip-api.com, interrogato attraverso il proxy stesso. Disattiva se un sito non funziona bene.",
+"Nowa tożsamość bardzo utrudnia rozpoznanie Cię, ale go nie wyklucza. Jeśli zalogujesz się na to samo konto, strona od razu wie, że to Ty.": "Una nuova identità rende molto più difficile riconoscerti, ma non impossibile. Se accedi allo stesso account, il sito sa subito che sei tu.",
+"nowa tożsamość": "nuova identità",
+"domowe": "domestica",
+"komórkowe": "mobile",
+"domowe, ale znane jako proxy": "domestica, ma nota come proxy",
+"serwerownia": "data center"
 }

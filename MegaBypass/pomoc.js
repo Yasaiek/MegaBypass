@@ -27,6 +27,7 @@
     ["label[for=pgPage]", "Program otwiera tę stronę przez każde proxy i pokazuje, czy się ładuje, czy wyskakuje błąd i jaki. Puste pole: sprawdza tylko, czy przez proxy da się wejść na jakąkolwiek stronę."],
     ["#pgAuto + span", "Włączone: działające proxy trafiają od razu do zakładki „Strony”, a po teście zastępują stare. Wyłączone: wrzucasz je sam przyciskiem."],
     ["#webAuto + span", "Najpierw bierze proxy, których jeszcze nie było. Wyłączone: zostaje przy wybranym, a gdy padnie, sam wybierasz inne z listy."],
+    ["#webMask + span", "Strona dostaje nową przeglądarkę: bez ciasteczek, ze strefą czasu z kraju proxy, po angielsku i z innym obrazem, dźwiękiem i kartą graficzną. Najpierw idą proxy z domowych łączy. Strefę i rodzaj łącza podaje ip-api.com, a pytanie idzie przez samo proxy. Wyłącz, jeśli jakaś strona źle działa."],
     ["#webFresh + span", "Ciasteczka i zapisane dane stron znikają, a strona otwiera się od nowa. Przez to po zmianie proxy trzeba się na niej zalogować jeszcze raz. Wyłączone: zostajesz zalogowany."],
   ];
   const TESTER = [

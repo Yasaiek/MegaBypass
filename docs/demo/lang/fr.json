@@ -763,5 +763,13 @@
 "Włączone: działające proxy trafiają od razu do zakładki „Strony”, a po teście zastępują stare. Wyłączone: wrzucasz je sam przyciskiem.": "Activé : les proxys qui marchent vont tout de suite dans l'onglet « Sites web » et remplacent les anciens après le test. Désactivé : vous les ajoutez avec le bouton.",
 "Ciasteczka i zapisane dane stron znikają, a strona otwiera się od nowa. Przez to po zmianie proxy trzeba się na niej zalogować jeszcze raz. Wyłączone: zostajesz zalogowany.": "Les cookies et les données des sites sont effacés et le site s'ouvre à neuf. Il faut donc se reconnecter après un changement de proxy. Désactivé : vous restez connecté.",
 "testuj oba naraz": "lancer les deux tests",
-"Brakuje linku mega, więc sprawdzam tylko strony": "Pas de lien mega : seuls les sites sont testés"
+"Brakuje linku mega, więc sprawdzam tylko strony": "Pas de lien mega : seuls les sites sont testés",
+"Przy każdej zmianie proxy udawaj nową osobę": "Passer pour une nouvelle personne à chaque changement de proxy",
+"Strona dostaje nową przeglądarkę: bez ciasteczek, ze strefą czasu z kraju proxy, po angielsku i z innym obrazem, dźwiękiem i kartą graficzną. Najpierw idą proxy z domowych łączy. Strefę i rodzaj łącza podaje ip-api.com, a pytanie idzie przez samo proxy. Wyłącz, jeśli jakaś strona źle działa.": "Le site reçoit un nouveau navigateur : sans cookies, avec le fuseau horaire du pays du proxy, en anglais et avec une image, un son et une carte graphique différents. Les proxys sur des connexions domestiques passent en premier. Le fuseau et le type de connexion viennent de ip-api.com, interrogé via le proxy lui-même. Désactivez si un site fonctionne mal.",
+"Nowa tożsamość bardzo utrudnia rozpoznanie Cię, ale go nie wyklucza. Jeśli zalogujesz się na to samo konto, strona od razu wie, że to Ty.": "Une nouvelle identité vous rend bien plus difficile à reconnaître, mais pas impossible. Si vous vous connectez au même compte, le site sait aussitôt que c'est vous.",
+"nowa tożsamość": "nouvelle identité",
+"domowe": "domestique",
+"komórkowe": "mobile",
+"domowe, ale znane jako proxy": "domestique, mais connu comme proxy",
+"serwerownia": "centre de données"
 }

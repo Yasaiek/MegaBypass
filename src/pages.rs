@@ -131,6 +131,8 @@ impl Pages {
         let g = self.good();
         if g.is_empty() { return json!({"ok": false, "error": "nie ma jeszcze żadnego działającego proxy"}) }
         self.web.replace(&g.iter().map(|r| (r.p.clone(), r.ms, r.cc.clone())).collect::<Vec<_>>());
+        let w = self.web.clone();
+        spawn(move || w.learn_all());
         json!({"ok": true, "added": g.len()})
     }
     pub fn lines(&self) -> String { self.good().iter().map(|r| r.p.as_url()).collect::<Vec<_>>().join("\n") }

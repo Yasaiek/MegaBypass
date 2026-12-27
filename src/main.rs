@@ -7,6 +7,7 @@ mod compare;
 mod convert;
 mod films;
 mod hosts;
+mod mask;
 mod mega;
 mod net;
 mod pages;

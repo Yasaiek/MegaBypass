@@ -763,5 +763,13 @@
 "Włączone: działające proxy trafiają od razu do zakładki „Strony”, a po teście zastępują stare. Wyłączone: wrzucasz je sam przyciskiem.": "An: Funktionierende Proxys kommen sofort in den Tab „Webseiten“ und ersetzen nach dem Test die alten. Aus: Du übernimmst sie selbst per Knopf.",
 "Ciasteczka i zapisane dane stron znikają, a strona otwiera się od nowa. Przez to po zmianie proxy trzeba się na niej zalogować jeszcze raz. Wyłączone: zostajesz zalogowany.": "Cookies und gespeicherte Seitendaten werden gelöscht und die Seite öffnet sich neu. Nach einem Proxywechsel musst du dich deshalb neu anmelden. Aus: Du bleibst angemeldet.",
 "testuj oba naraz": "beide Tests starten",
-"Brakuje linku mega, więc sprawdzam tylko strony": "Kein mega-Link, daher werden nur Webseiten geprüft"
+"Brakuje linku mega, więc sprawdzam tylko strony": "Kein mega-Link, daher werden nur Webseiten geprüft",
+"Przy każdej zmianie proxy udawaj nową osobę": "Nach jedem Proxywechsel als neue Person auftreten",
+"Strona dostaje nową przeglądarkę: bez ciasteczek, ze strefą czasu z kraju proxy, po angielsku i z innym obrazem, dźwiękiem i kartą graficzną. Najpierw idą proxy z domowych łączy. Strefę i rodzaj łącza podaje ip-api.com, a pytanie idzie przez samo proxy. Wyłącz, jeśli jakaś strona źle działa.": "Die Seite bekommt einen neuen Browser: ohne Cookies, mit der Zeitzone des Proxy-Landes, auf Englisch und mit anderen Bild-, Ton- und Grafikkartendaten. Proxys an privaten Anschlüssen kommen zuerst. Zeitzone und Anschlussart liefert ip-api.com, gefragt wird über den Proxy selbst. Schalte es aus, wenn eine Seite nicht richtig funktioniert.",
+"Nowa tożsamość bardzo utrudnia rozpoznanie Cię, ale go nie wyklucza. Jeśli zalogujesz się na to samo konto, strona od razu wie, że to Ty.": "Eine neue Identität macht es viel schwerer, dich zu erkennen, aber nicht unmöglich. Meldest du dich beim selben Konto an, weiß die Seite sofort, dass du es bist.",
+"nowa tożsamość": "neue Identität",
+"domowe": "privat",
+"komórkowe": "mobil",
+"domowe, ale znane jako proxy": "privat, aber als Proxy bekannt",
+"serwerownia": "Rechenzentrum"
 }

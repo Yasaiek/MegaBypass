@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.9
+- ✨ **New identity after every proxy change.** In the “Websites” tab the site gets a completely new browser: no cookies, the time zone of the proxy's country, English language, and different graphics, sound and graphics card details. You can turn this off in the same tab.
+- ✨ **See which proxies are home connections.** The program recognises home, mobile and data center connections and takes the home ones first. It asks ip-api.com through the proxy itself, so the service doesn't see your address.
+- 🔧 **The old page can no longer send anything through the new proxy.** Right after a change it could still connect for a moment from the new address with the old cookies.
+
 ## 2.1.8
 - ⚡ **Much smaller updates.** The program now downloads only itself, a few MB instead of over a hundred. The video tools are downloaded only when they have changed. This works from the next version on: this one is still downloaded by the old program.
 - ⚡ **The big file uses several connections at once.** GitHub can be very slow with a fresh release. When one connection crawls or drops, the others take over the rest.

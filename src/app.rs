@@ -231,16 +231,29 @@ impl Core {
             "proxyUrl" => return later(Box::new(move || match crate::net::open(js(&a, "url"), &[], None, 20.0).and_then(|(_, mut r)| Ok(r.read_all(5_000_000)?)) { Ok(b) => json!({"ok": true, "text": String::from_utf8_lossy(&b)}), Err(e) => json!({"ok": false, "error": e.text()}) })),
             "megaSame" => self.mega.same_jobs(&a["links"]),
             "webState" => self.web.state(),
-            "webSave" => self.web.remember(&a),
+            "webSave" => { let r = self.web.remember(&a); if jb(&a, "mask") { let w = self.web.clone(); spawn(move || w.learn_all()) } r }
             "webTest" => self.web.test(&a, &format!("{}\n{}", self.mega.proxy_lines(), a.get("shared").and_then(J::as_str).map_or_else(|| js(&self.proxy.config(), "proxies").to_string(), String::from))),
             "webStop" => { self.web.stop(); ok() }
             "webForget" => self.web.forget(js(&a, "what")),
-            "webPick" => { let r = self.web.pick(js(&a, "id")); if jb(&r, "ok") && self.web.open.load(SeqCst) { window::run(|w| w.site_do("again")) } r }
+            "webPick" => {
+                let r = self.web.pick(js(&a, "id"));
+                if jb(&r, "ok") && self.web.open.load(SeqCst) {
+                    w.site_do("hush");
+                    let web = self.web.clone();
+                    let turn = web.turn();
+                    let go = move || window::run(move |w| if w.core_web().turn() == turn { w.site_do("again") }); // liczy się tylko ostatnie kliknięcie
+                    if web.unknown().is_none() { go() } else { spawn(move || { web.learn(); go() }) }
+                }
+                r
+            }
             "webOpen" => { // okno ze stroną powstaje w wątku okna, ale poza tym wywołaniem: ma własną pętlę komunikatów
                 let Some(url) = web::address(js(&a, "url")) else { return window::reply(from, id, json!({"ok": false, "error": "zły adres"})) };
                 if !self.settings.on("webOk") { return window::reply(from, id, json!({"ok": false, "error": "najpierw zaakceptuj ryzyko"})) }
                 if !self.web.ready() { let r = self.web.pick(""); if !jb(&r, "ok") { return window::reply(from, id, r) } }
-                return window::run(move |w| { let r = w.site_open(&url); window::reply(from, id, match r { Ok(()) => json!({"ok": true, "url": url}), Err(e) => json!({"ok": false, "error": e}) }) })
+                let go = move || window::run(move |w| { let r = w.site_open(&url); window::reply(from, id, match r { Ok(()) => json!({"ok": true, "url": url}), Err(e) => json!({"ok": false, "error": e}) }) });
+                if self.web.open.load(SeqCst) || self.web.unknown().is_none() { return go() }
+                let web = self.web.clone();
+                return spawn(move || { web.learn(); go() })
             }
             "webDo" => { w.site_do(js(&a, "what")); ok() }
             "webPlace" => { let n = |k: &str| ji(&a, k) as i32; w.site_place(jb(&a, "on"), [n("x"), n("y"), n("w"), n("h")]); ok() }

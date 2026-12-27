@@ -763,5 +763,13 @@
 "Włączone: działające proxy trafiają od razu do zakładki „Strony”, a po teście zastępują stare. Wyłączone: wrzucasz je sam przyciskiem.": "Увімкнено: робочі проксі одразу потрапляють до вкладки «Сайти», а після перевірки замінюють старі. Вимкнено: додаєте їх кнопкою самі.",
 "Ciasteczka i zapisane dane stron znikają, a strona otwiera się od nowa. Przez to po zmianie proxy trzeba się na niej zalogować jeszcze raz. Wyłączone: zostajesz zalogowany.": "Файли cookie та збережені дані сайтів зникають, і сайт відкривається заново. Тому після зміни проксі треба знову увійти. Вимкнено: ви лишаєтеся в акаунті.",
 "testuj oba naraz": "перевірити все одразу",
-"Brakuje linku mega, więc sprawdzam tylko strony": "Немає посилання mega, тому перевіряються лише сайти"
+"Brakuje linku mega, więc sprawdzam tylko strony": "Немає посилання mega, тому перевіряються лише сайти",
+"Przy każdej zmianie proxy udawaj nową osobę": "Після кожної зміни проксі виглядати новою людиною",
+"Strona dostaje nową przeglądarkę: bez ciasteczek, ze strefą czasu z kraju proxy, po angielsku i z innym obrazem, dźwiękiem i kartą graficzną. Najpierw idą proxy z domowych łączy. Strefę i rodzaj łącza podaje ip-api.com, a pytanie idzie przez samo proxy. Wyłącz, jeśli jakaś strona źle działa.": "Сайт отримує новий браузер: без cookie, з часовим поясом країни проксі, англійською та з іншими даними зображення, звуку й відеокарти. Спершу йдуть проксі з домашнім підключенням. Пояс і тип підключення повідомляє ip-api.com, запит іде через сам проксі. Вимкніть, якщо якийсь сайт працює неправильно.",
+"Nowa tożsamość bardzo utrudnia rozpoznanie Cię, ale go nie wyklucza. Jeśli zalogujesz się na to samo konto, strona od razu wie, że to Ty.": "З новою особистістю впізнати вас набагато важче, але все ж можливо. Якщо увійти в той самий акаунт, сайт одразу зрозуміє, що це ви.",
+"nowa tożsamość": "нова особистість",
+"domowe": "домашнє",
+"komórkowe": "мобільне",
+"domowe, ale znane jako proxy": "домашнє, але відоме як проксі",
+"serwerownia": "дата-центр"
 }
