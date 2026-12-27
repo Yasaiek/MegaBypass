@@ -169,8 +169,8 @@ impl Core {
                     "check" => self.updater.check(self.settings.on("update")),
                     "install" => { // sam kliknął: pobierz, jeśli trzeba, i zainstaluj
                         self.want_update.store(true, SeqCst);
-                        if self.updater.is() == "ready" { window::run(|w| w.update_now()) }
-                        else if !self.updater.can_install { window::open(&format!("https://github.com/{}/releases/latest", update::REPO)) }
+                        // także wtedy, gdy jakaś już czeka: przez ten czas mogła wyjść nowsza. Instalacja rusza z update_state (window.rs)
+                        if !self.updater.can_install { window::open(&format!("https://github.com/{}/releases/latest", update::REPO)) }
                         else { self.updater.check(true) }
                     }
                     "try" if cfg!(debug_assertions) => window::run(|w| w.update_now()), // testy: bez prawdziwego instalatora
@@ -218,7 +218,7 @@ impl Core {
                     "busy" => self.recap.panel(jb(&a, "on")),
                     "fail" => self.recap.fail(js(&a, "key"), js(&a, "name"), js(&a, "why"), ""),
                     "again" => self.recap.again(js(&a, "key")),
-                    "close" => if self.recap.close(a["end"].as_f64().unwrap_or(0.0)) && self.want_update.load(SeqCst) && self.updater.is() == "ready" { window::run(|w| w.update_now()) }, // kliknął aktualizację, a ona czekała
+                    "close" => if self.recap.close(a["end"].as_f64().unwrap_or(0.0)) && self.want_update.load(SeqCst) && self.updater.is() == "ready" { self.updater.check(true) }, // kliknął aktualizację, a ona czekała
                     _ => {}
                 }
                 self.recap.state()

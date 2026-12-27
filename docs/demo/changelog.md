@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.3.1
+- 🔧 **“Update now” always installs the newest version.** If an older update was already downloaded and waiting, the program installed that one, even when a newer version was out. Now it checks again first.
+
 ## 2.3.0
 - ✨ **New download screen.** You paste links, click Start and see your links, with nothing else in the way. Each link has its own card, and the files being downloaded are shown inside it.
 - ✨ **Counters for every link.** You see how many photos, videos and other files are done and how many are left, plus the size, speed and remaining time. The bar at the bottom shows the same for everything together.

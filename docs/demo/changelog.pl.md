@@ -2,6 +2,9 @@
 
 Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG.md.
 
+## 2.3.1
+- 🔧 **„Zaktualizuj teraz” zawsze instaluje najnowszą wersję.** Gdy czekała już pobrana starsza aktualizacja, program instalował właśnie ją, nawet jeśli wyszła nowsza. Teraz najpierw sprawdza jeszcze raz.
+
 ## 2.3.0
 - ✨ **Nowy ekran pobierania.** Wklejasz linki, klikasz Start i widzisz swoje linki, bez niczego po drodze. Każdy link ma własną kartę, a w niej pliki, które właśnie się pobierają.
 - ✨ **Liczniki przy każdym linku.** Widzisz, ile zdjęć, filmów i innych plików już jest, a ile zostało, do tego rozmiar, prędkość i czas do końca. Pasek na dole pokazuje to samo dla wszystkiego razem.

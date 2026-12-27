@@ -18,13 +18,17 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub fn numbers(v: &str) -> Option<[u32; 3]> { cap(r"^v?(\d+)\.(\d+)\.(\d+)$", v.trim()).and_then(|m| Some([m[1].parse().ok()?, m[2].parse().ok()?, m[3].parse().ok()?])) }
 #[derive(Clone)]
 struct S { state: &'static str, new: String, pct: u64, error: String, file: Option<(PathBuf, String)> }
-pub struct Updater { folder: PathBuf, tools: PathBuf, pub can_install: bool, version: String, api: String, files: String, s: Mutex<S>, busy: AtomicBool, emit: Box<dyn Fn(J) + Send + Sync> }
+pub struct Updater { folder: PathBuf, tools: PathBuf, pub can_install: bool, version: String, page: String, api: String, files: String, s: Mutex<S>, busy: AtomicBool, emit: Box<dyn Fn(J) + Send + Sync> }
 
 impl Updater {
     pub fn new(folder: PathBuf, emit: Box<dyn Fn(J) + Send + Sync>) -> Arc<Updater> {
         // do testów: inny numer wersji
         let version = if cfg!(debug_assertions) { std::env::var("MEGABYPASS_VERSION").ok() } else { None }.unwrap_or(VERSION.into());
-        Arc::new(Updater { folder, tools: root().join("tools"), can_install: root().join("unins000.exe").is_file(), version, api: format!("https://api.github.com/repos/{REPO}/releases/latest"), files: format!("https://github.com/{REPO}/releases/download/v"), s: Mutex::new(S { state: "idle", new: String::new(), pct: 0, error: String::new(), file: None }), busy: AtomicBool::new(false), emit })
+        let (mut page, mut api, mut files) = (format!("https://github.com/{REPO}/releases/latest"), format!("https://api.github.com/repos/{REPO}/releases/latest"), format!("https://github.com/{REPO}/releases/download/v"));
+        // do testów: zmyślone wydania zamiast GitHuba
+        let fake = if cfg!(debug_assertions) { std::env::var("MEGABYPASS_RELEASES").ok() } else { None };
+        if let Some(u) = &fake { (page, api, files) = (format!("{u}/page"), format!("{u}/api"), format!("{u}/v")) }
+        Arc::new(Updater { folder, tools: root().join("tools"), can_install: fake.is_some() || root().join("unins000.exe").is_file(), version, page, api, files, s: Mutex::new(S { state: "idle", new: String::new(), pct: 0, error: String::new(), file: None }), busy: AtomicBool::new(false), emit })
     }
     pub fn state(&self) -> J { let s = lock(&self.s); json!({"state": s.state, "version": self.version, "new": s.new, "pct": s.pct, "error": s.error, "install": self.can_install}) }
     pub fn is(&self) -> &'static str { lock(&self.s).state }
@@ -43,14 +47,14 @@ impl Updater {
         let mut h = vec![("User-Agent", "MegaBypass")];
         if !range.is_empty() { h.push(("Range", range)) }
         let (u, r) = net::open(url, &h, None, 30.0)?;
-        if cfg!(test) && u.starts_with("http://127.0.0.1:") { return Ok((u, r)) }
+        if cfg!(debug_assertions) && u.starts_with("http://127.0.0.1:") { return Ok((u, r)) }
         let host = net::Url::parse(&u).filter(|u| u.https).map_or(String::new(), |u| u.host.to_lowercase());
         if host == "github.com" || host == "api.github.com" || host.ends_with(".githubusercontent.com") { Ok((u, r)) } else { Err(E::msg(format!("zły adres: {host}"))) }
     }
     /// Numer najnowszego wydania. Zwykła strona przekierowuje na nie i nie ma limitu, a API pozwala tylko
     /// na 60 zapytań na godzinę z całego łącza, więc zostaje na zapas.
     fn latest(&self) -> R<String> {
-        if let Some(m) = self.open_at(&format!("https://github.com/{REPO}/releases/latest")).ok().and_then(|(u, _)| cap(r"/releases/tag/(v?\d+\.\d+\.\d+)$", &u)) { return Ok(m[1].clone()) }
+        if let Some(m) = self.open_at(&self.page).ok().and_then(|(u, _)| cap(r"/releases/tag/(v?\d+\.\d+\.\d+)$", &u)) { return Ok(m[1].clone()) }
         let info: J = serde_json::from_slice(&self.open(&self.api)?.read_all(1 << 20)?)?;
         Ok(js(&info, "tag_name").into())
     }
@@ -69,10 +73,14 @@ impl Updater {
     }
     fn work(&self, download: bool) -> R<()> {
         if self.is() != "ready" { self.set(|s| { s.state = "checking"; s.error.clear() }) }
-        let new = numbers(&self.latest()?).filter(|n| Some(*n) > numbers(&self.version));
+        let newest = match self.latest() {
+            Err(_) if self.is() == "ready" => { self.set(|_| {}); return Ok(()) } // GitHub nie odpowiada: zostaje ta, która już czeka
+            r => r?,
+        };
+        let new = numbers(&newest).filter(|n| Some(*n) > numbers(&self.version));
         let Some([a, b, c]) = new else { self.set(|s| { s.state = "latest"; s.new.clear() }); return Ok(()) };
         let name = format!("{a}.{b}.{c}");
-        { let s = lock(&self.s); if s.state == "ready" && s.new == name { return Ok(()) } }
+        { let s = lock(&self.s); if s.state == "ready" && s.new == name { drop(s); self.set(|_| {}); return Ok(()) } }
         self.set(|s| (s.state, s.new, s.pct) = ("found", name.clone(), 0));
         if download && self.can_install { self.download(&name)? }
         Ok(())
@@ -151,7 +159,10 @@ impl Updater {
     }
     /// Uruchamia instalator, który poczeka, aż ten program się zamknie. Zaraz potem trzeba zakończyć program.
     pub fn launch(&self, shown: bool) -> R<()> {
-        if cfg!(debug_assertions) && std::env::var_os("MEGABYPASS_FAKE_UPDATE").is_some() { return Ok(()) }
+        if cfg!(debug_assertions) && std::env::var_os("MEGABYPASS_FAKE_UPDATE").is_some() {
+            if self.is() == "ready" { std::fs::write(self.folder.join("proby.json"), json!({"version": lock(&self.s).new, "n": 1}).to_string())? }
+            return Ok(());
+        }
         let s = lock(&self.s).clone();
         let Some((file, want)) = s.file.filter(|f| s.state == "ready" && sum(&f.0).is_ok_and(|x| x == f.1)) else { return Err(E::msg("instalator jest uszkodzony")) };
         let _ = want;
@@ -243,6 +254,32 @@ mod tests {
             });
         });
         (port, log)
+    }
+    /// Czeka już pobrana wersja, a w międzyczasie wyszła nowsza: instaluje się nowsza.
+    #[test]
+    fn newest() {
+        let dir = std::env::temp_dir().join(format!("mb-newest-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let exe = |v: &str| format!("instalator {v}").into_bytes();
+        let release = |v: &str| server([("api".to_string(), format!("{{\"tag_name\":\"v{v}\"}}").into_bytes()), ("SHA256.txt".to_string(), format!("{}  {SETUP}\n", hex(&Sha256::digest(exe(v)))).into_bytes()), (SETUP.to_string(), exe(v))].into(), true).0;
+        let seen = Arc::new(Mutex::new(vec![]));
+        let s = seen.clone();
+        let mut u = Arc::into_inner(Updater::new(dir.clone(), Box::new(move |j| lock(&s).push(js(&j, "state").to_string())))).unwrap();
+        (u.can_install, u.version, u.tools) = (true, "9.1.0".into(), dir.join("tools"));
+        let mut go = |port: u16| {
+            (u.page, u.api, u.files) = (format!("http://127.0.0.1:{port}/page"), format!("http://127.0.0.1:{port}/api"), format!("http://127.0.0.1:{port}/v"));
+            lock(&seen).clear();
+            assert!(u.work(true).is_ok());
+            assert_eq!(lock(&seen).last().map(String::as_str), Some("ready"), "okno musi usłyszeć, że można instalować");
+            let s = lock(&u.s).clone();
+            (s.new, std::fs::read(s.file.unwrap().0).unwrap())
+        };
+        assert_eq!(go(release("9.2.0")), ("9.2.0".into(), exe("9.2.0")));
+        let port = release("9.3.0");
+        assert_eq!(go(port), ("9.3.0".into(), exe("9.3.0")));
+        assert_eq!(go(port).0, "9.3.0"); // ta sama: nie pobiera drugi raz, ale daje znać
+        assert_eq!(go(1), ("9.3.0".into(), exe("9.3.0"))); // GitHub nie odpowiada
+        let _ = std::fs::remove_dir_all(&dir);
     }
     #[test]
     fn downloading() {
