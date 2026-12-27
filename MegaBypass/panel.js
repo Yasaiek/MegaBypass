@@ -109,7 +109,7 @@ function rowFor(it) {
   const chip = document.createElement('span'); chip.className = 'chip';
   const from = document.createElement('div'); from.className = 'from';
   const msg = document.createElement('div'); msg.className = 'msg';
-  li.append(ico, src, chip, from, msg);
+  li.append(ico, src, chip, from, msg, ...foldParts(it, li));
   rows.set(it.id, li);
   const list = $('list');
   const idx = items.indexOf(it);
@@ -149,7 +149,7 @@ function paintFix(li, it) {
   li.append(box);
 }
 
-/** Na górze to, co trwa i co dodano ostatnio; niżej skończone, od najnowszych. Linki wklejone razem zostają w swojej kolejności. */
+/** Na górze to, co trwa i co dodano ostatnio, potem nieudane, a na dole zakończone, od najnowszych (dają się zwinąć). Linki wklejone razem zostają w swojej kolejności. */
 let arrangeTimer = 0;
 function arrange() {
   arrangeTimer = 0;
@@ -172,9 +172,15 @@ function arrange() {
   groups.sort((a, b) => b.open - a.open || b.batch - a.batch || (a.open ? a.n - b.n : b.n - a.n));
   const top = list.scrollTop < 30;
   let at = list.firstElementChild;
-  for (const it of groups.flatMap((g) => g.its)) {
+  const live = [], bad = [], done = [];
+  for (const g of groups) for (const it of g.its) {
     const li = rows.get(it.id);
     if (!li || li.parentElement !== list) continue;
+    const over = ['got', 'off', 'dup'].includes(it.status) || (it.status === 'chain' && !g.open); // strona, z której coś jeszcze idzie, zostaje nad swoimi linkami
+    li.toggleAttribute('data-away', over && doneShut);
+    (over ? done : g.open ? live : bad).push(li);
+  }
+  for (const li of [...live, ...bad, ...doneBar(done.length), ...done]) {
     if (li === at) at = at.nextElementSibling; else list.insertBefore(li, at);
   }
   if (top) list.scrollTop = 0;
@@ -1963,7 +1969,7 @@ function packQueue() {
     if (first) root = roots.push(i.root) - 1;
     return { src: i.src, depth: i.depth, root, ...(first ? { visited: [...i.root.visited].filter((v) => !gone.has(v)) } : {}),
       status: i.status, msg: i.msg, mega: i.mega, other: i.other, dest: i.dest, cda: i.cda, jobs: i.jobs, stream: i.stream, title: i.title, page: i.page, name: i.name, caught: i.caught, named: i.named, folder: i.folder, hint: i.hint, from: i.from, places: i.places,
-      num: i.num, next: i.next, addedAt: i.addedAt, failedAt: i.failedAt, retry: i.retry, tries: i.tries };
+      num: i.num, next: i.next, addedAt: i.addedAt, failedAt: i.failedAt, retry: i.retry, tries: i.tries, fold: i.fold };
   });
 }
 
@@ -1985,7 +1991,7 @@ async function restoreQueue(list, wasRunning) {
     const root = roots[q.root] || (roots[q.root] = { visited: new Set(q.visited || []) });
     const it = { id: nextId++, src: q.src, depth: q.depth || 0, root, status: q.status, msg: q.msg || '', mega: q.mega || [],
       other: q.other || null, dest: q.dest || getDest(), cda: q.cda, jobs: q.jobs, stream: q.stream, title: q.title, page: q.page, name: q.name, caught: q.caught, named: q.named, folder: q.folder, hint: q.hint, from: q.from, places: Array.isArray(q.places) ? q.places : undefined, num: q.num, next: q.next, addedAt: q.addedAt, failedAt: q.failedAt,
-      retry: q.retry, tries: q.tries };
+      retry: q.retry, tries: q.tries, fold: q.fold === true || undefined };
     if (['run', 'captcha', 'read'].includes(it.status) || (it.status === 'send' && !it.mega.length)) { it.status = 'wait'; it.msg = ''; }
     else if (it.status === 'send') { it.status = 'hold'; it.msg = ''; }
     else if (it.status === 'ok' && !(it.jobs || []).some((id) => live.has(id))) it.status = 'got'; // skończone, zanim program się zamknął

@@ -61,7 +61,7 @@
       const code = a.code !== 'auto' && LANGS[a.code] ? a.code : LANGS[(navigator.language || 'en').slice(0, 2)] ? navigator.language.slice(0, 2) : 'en';
       return { code, dict: code === 'pl' ? {} : await (await fetch(`lang/${code}.json`)).json() };
     }
-    if (m === 'update') return { state: 'latest', version: '2.3.1', new: '', pct: 0, error: '' };
+    if (m === 'update') return { state: 'latest', version: '2.4.0', new: '', pct: 0, error: '' };
     if (m === 'counts') { const g = jobs.map((x) => sumOf(x).got), t = (k) => g.reduce((a, x) => a + x[k], 0), n = { photos: t('photos'), videos: t('videos'), files: t('photos') + t('videos') + t('other'), bytes: jobs.reduce((a, x) => a + (x.base ? x.base.bytes[0] : 0) + x.files.reduce((b, f) => b + (f.done >= f.size ? f.size : 0), 0), 0) }; return { now: { ...n, links: 3 + jobs.filter((x) => x.state !== 'run').length }, all: { files: 1893 + n.files, photos: 1512 + n.photos, videos: 341 + n.videos, bytes: 412 * G + n.bytes } }; }
     if (m === 'cdaState') return { ...cda, zen: false, ext: { on: true, list: [{ name: 'Chrome', 'version': '1.7.0', want: '1.7.0', fox: false, old: false }] } };
     if (m === 'news') { const get = (f) => fetch(f).then((r) => (r.ok ? r.text() : '')).catch(() => ''); return { en: await get('changelog.md'), pl: await get('changelog.pl.md') }; }
@@ -76,7 +76,8 @@
   MB.platformReady = Promise.resolve({
     name: 'app', appCall: call, bridge, subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
     settingsGet: async (d) => ({ ...d, sort: true, bypass: true, total: 63, lang: q.get('lang') || 'auto', theme: q.get('theme') || 'megabypass',
-      queue: [{ src: 'https://mega.nz/folder/demo1#', status: 'ok', msg: '', title: PL ? 'Wakacje 2026' : 'Holiday 2026', jobs: ['d1'] }, { src: 'https://mega.nz/file/demo2#', status: 'ok', msg: '', title: PL ? 'Projekt.zip' : 'Project.zip', jobs: ['d5'] }].map((x, i) => ({ depth: 0, root: i, visited: [], mega: [], ...x })) }),
+      queue: [{ src: 'https://mega.nz/folder/demo1#', status: 'ok', msg: '', title: PL ? 'Wakacje 2026' : 'Holiday 2026', jobs: ['d1'] }, { src: 'https://mega.nz/file/demo2#', status: 'ok', msg: '', title: PL ? 'Projekt.zip' : 'Project.zip', jobs: ['d5'] },
+        ...(PL ? ['Koncert', 'Urodziny', 'Góry'] : ['Concert', 'Birthday', 'Mountains']).map((title, n) => ({ src: `https://mega.nz/folder/demo${n + 6}#`, status: 'got', msg: '', title }))].map((x, i) => ({ depth: 0, root: i, visited: [], mega: [], ...x })) }),
     settingsSet: async (v) => { smart = !!v.smartproxy; if (v.theme) parent.postMessage({ mbTheme: v.theme }, '*'); return { ok: true }; },
     nav: async () => { throw new Error('demo'); }, extract: async () => ({ urls: [] }), done: async () => {}, abort: async () => {}, pickFolder: async () => null, openExternal: (u) => window.open(u, '_blank', 'noopener'),
   });

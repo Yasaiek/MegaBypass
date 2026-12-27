@@ -76,7 +76,8 @@
   MB.platformReady = Promise.resolve({
     name: 'app', appCall: call, bridge, subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
     settingsGet: async (d) => ({ ...d, sort: true, bypass: true, total: 63, lang: q.get('lang') || 'auto', theme: q.get('theme') || 'megabypass',
-      queue: [{ src: 'https://mega.nz/folder/demo1#', status: 'ok', msg: '', title: PL ? 'Wakacje 2026' : 'Holiday 2026', jobs: ['d1'] }, { src: 'https://mega.nz/file/demo2#', status: 'ok', msg: '', title: PL ? 'Projekt.zip' : 'Project.zip', jobs: ['d5'] }].map((x, i) => ({ depth: 0, root: i, visited: [], mega: [], ...x })) }),
+      queue: [{ src: 'https://mega.nz/folder/demo1#', status: 'ok', msg: '', title: PL ? 'Wakacje 2026' : 'Holiday 2026', jobs: ['d1'] }, { src: 'https://mega.nz/file/demo2#', status: 'ok', msg: '', title: PL ? 'Projekt.zip' : 'Project.zip', jobs: ['d5'] },
+        ...(PL ? ['Koncert', 'Urodziny', 'Góry'] : ['Concert', 'Birthday', 'Mountains']).map((title, n) => ({ src: `https://mega.nz/folder/demo${n + 6}#`, status: 'got', msg: '', title }))].map((x, i) => ({ depth: 0, root: i, visited: [], mega: [], ...x })) }),
     settingsSet: async (v) => { smart = !!v.smartproxy; if (v.theme) parent.postMessage({ mbTheme: v.theme }, '*'); return { ok: true }; },
     nav: async () => { throw new Error('demo'); }, extract: async () => ({ urls: [] }), done: async () => {}, abort: async () => {}, pickFolder: async () => null, openExternal: (u) => window.open(u, '_blank', 'noopener'),
   });

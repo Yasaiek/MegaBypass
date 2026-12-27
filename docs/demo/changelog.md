@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.0
+- ✨ **You can collapse links.** Click the arrow on a link and only its name, progress bar and what is left stay visible. Each link collapses separately.
+- ✨ **You can hide finished links.** Finished links now sit under one bar, and one click hides or shows them all. Failed ones always stay visible. The program remembers it after a restart.
+
 ## 2.3.1
 - 🔧 **“Update now” always installs the newest version.** If an older update was already downloaded and waiting, the program installed that one, even when a newer version was out. Now it checks again first.
 

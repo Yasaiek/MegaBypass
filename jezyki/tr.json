@@ -842,5 +842,10 @@
 "komplet": "tamamlandı",
 "włączone: {0}": "açık: {0}",
 "Auto, teraz {0}": "Auto, şu an {0}",
-"Pozostałe": "Diğer"
+"Pozostałe": "Diğer",
+"Zakończone: {0}": "Bitenler: {0}",
+"Pokaż": "Göster",
+"Ukryj": "Gizle",
+"Zwiń": "Daralt",
+"Rozwiń": "Genişlet"
 }

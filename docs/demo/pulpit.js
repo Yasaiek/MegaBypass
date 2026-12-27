@@ -59,6 +59,46 @@ function paintCounter() {
   for (const i of items) n[['ok', 'cda', 'send', 'run', 'read'].includes(i.status) ? 'run' : ['captcha', 'ask', 'name'].includes(i.status) ? 'ask' : i.status === 'err' ? 'err' : FINISHED.includes(i.status) ? 'done' : 'wait']++;
   text('counter', [n.run && T(`w toku: ${n.run}`), n.ask && T(`czeka na Ciebie: ${n.ask}`), n.wait && T(`w kolejce: ${n.wait}`), n.done && T(`gotowe: ${n.done}`), n.err && T(`nieudane: ${n.err}`)].filter(Boolean).join(' · '));
   document.body.classList.toggle('nolinks', !items.length);
+  arrangeSoon();
+}
+
+// ---------------------------------------------------------------- zwijanie
+let doneShut = false, doneLi = null;
+try { doneShut = localStorage.getItem('mb-done') === 'shut'; } catch (e) {}
+/** Belka nad zakończonymi: jedno kliknięcie chowa albo pokazuje wszystkie. Bez zakończonych jej nie ma. */
+function doneBar(n) {
+  if (!n) { if (doneLi) doneLi.remove(); return []; }
+  if (!doneLi) {
+    doneLi = mk('li', 'donebar');
+    const b = mk('button');
+    b.type = 'button';
+    b.append(mk('span'), mk('small'));
+    b.addEventListener('click', () => {
+      doneShut = !doneShut;
+      try { localStorage.setItem('mb-done', doneShut ? 'shut' : 'open'); } catch (e) {}
+      arrange();
+    });
+    doneLi.append(b);
+  }
+  const b = doneLi.firstChild;
+  b.setAttribute('aria-expanded', String(!doneShut));
+  putText(b.children[0], T(`Zakończone: ${n}`)); putText(b.children[1], T(doneShut ? 'Pokaż' : 'Ukryj'));
+  return [doneLi];
+}
+/** Zwijanie jednego linku: zostaje nazwa, pasek i ile jeszcze. Klika się strzałkę albo nagłówek karty. */
+function foldParts(it, li) {
+  const b = mk('button', 'fold'), brief = mk('div', 'brief');
+  b.type = 'button';
+  li.toggleAttribute('data-fold', !!it.fold);
+  const flip = () => { it.fold = !it.fold || undefined; li.toggleAttribute('data-fold', !!it.fold); foldName(b, it); saveSoon(); };
+  b.addEventListener('click', flip);
+  li.addEventListener('click', (e) => { if (li.dataset.p && e.target.closest('.ico, .src, .from, .brief, .chip') && !e.target.closest('.files') && !String(getSelection())) flip(); });
+  foldName(b, it);
+  return [brief, b];
+}
+function foldName(b, it) {
+  const v = T(it.fold ? 'Rozwiń' : 'Zwiń');
+  if (b.title !== v) { b.title = v; b.setAttribute('aria-label', v); b.setAttribute('aria-expanded', String(!it.fold)); }
 }
 
 // ---------------------------------------------------------------- karta linku
@@ -99,9 +139,11 @@ function paintLinks(j, films) {
     li.dataset.p = kind;
     const pct = film && Number.isFinite(film.conv) ? film.conv : all.bytes ? Math.min(100, Math.floor((got.bytes / all.bytes) * 100)) : 0;
     putText(li.querySelector(':scope > .chip'), pct + '%');
-    if (kind === 'one') continue;
-    const box = progOf(li), left = all.bytes - got.bytes, bps = jobs.reduce((s, x) => s + x.bps, 0);
+    const box = progOf(li), left = all.bytes - got.bytes, bps = film ? (film.state === 'run' && film.speed) || 0 : jobs.reduce((s, x) => s + x.bps, 0);
     move(box.querySelector('.track i'), pct);
+    foldName(li.querySelector(':scope > .fold'), it);
+    putText(li.querySelector(':scope > .brief'), [left > 0 ? T(`zostało ${sizeOr0(left)}`) : '', dlPaused ? T('Pauza') : bps ? fmtSpeed(bps) : ''].filter(Boolean).join(' · '));
+    if (kind === 'one') continue;
     KINDS.forEach(([k, name], n) => {
       const e = box.querySelectorAll('.kind')[n], b = e.children[1], show = k === 'bytes' ? sizeOr0 : num, rest = all[k] - got[k];
       e.hidden = !all[k];

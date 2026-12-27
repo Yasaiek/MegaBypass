@@ -2,6 +2,10 @@
 
 Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG.md.
 
+## 2.4.0
+- ✨ **Linki można zwijać.** Kliknij strzałkę przy linku, a zostanie tylko nazwa, pasek postępu i to, ile jeszcze zostało. Każdy link zwija się osobno.
+- ✨ **Zakończone linki można schować.** Są teraz pod jedną belką i jedno kliknięcie chowa albo pokazuje wszystkie. Nieudane zawsze zostają na widoku. Program pamięta to po ponownym włączeniu.
+
 ## 2.3.1
 - 🔧 **„Zaktualizuj teraz” zawsze instaluje najnowszą wersję.** Gdy czekała już pobrana starsza aktualizacja, program instalował właśnie ją, nawet jeśli wyszła nowsza. Teraz najpierw sprawdza jeszcze raz.
 

@@ -842,5 +842,10 @@
 "komplet": "complete",
 "włączone: {0}": "on: {0}",
 "Auto, teraz {0}": "Auto, now {0}",
-"Pozostałe": "Other"
+"Pozostałe": "Other",
+"Zakończone: {0}": "Finished: {0}",
+"Pokaż": "Show",
+"Ukryj": "Hide",
+"Zwiń": "Collapse",
+"Rozwiń": "Expand"
 }

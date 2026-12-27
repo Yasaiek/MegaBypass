@@ -842,5 +842,10 @@
 "komplet": "已全部下载",
 "włączone: {0}": "已开启：{0}",
 "Auto, teraz {0}": "Auto，现在 {0}",
-"Pozostałe": "其他"
+"Pozostałe": "其他",
+"Zakończone: {0}": "已结束：{0}",
+"Pokaż": "显示",
+"Ukryj": "隐藏",
+"Zwiń": "收起",
+"Rozwiń": "展开"
 }
