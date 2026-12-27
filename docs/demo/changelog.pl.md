@@ -2,17 +2,21 @@
 
 Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG.md.
 
+## 2.1.2
+- 🔧 **Koniec z białym oknem przy starcie.** Zanim panel się wczytał, całe okno świeciło na biało. Teraz jest ciemne od początku.
+- ⚡ **Ciemniej także w „Stronach”.** Otwierana strona nie zaczyna od białego tła, a witryny z ciemną wersją od razu ją pokazują.
+
 ## 2.1.1
-- 🐞 **Kolejka pokazuje najnowsze na górze.** Nowe linki lądowały na samym dole pod starymi, na przykład przy serialach. Teraz u góry jest to, co trwa i co dodano ostatnio, a niżej skończone, od najnowszych.
+- 🔧 **Kolejka pokazuje najnowsze na górze.** Nowe linki lądowały na samym dole pod starymi, na przykład przy serialach. Teraz u góry jest to, co trwa i co dodano ostatnio, a niżej skończone, od najnowszych.
 - ✨ **Do stron te same proxy co do pobierania albo inne.** Sam wybierasz. Tester stron sprawdza je po swojemu i zapisuje działające tylko u siebie, a tester pobierania u siebie.
-- 🔧 Listę proxy do stron można też wczytać z pliku.
+- ✨ **Lista z pliku.** Listę proxy do stron można też wczytać z pliku.
 
 ## 2.1.0
 - ✨ **Strony przez proxy.** Nowa zakładka „Strony” pod „Pobieraniem”: wpisujesz adres albo klikasz kafelek, a strona otwiera się przez wybrane proxy i widzi jego kraj zamiast Twojego. Gwiazdka dodaje stronę do Twoich kafelków.
 - ✨ **Osobna lista i osobny tester do stron.** Niezależne od SmartProxy. Prędkość nie ma znaczenia, a przy każdym proxy widać, czy jest włączone, już użyte, nowe, czy nie działa. Gdy przestanie odpowiadać, program weźmie następne.
-- 🐞 **SmartProxy nie zacina się na limicie mega.** Program sam skreślał dobre proxy, na przykład gdy mega nie podała adresu pliku albo ten adres wygasł, i czekał kilka godzin. Teraz próbuje dalej, wraca do proxy po chwili i nie zapycha jednego zbyt wieloma połączeniami.
+- 🔧 **SmartProxy nie zacina się na limicie mega.** Program sam skreślał dobre proxy, na przykład gdy mega nie podała adresu pliku albo ten adres wygasł, i czekał kilka godzin. Teraz próbuje dalej, wraca do proxy po chwili i nie zapycha jednego zbyt wieloma połączeniami.
 - ⚡ **Sam szuka działających proxy.** Gdy w trakcie limitu odpadnie cała lista, a masz włączone automatyczne dodawanie, program testuje Twoją listę od nowa i dopisuje te, które działają.
-- 🔧 W polu z listą proxy możesz wkleić także adres listy z internetu.
+- ✨ **Lista z internetu.** W polu z listą proxy możesz wkleić także adres listy z internetu.
 
 ## 2.0.6
 - ✨ **Czy rozszerzenie jest aktualne?** Program porównuje wersję, która działa w przeglądarce, z tą, która powinna tam być, i pokazuje obie. Gdy się różnią, pisze, jak odświeżyć rozszerzenie.
@@ -24,7 +28,7 @@ Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG
 
 ## 2.0.4
 - ⚡ **Czytelniejszy podgląd układania.** Foldery i pliki mają ikonki, kolor pokazuje, z którego linku jest plik, a przy nowej nazwie widać starą.
-- 🐞 Program zamyka się do końca także wtedy, gdy zamkniesz go zaraz po uruchomieniu.
+- 🔧 **Zamykanie.** Program zamyka się do końca także wtedy, gdy zamkniesz go zaraz po uruchomieniu.
 
 ## 2.0.3
 - 🔧 **Sprawdzanie aktualizacji bez limitu.** GitHub pozwalał na 60 zapytań na godzinę z całego łącza, więc czasem wyskakiwało „Nie udało się sprawdzić aktualizacji”. Teraz program pyta w sposób, który nie ma takiego limitu.

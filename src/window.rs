@@ -510,7 +510,7 @@ fn site_view(parent: HWND, data: &Path, port: u16) -> wry::Result<WebView> {
     let mut ctx = WebContext::new(Some(data.join("webview-strony")));
     let v = WebViewBuilder::new_with_web_context(&mut ctx)
         .with_bounds(Rect { position: PhysicalPosition::new(0, 0).into(), size: PhysicalSize::new(800, 600).into() })
-        .with_visible(false).with_incognito(true).with_background_color((255, 255, 255, 255)).with_devtools(cfg!(debug_assertions)).with_additional_browser_args(args).with_autoplay(false).with_hotkeys_zoom(true)
+        .with_visible(false).with_incognito(true).with_theme(wry::Theme::Dark).with_background_color((14, 14, 18, 255)).with_devtools(cfg!(debug_assertions)).with_additional_browser_args(args).with_autoplay(false).with_hotkeys_zoom(true)
         .with_navigation_handler(|u| {
             if hit(MEGA, &u) { event("web", json!({"what": "mega", "url": u})); return false }
             let ok = hit(r"(?i)^(https?://|about:|blob:|data:)", &u);
@@ -531,7 +531,11 @@ fn site_view(parent: HWND, data: &Path, port: u16) -> wry::Result<WebView> {
         let (mut t, w) = (0, v.webview());
         let _ = w.add_PermissionRequested(&PermissionRequestedEventHandler::create(Box::new(|_, a| { if let Some(a) = a { a.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY)? } Ok(()) })), &mut t);
         let _ = w.add_ProcessFailed(&ProcessFailedEventHandler::create(Box::new(|_, _| { run(|w| w.site_do("reload")); Ok(()) })), &mut t);
-        let _ = w.add_ContentLoading(&ContentLoadingEventHandler::create(Box::new(|_, _| { run(|w| w.site_seen.set(true)); Ok(()) })), &mut t);
+        let _ = w.add_ContentLoading(&ContentLoadingEventHandler::create(Box::new(|_, _| { run(|w| {
+            w.site_seen.set(true);
+            // strona bez własnego tła zakłada, że pod spodem jest biało; do tej chwili było ciemno, żeby nie błyskało
+            if w.site_url.borrow().starts_with("http") { if let Some(v) = &*w.site.borrow() { let _ = v.set_background_color((255, 255, 255, 255)); } }
+        }); Ok(()) })), &mut t);
         let _ = w.add_SourceChanged(&SourceChangedEventHandler::create(Box::new(|_, _| { run(|w| w.site_tell()); Ok(()) })), &mut t);
         let _ = w.add_HistoryChanged(&HistoryChangedEventHandler::create(Box::new(|_, _| { run(|w| w.site_tell()); Ok(()) })), &mut t);
         let _ = w.add_NavigationCompleted(&NavigationCompletedEventHandler::create(Box::new(|_, a| {
@@ -607,7 +611,7 @@ unsafe extern "system" fn main_proc(h: HWND, m: u32, a: WPARAM, b: LPARAM) -> LR
         WM_SETFOCUS => { w.view(Page::Panel, |v| { let _ = v.focus(); }); return LRESULT(0) }
         WM_DPICHANGED => { let r = &*(b.0 as *const RECT); let _ = SetWindowPos(h, None, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOZORDER | SWP_NOACTIVATE); w.layout() }
         WM_PAINT => { w.paint(); return LRESULT(0) }
-        WM_ERASEBKGND => return LRESULT(1),
+        WM_ERASEBKGND => { dark(h, a); return LRESULT(1) }
         WM_LBUTTONDOWN => if bar() { w.drag.set(true); SetCapture(h); },
         WM_MOUSEMOVE => { if bar() || w.drag.get() { SetCursor(LoadCursorW(None, IDC_SIZEWE).ok()); } if w.drag.get() { let (t, _) = w.client(); w.side.set((t - x).clamp(w.dpi(260), (t - w.dpi(320)).max(w.dpi(260)))); w.layout() } }
         WM_LBUTTONUP => if w.drag.replace(false) { let _ = ReleaseCapture(); },
@@ -624,6 +628,21 @@ unsafe extern "system" fn main_proc(h: HWND, m: u32, a: WPARAM, b: LPARAM) -> LR
         m if m != 0 && m == TASKBAR.load(SeqCst) => w.tray(NIM_ADD, ""), // Eksplorator wstał od nowa
         _ => {}
     }
+    DefWindowProcW(h, m, a, b)
+}
+/// Ciemne tło od pierwszej klatki, zanim panel zdąży się narysować.
+unsafe fn dark(h: HWND, dc: WPARAM) {
+    let mut r = RECT::default();
+    let _ = GetClientRect(h, &mut r);
+    let b = CreateSolidBrush(COLORREF(0x120e0e));
+    FillRect(HDC(dc.0 as _), &r, b);
+    let _ = DeleteObject(b.into());
+}
+/// Okienko, które wry kładzie na całym oknie na czas startu przeglądarki. Jego własne nic nie maluje i przez kilka sekund
+/// świeci na biało, więc rejestruję tę samą klasę pierwszy, z ciemnym tłem. Fokus przekazuje dalej tak jak oryginał.
+unsafe extern "system" fn holder_proc(h: HWND, m: u32, a: WPARAM, b: LPARAM) -> LRESULT {
+    if m == WM_SETFOCUS { if let Ok(c) = GetWindow(h, GW_CHILD) { let _ = windows::Win32::UI::Input::KeyboardAndMouse::SetFocus(Some(c)); } }
+    if m == WM_ERASEBKGND { dark(h, a); return LRESULT(1) }
     DefWindowProcW(h, m, a, b)
 }
 fn load_icon() -> HICON { unsafe { CreateIconFromResourceEx(UI.get_file("icon128.png").map_or(&[][..], |f| f.contents()), true, 0x30000, 0, 0, LR_DEFAULTCOLOR) }.unwrap_or_default() }
@@ -660,6 +679,7 @@ pub fn start(core: Arc<Core>, hidden: bool, ready: impl FnOnce(&Rc<Win>)) {
             let c = class(name);
             RegisterClassExW(&WNDCLASSEXW { cbSize: size_of::<WNDCLASSEXW>() as u32, lpfnWndProc: Some(f), hInstance: inst, hIcon: icon, hIconSm: icon, hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(), hbrBackground: CreateSolidBrush(COLORREF(0x120e0e)), lpszClassName: PCWSTR(c.as_ptr()), ..Default::default() });
         }
+        RegisterClassExW(&WNDCLASSEXW { cbSize: size_of::<WNDCLASSEXW>() as u32, style: CS_HREDRAW | CS_VREDRAW, lpfnWndProc: Some(holder_proc), hInstance: inst, lpszClassName: w!("WRY_WEBVIEW"), ..Default::default() });
         let scale = GetDpiForSystem().max(96) as i32;
         let mut area = RECT::default();
         let _ = SystemParametersInfoW(SPI_GETWORKAREA, 0, Some(&mut area as *mut _ as _), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0));
@@ -672,7 +692,15 @@ pub fn start(core: Arc<Core>, hidden: bool, ready: impl FnOnce(&Rc<Win>)) {
         let data = core.data.clone();
         let win = Rc::new(Win { hwnd, icon, core, ui: OnceCell::new(), web: OnceCell::new(), waking: Cell::new(false), clip_tries: Cell::new(0), wanted: RefCell::new(String::new()), tester: RefCell::new(None), site: RefCell::new(None), site_at: Cell::new((false, [0; 4])), site_load: Cell::new(false), site_url: RefCell::default(), site_tries: Cell::new(0), site_file: Cell::new(false), site_nav: Cell::new(0), site_seen: Cell::new(false), web_shown: Cell::new(false), side: Cell::new(600), drag: Cell::new(false), busy: Cell::new(false), quitting: Cell::new(false), hinted: Cell::new(false), calm: Cell::new(0), upd_left: Cell::new(1), last_clip: RefCell::default(), last_url: RefCell::default(), data: data.clone() });
         WIN.with(|w| *w.borrow_mut() = Some(win.clone()));
-        if !hidden && !win.quiet() { let _ = ShowWindow(hwnd, if max { SW_SHOWMAXIMIZED } else { SW_SHOW }); let _ = SetForegroundWindow(hwnd); }
+        if !hidden && !win.quiet() {
+            // pokazuję dopiero zamalowane okno, żeby nie błysnęło na biało
+            let cloak = |on: i32| { let _ = DwmSetWindowAttribute(hwnd, DWMWA_CLOAK, &on as *const _ as _, 4); };
+            cloak(1);
+            let _ = ShowWindow(hwnd, if max { SW_SHOWMAXIMIZED } else { SW_SHOW });
+            let _ = RedrawWindow(Some(hwnd), None, None, RDW_INVALIDATE | RDW_ERASE | RDW_UPDATENOW);
+            cloak(0);
+            let _ = SetForegroundWindow(hwnd);
+        }
         match view(hwnd, &data, Page::Panel, "panel.html", win.client()) {
             Ok(v) => { let _ = win.ui.set(v); }
             Err(e) => fatal(&format!("MegaBypass potrzebuje składnika Microsoft Edge WebView2, a nie udało się go uruchomić.\n\nZainstaluj go ze strony: https://go.microsoft.com/fwlink/p/?LinkId=2124703\n\n({e})")),

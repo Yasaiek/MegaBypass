@@ -1,16 +1,20 @@
 # Changelog
 
+## 2.1.2
+- 🔧 **No more white window at startup.** Until the panel loaded, the whole window was glowing white. Now it is dark from the start.
+- ⚡ **Darker in “Websites” too.** A page no longer starts with a white background, and sites that have a dark version show it right away.
+
 ## 2.1.1
-- 🐞 **The queue shows the newest on top.** New links used to land at the very bottom under the old ones, for example with series. Now what is running and what was added last is on top, and finished links are below, newest first.
+- 🔧 **The queue shows the newest on top.** New links used to land at the very bottom under the old ones, for example with series. Now what is running and what was added last is on top, and finished links are below, newest first.
 - ✨ **The same proxies for websites as for downloading, or different ones.** You choose. The website tester checks them its own way and saves the working ones only on its list, and the download tester on its own.
-- 🔧 The proxy list for websites can also be loaded from a file.
+- ✨ **List from a file.** The proxy list for websites can also be loaded from a file.
 
 ## 2.1.0
 - ✨ **Websites through a proxy.** A new “Websites” tab under “Download”: type an address or click a tile and the site opens through the proxy you picked and sees its country instead of yours. The star adds a site to your tiles.
 - ✨ **A separate list and tester for websites.** Independent of SmartProxy. Speed does not matter, and every proxy is marked as in use, already used, new or not working. When one stops responding, the program takes the next.
-- 🐞 **SmartProxy no longer gets stuck on the mega quota.** The program used to rule out good proxies, for example when mega refused to give a file's address or that address had expired, and then waited for hours. Now it keeps trying, returns to a proxy after a moment and does not overload a single one with too many connections.
+- 🔧 **SmartProxy no longer gets stuck on the mega quota.** The program used to rule out good proxies, for example when mega refused to give a file's address or that address had expired, and then waited for hours. Now it keeps trying, returns to a proxy after a moment and does not overload a single one with too many connections.
 - ⚡ **Finds working proxies by itself.** If the whole list fails while you are over the quota and adding proxies automatically is on, the program tests your list again and adds the ones that work.
-- 🔧 The proxy list box also accepts the address of a list from the internet.
+- ✨ **List from the internet.** The proxy list box also accepts the address of a list from the internet.
 
 ## 2.0.6
 - ✨ **Is the extension up to date?** The program compares the version running in your browser with the one that should be there, and shows both. If they differ, it says how to refresh the extension.
@@ -26,7 +30,7 @@ Windows may warn about an unknown publisher, because the file is not code-signed
 
 ## 2.0.4
 - ⚡ **Clearer sorting preview.** Folders and files now have icons, colours show which link a file comes from, and next to a new name you see the old one.
-- 🐞 The program now closes completely even if you close it right after starting it.
+- 🔧 The program now closes completely even if you close it right after starting it.
 
 Windows may warn about an unknown publisher, because the file is not code-signed. The checksum is in `SHA256.txt`.
 
