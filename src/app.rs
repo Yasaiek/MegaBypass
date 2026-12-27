@@ -19,7 +19,7 @@ pub fn data_dir() -> PathBuf {
 pub struct Settings { path: PathBuf, v: Mutex<Map<String, J>> }
 impl Settings {
     fn new(data: &Path) -> Settings {
-        let J::Object(mut v) = json!({"folder": "", "total": 0, "clip": false, "autostart": false, "tray": true, "sort": true, "askName": false, "parallel": "auto", "films": "2", "forget": false, "thumbs": true, "bypass": true, "proxyAuto": true, "pageAuto": true, "cdaFolder": "", "anime": false, "animeName": "",
+        let J::Object(mut v) = json!({"folder": "", "total": 0, "clip": false, "autostart": false, "tray": true, "sort": true, "askName": false, "pick": false, "parallel": "auto", "films": "2", "forget": false, "thumbs": true, "bypass": true, "proxyAuto": true, "pageAuto": true, "cdaFolder": "", "anime": false, "animeName": "",
             "filmFormat": "mp4", "filmQuality": "best", "filmRate": "best", "animeStart": {}, "animeSeen": {}, "links": "", "queue": [], "queueRun": false, "win": "", "theme": "megabypass", "deco": true, "lang": "auto",
             "smartproxy": false, "update": true, "lastVersion": "", "webOk": false, "sites": null, "delMode": "all", "delExt": "txt,url,lnk,html,nfo"}) else { unreachable!() };
         let path = data.join("ustawienia.json");

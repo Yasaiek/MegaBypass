@@ -10,6 +10,8 @@
 </p>
 <p align="center"><img src="docs/img/home_pl.png" alt="MegaBypass" width="860"></p>
 
+<p align="center"><img src="docs/img/pick_pl.png" alt="MegaBypass" width="860"></p>
+
 ## Obsługiwane strony
 
 Sprawdzone **23 grudnia 2026**. Strony często się zmieniają, więc gdy któraś przestanie działać, zgłoś to.
@@ -38,6 +40,7 @@ Skracacze i pasty (linkvertise, work.ink, rentry, pastebin i inne) idą przez by
 
 - **Własny silnik mega** – kilka połączeń na plik, wznawianie po ponownym uruchomieniu, ponawianie po błędach i sprawdzanie każdego gotowego pliku.
 - **Jakość i format** – film nawet w 4K jako mp4, mkv, webm, mov albo avi, albo sam dźwięk: mp3, m4a, opus, ogg, flac, wav. Czego strona nie ma, program zamieni sam na Twoim komputerze i pokaże procent, ile czasu zostało i ile zajmie gotowy plik.
+- **Wybierasz pliki przed pobraniem** – widzisz zawartość folderu mega z miniaturami i długością filmów, sortujesz ją i zaznaczasz, co chcesz.
 - **Widać, ile zostało** – przy każdym linku jest, ile zdjęć, filmów i innych plików już masz, a ile zostało. Liczbę plików pobieranych naraz dobiera program albo Ty.
 - **Pliki ułożone po Twojemu** – cztery osobne opcje: folder na każdy link, zdjęcia i filmy osobno, nazwy 1, 2, 3…, usuwanie reszty. Albo żadna. Dla linków, które program złapie sam, może też pytać o nazwę folderu.
 - **Lista pobranych** – otwierasz z niej linki jeszcze raz, u siebie albo przez proxy, i zmieniasz nazwy folderów. Możesz też wyłączyć zapamiętywanie.

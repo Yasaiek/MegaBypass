@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.0
+- ✨ **You choose what to download from a mega folder.** Before the download starts you see the folder with thumbnails, video length and file size, and tick what you want. Hold Shift to tick a whole range.
+- ✨ **Videos, photos and other files are shown as separate folders.** You can sort them by length, size, date or name.
+- ✨ **You can always choose files, also for links you paste.** Turn on “Choose files before downloading” in Settings, under file sorting. Without it the choice appears together with the question about the folder name.
+- ✨ **You decide how much fits on the screen.** A slider changes the thumbnail size, and a button in the corner makes the window fill the whole program. The program remembers both.
+
 ## 2.4.0
 - ✨ **You can collapse links.** Click the arrow on a link and only its name, progress bar and what is left stay visible. Each link collapses separately.
 - ✨ **You can hide finished links.** Finished links now sit under one bar, and one click hides or shows them all. Failed ones always stay visible. The program remembers it after a restart.

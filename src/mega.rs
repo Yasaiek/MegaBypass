@@ -8,6 +8,10 @@ use aes::{cipher::{generic_array::GenericArray, BlockDecrypt, BlockEncrypt, KeyI
 use serde_json::json;
 use std::{collections::{HashMap, HashSet, VecDeque}, fs::File as Fs, io::{Read, Seek, SeekFrom, Write}, path::PathBuf, sync::{atomic::{AtomicBool, AtomicI64, AtomicU64, AtomicUsize, Ordering::SeqCst}, Arc, Mutex, OnceLock, RwLock}, time::{Duration, Instant}};
 
+#[path = "peek.rs"]
+mod peek;
+use peek::{Item, Look};
+
 const EXTRA: usize = 4; // o tyle małych plików więcej niż dużych, gdy liczbę dobiera program
 pub const TOP: usize = 10; // najwięcej plików naraz do wyboru
 const SMALL: u64 = 8 << 20;
@@ -40,12 +44,15 @@ fn ecb_decrypt(key: &[u8], data: &[u8]) -> Vec<u8> {
     for b in d.chunks_exact_mut(16) { c.decrypt_block(GenericArray::from_mut_slice(b)) }
     d
 }
-/// Nazwa z zaszyfrowanych atrybutów albo None, gdy klucz nie pasuje.
-fn attr_name(text: &str, key: &[u8]) -> Option<String> {
-    let raw = b64_dec(text)?;
+fn cbc_decrypt(key: &[u8], raw: &[u8]) -> Vec<u8> {
     let raw = &raw[..raw.len() / 16 * 16];
     let mut d = ecb_decrypt(key, raw);
     for i in 16..d.len() { d[i] ^= raw[i - 16] }
+    d
+}
+/// Nazwa z zaszyfrowanych atrybutów albo None, gdy klucz nie pasuje.
+fn attr_name(text: &str, key: &[u8]) -> Option<String> {
+    let d = cbc_decrypt(key, &b64_dec(text)?);
     if !d.starts_with(b"MEGA{") { return None }
     let t = String::from_utf8_lossy(&d[4..]).trim_end_matches('\0').to_string();
     // znaki sterujące w nazwie zdarzają się w starych plikach, a JSON ich nie lubi
@@ -129,8 +136,9 @@ impl File {
     fn set_note(&self, s: &str) { let mut m = lock(&self.m); if m.note != s { m.note = s.into() } }
 }
 struct JobM { files: Vec<Arc<File>>, ready: bool, state: String, error: String, dead: i64, busy: bool, ended: Option<Instant>, retry: Option<Instant>, tries: u32 }
-pub struct Job { id: String, link: String, base: String, staging: String, sort: Vec<String>, series: String, ep: i64, number: Arc<AtomicI64>, m: Mutex<JobM>, lay: Mutex<Layout> }
-pub struct NewJob { pub sort: Vec<String>, pub folder: String, pub series: String, pub ep: i64, pub skip: Vec<i64>, pub names: (String, String), pub formats: HashSet<String>, pub start: i64 }
+pub struct Job { id: String, link: String, base: String, staging: String, sort: Vec<String>, series: String, ep: i64, number: Arc<AtomicI64>, only: HashSet<String>, m: Mutex<JobM>, lay: Mutex<Layout> }
+/// only: numery plików wybranych z linku; puste = wszystkie.
+pub struct NewJob { pub only: HashSet<String>, pub sort: Vec<String>, pub folder: String, pub series: String, pub ep: i64, pub skip: Vec<i64>, pub names: (String, String), pub formats: HashSet<String>, pub start: i64 }
 impl Job {
     fn new(id: String, link: String, base: String, n: NewJob) -> Job {
         let sort: Vec<String> = so::OPTIONS.iter().filter(|o| n.sort.iter().any(|x| x == *o)).map(|s| s.to_string()).collect();
@@ -140,7 +148,7 @@ impl Job {
         skip.sort();
         skip.dedup();
         let lay = Layout { base: base.clone(), staging: staging.clone(), folders: on("folders"), folder: n.folder, split: on("split"), rename: on("rename"), clean: on("clean"), names: n.names, formats: n.formats, series: n.series.clone(), ep: n.ep, start: n.start, skip, ..Default::default() };
-        Job { id, link, base, staging, sort, series: n.series, ep: n.ep, number: lay.number.clone(), lay: Mutex::new(lay),
+        Job { id, link, base, staging, sort, series: n.series, ep: n.ep, number: lay.number.clone(), only: n.only, lay: Mutex::new(lay),
             m: Mutex::new(JobM { files: vec![], ready: false, state: "run".into(), error: String::new(), dead: 0, busy: false, ended: None, retry: None, tries: 0 }) }
     }
     /// Osobny folder tego linku; pusty, gdy takiego nie ma.
@@ -158,8 +166,10 @@ impl Job {
         formats.sort();
         let mut missing: Vec<_> = l.missing.iter().collect();
         missing.sort();
+        let mut only: Vec<_> = self.only.iter().filter(|_| !m.ready).collect(); // potem wystarcza lista plików
+        only.sort();
         let files: Vec<J> = m.files.iter().map(|f| json!([f.rel, f.size, b64_enc(&f.key), f.node, f.path, match f.state() { St::Done => "done", St::Skip => "skip", _ => "wait" }])).collect();
-        json!({"id": self.id, "link": self.link, "base": self.base, "sort": self.sort, "folder": l.folder, "names": [l.names.0, l.names.1], "formats": formats, "series": self.series, "ep": self.ep, "skip": l.skip, "start": l.start,
+        json!({"id": self.id, "link": self.link, "base": self.base, "sort": self.sort, "folder": l.folder, "names": [l.names.0, l.names.1], "formats": formats, "series": self.series, "ep": self.ep, "skip": l.skip, "start": l.start, "only": only,
             "ready": m.ready, "number": self.number.load(SeqCst), "photos": l.photos, "videos": l.videos, "removed": l.removed, "dead": m.dead, "missing": missing, "files": files})
     }
     fn unpack(r: &J, id: &mut dyn FnMut() -> i64) -> Option<Job> {
@@ -167,7 +177,7 @@ impl Job {
         let strs = |k: &str| jlist(r, k).iter().filter_map(|x| x.as_str().map(String::from)).collect::<Vec<_>>();
         let n = strs("names");
         let names = if n.len() == 2 { (n[0].clone(), n[1].clone()) } else { so::names_for("pl") };
-        let j = Job::new(s("id")?, s("link")?, s("base")?, NewJob { sort: strs("sort"), folder: s("folder").filter(|f| so::folder_ok(f)).unwrap_or_default(), series: s("series")?, ep: ji(r, "ep"), skip: jnums(r, "skip"), names, formats: strs("formats").into_iter().collect(), start: ji(r, "start") });
+        let j = Job::new(s("id")?, s("link")?, s("base")?, NewJob { only: strs("only").into_iter().collect(), sort: strs("sort"), folder: s("folder").filter(|f| so::folder_ok(f)).unwrap_or_default(), series: s("series")?, ep: ji(r, "ep"), skip: jnums(r, "skip"), names, formats: strs("formats").into_iter().collect(), start: ji(r, "start") });
         j.number.store(ji(r, "number"), SeqCst);
         {
             let mut l = lock(&j.lay);
@@ -252,13 +262,13 @@ struct Ban { until: Instant, at: Instant, fails: usize }
 pub struct Refill { pub start: Box<dyn Fn(&str) -> bool + Send + Sync>, pub on: Box<dyn Fn() -> bool + Send + Sync> }
 enum Route { Direct, Via(Proxy), Wait, Full }
 pub type EpisodeOf = fn(&str, &str) -> i64;
-pub struct Engine { pub api: String, data: PathBuf, default_dir: String, episode_of: EpisodeOf, s: Mutex<S>, stopping: AtomicBool, resume: AtomicBool, held: AtomicBool, adding: Mutex<()>, dirty: AtomicBool, seq: AtomicI64, api_seq: AtomicU64, bytes: AtomicU64, progress: Mutex<Instant>,
+pub struct Engine { pub api: String, data: PathBuf, default_dir: String, episode_of: EpisodeOf, s: Mutex<S>, stopping: AtomicBool, resume: AtomicBool, held: AtomicBool, adding: Mutex<()>, looks: Mutex<VecDeque<Arc<Look>>>, dirty: AtomicBool, seq: AtomicI64, api_seq: AtomicU64, bytes: AtomicU64, progress: Mutex<Instant>,
     pace: Mutex<crate::pace::Pace>, born: Instant, pub limit: AtomicUsize, pub proxy_ok: AtomicBool, pub lang: RwLock<String>, pub slow: OnceLock<Box<dyn Fn(&str) -> String + Send + Sync>>, pub refill: OnceLock<Refill>, pub recap: OnceLock<Arc<crate::recap::Recap>> }
 type Eng = Arc<Engine>;
 
 impl Engine {
     pub fn new(api: &str, data: PathBuf, default_dir: String, episode_of: EpisodeOf) -> Eng {
-        let e = Arc::new(Engine { api: api.into(), data, default_dir, episode_of, s: Default::default(), stopping: AtomicBool::new(false), resume: AtomicBool::new(true), held: AtomicBool::new(false), adding: Mutex::new(()), dirty: AtomicBool::new(false),
+        let e = Arc::new(Engine { api: api.into(), data, default_dir, episode_of, s: Default::default(), stopping: AtomicBool::new(false), resume: AtomicBool::new(true), held: AtomicBool::new(false), adding: Mutex::new(()), looks: Mutex::default(), dirty: AtomicBool::new(false),
             seq: AtomicI64::new((unix() * 1000.0) as i64 % 1_000_000_000), api_seq: AtomicU64::new(random() % (1 << 31)), bytes: AtomicU64::new(0), progress: Mutex::new(Instant::now()), pace: Default::default(), born: Instant::now(), limit: AtomicUsize::new(0), proxy_ok: AtomicBool::new(false), lang: RwLock::new("pl".into()), slow: OnceLock::new(), refill: OnceLock::new(), recap: OnceLock::new() });
         e.load_proxies(&[]);
         if let Some(J::Array(rows)) = load_json(&e.state_file()) {
@@ -363,13 +373,11 @@ impl Engine {
         let work = |folder: &mut bool| -> R<()> {
             let info = parse_link(&job.link).map_err(E::Msg)?;
             *folder = info.folder;
-            let items = if info.folder { self.folder(&info, &alive)? } else {
-                let key = b64_dec(&info.key).filter(|k| k.len() == 32).ok_or(E::Api(-14))?;
-                let r = self.api(json!({"a": "g", "p": info.id}), "", 30, &alive)?;
-                if ji(&r, "e") != 0 { return Err(E::Api(ji(&r, "e"))) }
-                let name = attr_name(js(&r, "at"), &split_key(&key).0).ok_or(E::Api(-14))?;
-                vec![(vec![name], ji(&r, "s").max(0) as u64, key, String::new())]
-            };
+            let mut items = if info.folder { self.folder(&info, &alive)?.1 } else { vec![Item { node: String::new(), ..self.single(&info, &alive)? }] };
+            if info.folder && !job.only.is_empty() {
+                items.retain(|i| job.only.contains(&i.node));
+                if items.is_empty() { return Err(E::Gone("wybranych plików nie ma już w tym folderze".into())) }
+            }
             alive()?;
             let root = if job.staging.is_empty() { &job.base } else { &job.staging };
             std::fs::create_dir_all(root)?;
@@ -377,7 +385,7 @@ impl Engine {
             let mut files = vec![];
             {
                 let mut l = lock(&job.lay);
-                for (parts, size, key, node) in items {
+                for Item { parts, size, key, node, .. } in items {
                     if job.series.is_empty() && so::unwanted(&l, parts.last().map_or("", |s| s)) { l.removed += 1; continue } // i tak do usunięcia: szkoda na to limitu transferu
                     let path = place(root, &parts, size, &taken);
                     taken.insert(path_key(&path));
@@ -413,9 +421,16 @@ impl Engine {
         }
         lock(&job.m).busy = false;
     }
-    #[allow(clippy::type_complexity)]
-    fn folder(&self, info: &Link, alive: &dyn Fn() -> R<()>) -> R<Vec<(Vec<String>, u64, Vec<u8>, String)>> {
-        struct Node { name: String, key: Vec<u8>, parent: String, file: bool, size: u64 }
+    fn single(&self, info: &Link, alive: &dyn Fn() -> R<()>) -> R<Item> {
+        let key = b64_dec(&info.key).filter(|k| k.len() == 32).ok_or(E::Api(-14))?;
+        let r = self.api(json!({"a": "g", "p": info.id}), "", 30, alive)?;
+        if ji(&r, "e") != 0 { return Err(E::Api(ji(&r, "e"))) }
+        let name = attr_name(js(&r, "at"), &split_key(&key).0).ok_or(E::Api(-14))?;
+        Ok(Item { parts: vec![name], size: ji(&r, "s").max(0) as u64, key, node: info.id.clone(), fa: js(&r, "fa").into(), ts: 0 })
+    }
+    /// (nazwa folderu, pliki)
+    fn folder(&self, info: &Link, alive: &dyn Fn() -> R<()>) -> R<(String, Vec<Item>)> {
+        struct Node { name: String, key: Vec<u8>, parent: String, file: bool, size: u64, fa: String, ts: i64 }
         let r = self.api(json!({"a": "f", "c": 1, "r": 1, "ca": 1}), &format!("&n={}", info.id), 90, alive)?;
         let master = b64_dec(&info.key).filter(|k| k.len() == 16).ok_or(E::Api(-14))?;
         let (mut nodes, mut order) = (HashMap::new(), vec![]);
@@ -428,7 +443,7 @@ impl Engine {
                 let name = if key.len() == 32 { attr_name(js(n, "a"), &split_key(&key).0) } else { attr_name(js(n, "a"), &key) };
                 if let Some(name) = name.filter(|_| (key.len() == 32) == (t == 0)) {
                     let h = js(n, "h").to_string();
-                    nodes.insert(h.clone(), Node { name, key, parent: js(n, "p").into(), file: t == 0, size: ji(n, "s").max(0) as u64 });
+                    nodes.insert(h.clone(), Node { name, key, parent: js(n, "p").into(), file: t == 0, size: ji(n, "s").max(0) as u64, fa: js(n, "fa").into(), ts: ji(n, "ts") });
                     order.push(h);
                     break;
                 }
@@ -451,10 +466,11 @@ impl Engine {
             if !info.node.is_empty() { chain.clear() }
             chain.reverse();
             chain.push(n.name.clone());
-            out.push((chain, n.size, n.key.clone(), h.clone()));
+            out.push(Item { parts: chain, size: n.size, key: n.key.clone(), node: h.clone(), fa: n.fa.clone(), ts: n.ts });
         }
         if out.is_empty() { return Err(E::Api(if info.node.is_empty() && info.sub.is_empty() { 2 } else { -9 })) }
-        Ok(out)
+        let top = nodes.get(&info.sub).or_else(|| order.iter().map(|h| &nodes[h]).find(|n| !n.file && !nodes.contains_key(&n.parent)));
+        Ok((top.map_or(String::new(), |n| n.name.clone()), out))
     }
     fn dead(&self, job: &Job, why: &str) {
         {
@@ -924,6 +940,8 @@ impl Engine {
                 so::manual_sort(g("dir"), p == "sortrun", &busy, &|b| self.numbers(b), names, so::formats_of(g("del"))).unwrap_or_else(|e| json!({"ok": false, "error": e.text()}))
             }
             "rename" => self.rename(g("path"), g("name")),
+            "peek" => self.peek(body),
+            "peekpics" => { let mut l = body.lines(); let link = l.next().unwrap_or(""); self.peek_pics(link, &l.map(String::from).collect::<Vec<_>>()) }
             "reset" => self.reset(),
             _ => json!({"ok": false, "error": "not found"}),
         }
@@ -969,7 +987,7 @@ impl Engine {
         for (i, link) in links.iter().enumerate() {
             if let Some(id) = self.same(link) { ids.push(id); again += 1; continue } // ten sam link już się pobiera
             let id = format!("{:04}{:02}{:02}-{:02}{:02}{:02}-{}", t[0], t[1], t[2], t[3], t[4], t[5], self.id());
-            let n = NewJob { sort: sort.clone(), folder: folder.into(), series: series.into(), ep: eps.get(i).copied().unwrap_or(0), skip: skip.clone(), names: so::names_for(&self.lang.read().unwrap()), formats: so::formats_of(g("del")), start: ints("start").first().copied().unwrap_or(0) };
+            let n = NewJob { only: g("only").split(',').filter(|x| !x.is_empty()).map(String::from).collect(), sort: sort.clone(), folder: folder.into(), series: series.into(), ep: eps.get(i).copied().unwrap_or(0), skip: skip.clone(), names: so::names_for(&self.lang.read().unwrap()), formats: so::formats_of(g("del")), start: ints("start").first().copied().unwrap_or(0) };
             lock(&self.s).jobs.push(Arc::new(Job::new(id.clone(), link.clone(), norm(&base), n)));
             ids.push(id);
         }

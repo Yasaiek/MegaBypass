@@ -2,6 +2,12 @@
 
 Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG.md.
 
+## 2.5.0
+- ✨ **Wybierasz, co pobrać z folderu mega.** Zanim pobieranie ruszy, widzisz zawartość folderu z miniaturami, długością filmów i rozmiarem plików i zaznaczasz, co chcesz. Z Shiftem zaznaczysz od razu cały zakres.
+- ✨ **Filmy, zdjęcia i inne pliki są jak w osobnych folderach.** Możesz je sortować po długości, rozmiarze, dacie albo nazwie.
+- ✨ **Możesz wybierać pliki zawsze, także przy wklejonych linkach.** Włącz „Wybieraj pliki przed pobraniem” w Ustawieniach, w układaniu plików. Bez tego wybór pokazuje się razem z pytaniem o nazwę folderu.
+- ✨ **Sam ustawiasz, ile widać naraz.** Suwak zmienia wielkość miniatur, a przycisk w rogu powiększa okno na cały program. Program to zapamięta.
+
 ## 2.4.0
 - ✨ **Linki można zwijać.** Kliknij strzałkę przy linku, a zostanie tylko nazwa, pasek postępu i to, ile jeszcze zostało. Każdy link zwija się osobno.
 - ✨ **Zakończone linki można schować.** Są teraz pod jedną belką i jedno kliknięcie chowa albo pokazuje wszystkie. Nieudane zawsze zostają na widoku. Program pamięta to po ponownym włączeniu.

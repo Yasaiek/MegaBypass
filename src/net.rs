@@ -453,7 +453,8 @@ pub fn ask(proxy: Option<&Proxy>, method: &str, url: &str, headers: &[(&str, &st
     if let Some(p) = plain_proxy.filter(|p| !p.user.is_empty()) { q += &format!("Proxy-Authorization: {}\r\n", p.basic()) }
     for (k, v) in headers { q += &format!("{k}: {v}\r\n") }
     if let Some(b) = body { q += &format!("Content-Length: {}\r\n", b.len()) }
-    q += "Accept-Encoding: identity\r\nConnection: close\r\n\r\n";
+    if !has("Connection") { q += "Connection: close\r\n" }
+    q += "Accept-Encoding: identity\r\n\r\n";
     let mut out = q.into_bytes();
     out.extend_from_slice(body.unwrap_or(&[]));
     wire.write_all(&out)?;

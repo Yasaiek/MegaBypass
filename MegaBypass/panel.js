@@ -4,7 +4,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const LABEL = {
   wait: 'czeka', run: 'bypass.city…', captcha: 'kliknij captchę', read: 'czytam pastę…', send: 'wysyłam…',
-  ok: 'pobieram', chain: 'idę dalej', err: 'błąd', other: 'brak mega', hold: 'czeka', off: 'pominięty', dup: 'anulowany', cda: 'pobieram film', got: 'pobrane', ask: 'który odcinek?', name: 'czeka na nazwę',
+  ok: 'pobieram', chain: 'idę dalej', err: 'błąd', other: 'brak mega', hold: 'czeka', off: 'pominięty', dup: 'anulowany', cda: 'pobieram film', got: 'pobrane', ask: 'który odcinek?', name: 'czeka na Ciebie',
 };
 const FINISHED = ['err', 'other', 'chain', 'off', 'got', 'dup'];
 
@@ -487,11 +487,14 @@ async function deliver(it, mega) {
     set(it, 'err', NO_BASE); log('err', NO_BASE); return;
   }
   if (await dropSame(it)) return;
-  if (it.caught && !it.named && !it.dest.anime && $('optAskName').checked) { askName(it); return; }
+  if (!it.named && !it.dest.anime && (named(it) || ($('optPick').checked && canPick(it)))) { askName(it); return; }
   try {
     const { sort, series, del } = it.dest;
-    let extra = sort ? '&sort=' + (sort === true ? Object.keys(SORTS).join(',') : sort) + (del ? '&del=' + encodeURIComponent(del) : '') : '';
+    let sorts = sort === true ? Object.keys(SORTS) : String(sort || '').split(',').filter(Boolean);
+    if (it.only) sorts = sorts.filter((x) => x !== 'clean'); // ktoś sam wybrał pliki, więc żadnego z nich nie usuwam
+    let extra = sorts.length ? '&sort=' + sorts.join(',') + (del && !it.only ? '&del=' + encodeURIComponent(del) : '') : '';
     if (it.folder && !series) extra += '&name=' + encodeURIComponent(it.folder);
+    if (it.only && !series) extra += '&only=' + it.only.join(',');
     if (series) {
       // pojedynczy plik dostaje numer od razu (zgodnie z kolejnością linków), folder mega – po pobraniu
       const single = it.mega.map((u) => !/\/folder\/|#F!/i.test(u));
@@ -507,6 +510,7 @@ async function deliver(it, mega) {
     const j = await P.bridge('/add?path=' + encodeURIComponent(where) + extra, { method: 'POST', body: it.mega.join('\n') });
     if (j && j.ok) {
       it.jobs = j.jobs || [];
+      delete it.only;
       set(it, 'ok', `${it.mega.length === 1 ? 'link mega' : it.mega.length + ' ' + pl(it.mega.length, 'link', 'linki', 'linków') + ' mega'} → ${(it.folder && !series ? joinDir(where || baseDir(it.dest), it.folder) || it.folder : where) || 'folder domyślny'}${!series ? '' : it.eps && it.eps[0] ? ` · ${series} odc. ${it.eps.filter(Boolean).join(', ')}` : ' · odcinki ponumeruję po pobraniu'}`);
       log('ok', `mega: dodane do pobierania · ${label(it)}`);
       sent++;
@@ -522,11 +526,13 @@ async function deliver(it, mega) {
   }
 }
 
-// ---- złapany link: najpierw nazwa folderu
+// ---- zanim link ruszy: nazwa folderu i wybór plików
 let nameBox = null;
+/** Czy pytać o nazwę: tylko przy linkach, które program złapał sam. */
+const named = (it) => !!it.caught && $('optAskName').checked;
 function askName(it) {
   set(it, 'name', '');
-  log('info', `link mega czeka na nazwę folderu · ${label(it)}`);
+  log('info', named(it) ? `link mega czeka na nazwę folderu · ${label(it)}` : `link mega czeka na wybór plików · ${label(it)}`);
   if (nameBox) return nameBox.paint();
   offerName();
   P.appCall('askName', { tell: true }).catch(() => {});
@@ -538,12 +544,16 @@ function offerName() {
   const it = items.find((i) => i.status === 'name');
   if (!it) return;
   const rest = () => items.filter((i) => i !== it && i.caught && !i.named && !i.dest.anime && !FINISHED.includes(i.status) && !['send', 'ok'].includes(i.status) && !isFilm(i));
-  const all = mk('div', 'list naming'), from = mk('p', 'src', nameOf(it) || it.src);
+  const must = named(it), grid = canPick(it) ? pickGrid(it, () => nameBox && nameBox.paint(), (name) => { if (!nameBox) return; if (name) { nameBox.box.querySelector('header p').textContent = name; inp.placeholder = oneFolder(name); } }) : null;
+  const all = mk('div', grid ? 'naming picker' : 'list naming'), from = mk('p', 'src', nameOf(it) || it.src), count = mk('span', 'upline');
   const more = mk('label', 'check'), tick = mk('input'), many = mk('span');
   tick.type = 'checkbox'; more.append(tick, many);
   const go = mk('button', 'primary', T('Pobierz')), none = mk('button', 'ghost', T('Bez nazwy')), drop = mk('button', 'ghost', T('Nie pobieraj'));
   const { inp, lab } = folderField(it.hint, go);
-  all.append(from, lab, inp, mk('small', '', T('Bez nazwy pliki trafią tam, gdzie zwykle.')), more);
+  const field = mk('div', 'pfield');
+  field.append(lab, inp, mk('small', '', T('Bez nazwy pliki trafią tam, gdzie zwykle.')), more);
+  all.append(...(grid ? [grid.root] : [from]), field);
+  inp.oninput = () => nameBox && nameBox.paint();
   const end = (f) => {
     const list = tick.checked ? [it, ...rest()] : [it];
     list.forEach(f);
@@ -551,15 +561,20 @@ function offerName() {
     summary(); saveSoon();
     retryHeld();
   };
-  const take = (name) => end((i) => { i.named = true; i.folder = name; if (name && !nameOf(i)) i.title = name; if (i.status === 'name') set(i, 'hold', ''); else paint(i); });
-  go.onclick = () => { const n = oneFolder(inp.value); if (n) take(n); };
+  const take = (name) => { if (grid) grid.keep(); end((i) => { i.named = true; i.folder = name; if (name && !nameOf(i)) i.title = name; if (i.status === 'name') set(i, 'hold', ''); else paint(i); }); };
+  go.onclick = () => { const n = oneFolder(inp.value); if (n || !must) take(n); };
   none.onclick = () => take('');
   drop.onclick = () => end((i) => set(i, 'dup', 'nie pobieram, bo tak wybrano'));
   for (const b of [go, none, drop]) b.type = 'button';
-  const box = newsBox(T('Jak nazwać folder?'), T('Złapałem link mega. Pobieranie ruszy, gdy odpowiesz.'), all, () => [drop, none, go], () => { nameBox = null; }, true);
-  nameBox = { ...box, paint: () => { const n = rest().length; more.hidden = !n; if (!n) tick.checked = false; many.textContent = T(`to samo dla pozostałych: ${n}`); } };
+  const box = newsBox(T(grid ? 'Co pobrać?' : 'Jak nazwać folder?'), T(must ? 'Złapałem link mega. Pobieranie ruszy, gdy odpowiesz.' : 'Pobieranie ruszy, gdy odpowiesz.'), all, () => [...(grid ? [count] : []), drop, ...(must ? [none] : []), go], () => { nameBox = null; if (grid) grid.end(); }, true);
+  if (grid) { box.box.classList.add('wide'); growButton(box.box); }
+  nameBox = { ...box, paint: () => {
+    const s = grid && grid.sum(), n = must ? rest().length : 0;
+    count.textContent = s ? T(`Wybrane: ${num(s.n)} z ${num(s.all)}`) + ` · ${sizeOr0(s.bytes)}` : '';
+    none.disabled = !!s && !s.n; go.disabled = none.disabled || (must && !oneFolder(inp.value));
+    more.hidden = !n; if (!n) tick.checked = false; many.textContent = T(`to samo dla pozostałych: ${n}`); } };
   nameBox.paint();
-  inp.focus(); inp.select();
+  if (must) { inp.focus(); inp.select(); }
   P.appCall('askName', { tell: false }).catch(() => {});
 }
 /** Jeden folder, bez podfolderów. */
@@ -1969,7 +1984,7 @@ function packQueue() {
     if (first) root = roots.push(i.root) - 1;
     return { src: i.src, depth: i.depth, root, ...(first ? { visited: [...i.root.visited].filter((v) => !gone.has(v)) } : {}),
       status: i.status, msg: i.msg, mega: i.mega, other: i.other, dest: i.dest, cda: i.cda, jobs: i.jobs, stream: i.stream, title: i.title, page: i.page, name: i.name, caught: i.caught, named: i.named, folder: i.folder, hint: i.hint, from: i.from, places: i.places,
-      num: i.num, next: i.next, addedAt: i.addedAt, failedAt: i.failedAt, retry: i.retry, tries: i.tries, fold: i.fold };
+      num: i.num, next: i.next, addedAt: i.addedAt, failedAt: i.failedAt, retry: i.retry, tries: i.tries, fold: i.fold, only: i.only };
   });
 }
 
@@ -1991,7 +2006,7 @@ async function restoreQueue(list, wasRunning) {
     const root = roots[q.root] || (roots[q.root] = { visited: new Set(q.visited || []) });
     const it = { id: nextId++, src: q.src, depth: q.depth || 0, root, status: q.status, msg: q.msg || '', mega: q.mega || [],
       other: q.other || null, dest: q.dest || getDest(), cda: q.cda, jobs: q.jobs, stream: q.stream, title: q.title, page: q.page, name: q.name, caught: q.caught, named: q.named, folder: q.folder, hint: q.hint, from: q.from, places: Array.isArray(q.places) ? q.places : undefined, num: q.num, next: q.next, addedAt: q.addedAt, failedAt: q.failedAt,
-      retry: q.retry, tries: q.tries, fold: q.fold === true || undefined };
+      retry: q.retry, tries: q.tries, fold: q.fold === true || undefined, only: Array.isArray(q.only) ? q.only : undefined };
     if (['run', 'captcha', 'read'].includes(it.status) || (it.status === 'send' && !it.mega.length)) { it.status = 'wait'; it.msg = ''; }
     else if (it.status === 'send') { it.status = 'hold'; it.msg = ''; }
     else if (it.status === 'ok' && !(it.jobs || []).some((id) => live.has(id))) it.status = 'got'; // skończone, zanim program się zamknął
@@ -2042,7 +2057,7 @@ function exitState() {
 function panelState() {
   return {
     folder: $('folder').value.trim(), cdaFolder: $('cdaFolder').value.trim(), 
-    clip: $('optClip').checked, autostart: $('optAuto').checked, tray: $('optTray').checked, sort: sortPicked(), askName: $('optAskName').checked, parallel, films: $('filmsMax').value, forget: $('optForget').checked, delMode: $('delPick').checked ? 'pick' : 'all', delExt: delExt.join(','), filmFormat: filmSet.fmt, filmQuality: filmSet.video, filmRate: filmSet.audio, thumbs: $('optThumbs').checked,
+    clip: $('optClip').checked, autostart: $('optAuto').checked, tray: $('optTray').checked, sort: sortPicked(), askName: $('optAskName').checked, pick: $('optPick').checked, parallel, films: $('filmsMax').value, forget: $('optForget').checked, delMode: $('delPick').checked ? 'pick' : 'all', delExt: delExt.join(','), filmFormat: filmSet.fmt, filmQuality: filmSet.video, filmRate: filmSet.audio, thumbs: $('optThumbs').checked,
     bypass: useBypass(), proxyAuto: $('pxAuto').checked, pageAuto: $('pgAuto').checked, smartproxy: $('optSmart').checked, update: $('optUpdate').checked, anim: $('optAnim').checked, theme, deco, lang: langPref, anime: animeOn(), animeName: $('animeName').value.trim(), animeStart: startBySeries, animeSeen: {},
     ...sitesState(),
     links: $('links').value, queue: packQueue(), queueRun: running && !stopReq,
@@ -2135,7 +2150,7 @@ async function boot() {
   boardBoot();
   P.attention = () => P.appCall('attention', {});
 
-  const s = await P.settingsGet({ folder: '', cdaFolder: '', anime: false, animeName: '', animeStart: {}, animeSeen: {}, total: 0, clip: false, autostart: false, tray: true, sort: true, askName: false, parallel: 'auto', films: '2', forget: false, thumbs: true, bypass: true, proxyAuto: true, pageAuto: true, links: '', queue: [], queueRun: false, sites: null, webOk: false, theme: 'megabypass', lang: 'auto', anim: true, smartproxy: false, delMode: 'all', delExt: 'txt,url,lnk,html,nfo', filmFormat: 'mp4', filmQuality: 'best', filmRate: 'best' });
+  const s = await P.settingsGet({ folder: '', cdaFolder: '', anime: false, animeName: '', animeStart: {}, animeSeen: {}, total: 0, clip: false, autostart: false, tray: true, sort: true, askName: false, pick: false, parallel: 'auto', films: '2', forget: false, thumbs: true, bypass: true, proxyAuto: true, pageAuto: true, links: '', queue: [], queueRun: false, sites: null, webOk: false, theme: 'megabypass', lang: 'auto', anim: true, smartproxy: false, delMode: 'all', delExt: 'txt,url,lnk,html,nfo', filmFormat: 'mp4', filmQuality: 'best', filmRate: 'best' });
   applyTheme(s.theme);
   await chooseLang(s.lang || 'auto', true);
   $('folder').value = s.folder || '';
@@ -2147,7 +2162,7 @@ async function boot() {
   $('animeStart').value = startBySeries[startKey()] || '';
   $('animeBtn').setAttribute('aria-pressed', String(!!s.anime));
   $('optClip').checked = !!s.clip; $('optAuto').checked = !!s.autostart; $('optTray').checked = s.tray !== false;
-  for (const k in SORTS) $(SORTS[k]).checked = s.sort === true || (typeof s.sort === 'string' && s.sort.split(',').includes(k)); $('optThumbs').checked = s.thumbs !== false; $('optAskName').checked = !!s.askName; gotBoot(s);
+  for (const k in SORTS) $(SORTS[k]).checked = s.sort === true || (typeof s.sort === 'string' && s.sort.split(',').includes(k)); $('optThumbs').checked = s.thumbs !== false; $('optAskName').checked = !!s.askName; $('optPick').checked = !!s.pick; gotBoot(s);
   Object.assign(filmSet, { fmt: [...FILM_VIDEO, ...FILM_AUDIO].includes(s.filmFormat) ? s.filmFormat : 'mp4', video: s.filmQuality || 'best', audio: s.filmRate || 'best' });
   paintFilm();
   $('filmFormat').addEventListener('change', () => { filmSet.fmt = $('filmFormat').value; paintFilm(); saveSettings(); });

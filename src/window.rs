@@ -143,7 +143,7 @@ impl Win {
         if unsafe { GetForegroundWindow() } == self.hwnd && self.shown() { return self.view(Page::Panel, |v| { let _ = v.focus(); }) } // klawiatura mogła zostać na otwartej stronie
         if !tell { return }
         if self.shown() { unsafe { let _ = FlashWindowEx(&FLASHWINFO { cbSize: size_of::<FLASHWINFO>() as u32, hwnd: self.hwnd, dwFlags: FLASHW_ALL | FLASHW_TIMERNOFG, uCount: 0, dwTimeout: 0 }); } }
-        self.balloon(&self.core.tr("Złapałem link mega. Kliknij i nazwij folder."));
+        self.balloon(&self.core.tr("Link mega czeka na Ciebie. Kliknij tutaj."));
     }
 
     // ---- ikona przy zegarze

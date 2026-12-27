@@ -25,11 +25,17 @@
   }, 1000);
   const wave = () => [0.02, 0.12, 0.32, 0.8, 1.7][Math.floor(Date.now() / 9000) % 5]; // żeby w demo było widać wszystkie zwierzaki
   const sz = (b) => (b >= M ? (b / M).toFixed(1) + ' MB/s' : Math.round(b / 1024) + ' KB/s');
-  const bridge = async (path) => {
+  const bridge = async (path, opts = {}) => {
     const p = path.split('?')[0];
     if (p === '/ping') return { ok: true, defaultPath: dir };
     if (p === '/smartproxy') return { ok: true, enabled: smart, count: 0 };
     if (p === '/control') { paused = /pause/.test(path); return { ok: true }; }
+    if (p === '/peek') { // przykładowy folder do okna wyboru
+      const v = PL ? ['zachód słońca', 'rejs promem', 'spacer po klifie', 'ognisko', 'dron nad zatoką', 'targ rybny', 'nurkowanie', 'burza', 'droga na szczyt'] : ['sunset', 'ferry trip', 'cliff walk', 'bonfire', 'drone over the bay', 'fish market', 'diving', 'storm', 'way to the top'];
+      return { ok: true, name: PL ? 'Wakacje 2026' : 'Holiday 2026', files: [...v.map((name, i) => ({ n: 'v' + i, name: name + '.mp4', dir: PL ? 'Filmy' : 'Clips', kind: 'video', secs: [754, 1312, 95, 418, 233, 61, 2890, 37, 1675][i], size: [410, 720, 58, 240, 133, 35, 1540, 22, 905][i] * M, w: 1920, h: 1080, ts: 1786e6 + i * 5e3, pic: true })),
+        ...Array.from({ length: 25 }, (_, i) => ({ n: 'p' + i, name: `IMG_${2041 + i}.jpg`, dir: PL ? 'Zdjęcia' : 'Photos', kind: 'photo', secs: 0, size: (2 + (i * 7) % 5) * M, w: 0, h: 0, ts: 1786e6 + i * 900, pic: true })), { n: 'o0', name: PL ? 'plan podróży.pdf' : 'travel plan.pdf', dir: '', kind: '', secs: 0, size: M, w: 0, h: 0, ts: 1786e6, pic: false }] };
+    }
+    if (p === '/peekpics') { const hue = (n) => (n.charCodeAt(0) * 7 + Number(n.slice(1)) * 47) % 360; return Object.fromEntries((opts.body || '').split('\n').slice(1).map((n) => [n, 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 90"><defs><linearGradient id="a" x2="0" y2="1"><stop stop-color="hsl(${hue(n)} 60% 62%)"/><stop offset="1" stop-color="hsl(${(hue(n) + 50) % 360} 55% 38%)"/></linearGradient></defs><path fill="url(#a)" d="M0 0h90v90H0z"/><circle cx="${20 + hue(n) % 50}" cy="28" r="9" fill="#fff" opacity=".75"/><path d="M0 ${62 + hue(n) % 9} 24 ${44 + hue(n) % 14} 46 64 66 ${48 + hue(n) % 11} 90 66V90H0z" fill="hsl(${(hue(n) + 70) % 360} 45% 20%)"/></svg>`)])); }
     if (p === '/add') { const j = add('Film z linku', [['Film z linku.mp4', 480 * M]]); return { ok: true, jobs: [j.id] }; }
     if (p === '/rename') { const a = new URLSearchParams(path.split('?')[1]), at = a.get('path'); return { ok: true, place: a.get('name') ? at.replace(/[^\\]+$/, () => a.get('name')) : at }; }
     if (p === '/downloads') {
@@ -61,7 +67,7 @@
       const code = a.code !== 'auto' && LANGS[a.code] ? a.code : LANGS[(navigator.language || 'en').slice(0, 2)] ? navigator.language.slice(0, 2) : 'en';
       return { code, dict: code === 'pl' ? {} : await (await fetch(`lang/${code}.json`)).json() };
     }
-    if (m === 'update') return { state: 'latest', version: '2.4.0', new: '', pct: 0, error: '' };
+    if (m === 'update') return { state: 'latest', version: '2.5.0', new: '', pct: 0, error: '' };
     if (m === 'counts') { const g = jobs.map((x) => sumOf(x).got), t = (k) => g.reduce((a, x) => a + x[k], 0), n = { photos: t('photos'), videos: t('videos'), files: t('photos') + t('videos') + t('other'), bytes: jobs.reduce((a, x) => a + (x.base ? x.base.bytes[0] : 0) + x.files.reduce((b, f) => b + (f.done >= f.size ? f.size : 0), 0), 0) }; return { now: { ...n, links: 3 + jobs.filter((x) => x.state !== 'run').length }, all: { files: 1893 + n.files, photos: 1512 + n.photos, videos: 341 + n.videos, bytes: 412 * G + n.bytes } }; }
     if (m === 'cdaState') return { ...cda, zen: false, ext: { on: true, list: [{ name: 'Chrome', 'version': '1.7.0', want: '1.7.0', fox: false, old: false }] } };
     if (m === 'news') { const get = (f) => fetch(f).then((r) => (r.ok ? r.text() : '')).catch(() => ''); return { en: await get('changelog.md'), pl: await get('changelog.pl.md') }; }
