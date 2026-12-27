@@ -29,6 +29,7 @@
     if (p === '/smartproxy') return { ok: true, enabled: smart, count: 0 };
     if (p === '/control') { paused = /pause/.test(path); return { ok: true }; }
     if (p === '/add') { const j = add('Film z linku', [['Film z linku.mp4', 480 * M]]); return { ok: true, jobs: [j.id] }; }
+    if (p === '/rename') { const a = new URLSearchParams(path.split('?')[1]), at = a.get('path'); return { ok: true, place: a.get('name') ? at.replace(/[^\\]+$/, () => a.get('name')) : at }; }
     if (p === '/downloads') {
       const live = jobs.filter((j) => j.state === 'run').flatMap((j) => j.files).filter((f) => f.done < f.size);
       const sum = live.reduce((s, f) => s + f.v, 0) * wave(), left = live.reduce((s, f) => s + f.size - f.done, 0), t = Math.round(left / (sum || 1));

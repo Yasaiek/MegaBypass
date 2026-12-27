@@ -130,7 +130,7 @@ impl File {
 }
 struct JobM { files: Vec<Arc<File>>, ready: bool, state: String, error: String, dead: i64, busy: bool, ended: Option<Instant>, retry: Option<Instant>, tries: u32 }
 pub struct Job { id: String, link: String, base: String, staging: String, sort: Vec<String>, series: String, ep: i64, number: Arc<AtomicI64>, m: Mutex<JobM>, lay: Mutex<Layout> }
-pub struct NewJob { pub sort: Vec<String>, pub series: String, pub ep: i64, pub skip: Vec<i64>, pub names: (String, String), pub formats: HashSet<String>, pub start: i64 }
+pub struct NewJob { pub sort: Vec<String>, pub folder: String, pub series: String, pub ep: i64, pub skip: Vec<i64>, pub names: (String, String), pub formats: HashSet<String>, pub start: i64 }
 impl Job {
     fn new(id: String, link: String, base: String, n: NewJob) -> Job {
         let sort: Vec<String> = so::OPTIONS.iter().filter(|o| n.sort.iter().any(|x| x == *o)).map(|s| s.to_string()).collect();
@@ -139,9 +139,15 @@ impl Job {
         let mut skip = n.skip;
         skip.sort();
         skip.dedup();
-        let lay = Layout { base: base.clone(), staging: staging.clone(), folders: on("folders"), split: on("split"), rename: on("rename"), clean: on("clean"), names: n.names, formats: n.formats, series: n.series.clone(), ep: n.ep, start: n.start, skip, ..Default::default() };
+        let lay = Layout { base: base.clone(), staging: staging.clone(), folders: on("folders"), folder: n.folder, split: on("split"), rename: on("rename"), clean: on("clean"), names: n.names, formats: n.formats, series: n.series.clone(), ep: n.ep, start: n.start, skip, ..Default::default() };
         Job { id, link, base, staging, sort, series: n.series, ep: n.ep, number: lay.number.clone(), lay: Mutex::new(lay),
             m: Mutex::new(JobM { files: vec![], ready: false, state: "run".into(), error: String::new(), dead: 0, busy: false, ended: None, retry: None, tries: 0 }) }
+    }
+    /// Osobny folder tego linku; pusty, gdy takiego nie ma.
+    fn place(&self) -> String {
+        let l = lock(&self.lay);
+        let n = self.number.load(SeqCst);
+        if !l.folders { String::new() } else if !l.folder.is_empty() { join(&self.base, &l.folder) } else if n > 0 { join(&self.base, &n.to_string()) } else { String::new() }
     }
     fn running(&self) -> bool { lock(&self.m).state == "run" }
     fn files(&self) -> Vec<Arc<File>> { lock(&self.m).files.clone() }
@@ -153,7 +159,7 @@ impl Job {
         let mut missing: Vec<_> = l.missing.iter().collect();
         missing.sort();
         let files: Vec<J> = m.files.iter().map(|f| json!([f.rel, f.size, b64_enc(&f.key), f.node, f.path, match f.state() { St::Done => "done", St::Skip => "skip", _ => "wait" }])).collect();
-        json!({"id": self.id, "link": self.link, "base": self.base, "sort": self.sort, "names": [l.names.0, l.names.1], "formats": formats, "series": self.series, "ep": self.ep, "skip": l.skip, "start": l.start,
+        json!({"id": self.id, "link": self.link, "base": self.base, "sort": self.sort, "folder": l.folder, "names": [l.names.0, l.names.1], "formats": formats, "series": self.series, "ep": self.ep, "skip": l.skip, "start": l.start,
             "ready": m.ready, "number": self.number.load(SeqCst), "photos": l.photos, "videos": l.videos, "removed": l.removed, "dead": m.dead, "missing": missing, "files": files})
     }
     fn unpack(r: &J, id: &mut dyn FnMut() -> i64) -> Option<Job> {
@@ -161,7 +167,7 @@ impl Job {
         let strs = |k: &str| jlist(r, k).iter().filter_map(|x| x.as_str().map(String::from)).collect::<Vec<_>>();
         let n = strs("names");
         let names = if n.len() == 2 { (n[0].clone(), n[1].clone()) } else { so::names_for("pl") };
-        let j = Job::new(s("id")?, s("link")?, s("base")?, NewJob { sort: strs("sort"), series: s("series")?, ep: ji(r, "ep"), skip: jnums(r, "skip"), names, formats: strs("formats").into_iter().collect(), start: ji(r, "start") });
+        let j = Job::new(s("id")?, s("link")?, s("base")?, NewJob { sort: strs("sort"), folder: s("folder").filter(|f| so::folder_ok(f)).unwrap_or_default(), series: s("series")?, ep: ji(r, "ep"), skip: jnums(r, "skip"), names, formats: strs("formats").into_iter().collect(), start: ji(r, "start") });
         j.number.store(ji(r, "number"), SeqCst);
         {
             let mut l = lock(&j.lay);
@@ -909,8 +915,23 @@ impl Engine {
                 let names = so::names_for(&self.lang.read().unwrap());
                 so::manual_sort(g("dir"), p == "sortrun", &busy, &|b| self.numbers(b), names, so::formats_of(g("del"))).unwrap_or_else(|e| json!({"ok": false, "error": e.text()}))
             }
+            "rename" => self.rename(g("path"), g("name")),
             "reset" => self.reset(),
             _ => json!({"ok": false, "error": "not found"}),
+        }
+    }
+    /// Nowa nazwa folderu z pobranym linkiem.
+    fn rename(&self, path: &str, name: &str) -> J {
+        let k = path_key(path);
+        let _one = lock(&self.adding);
+        let here = |j: &Arc<Job>| path_key(&j.place()) == k;
+        if self.jobs().iter().any(|j| path_key(&j.base) == k || j.running() && here(j)) { return json!({"ok": false, "error": "w tym folderze program jeszcze coś zapisuje"}) }
+        match so::rename_folder(path, name) {
+            Ok(place) => {
+                if !name.is_empty() { for j in self.jobs().iter().filter(|j| here(j)) { lock(&j.lay).folder = name.into() } }
+                json!({"ok": true, "place": place})
+            }
+            Err(e) => json!({"ok": false, "error": e}),
         }
     }
     /// Czy coś się teraz pobiera (wstrzymane się nie liczy: po ponownym starcie zostaje wstrzymane).
@@ -929,15 +950,18 @@ impl Engine {
         if let Err(e) = std::fs::create_dir_all(&base) { return bad(format!("nie mogę utworzyć folderu {base} ({})", io_text(&e))) }
         let ints = |k: &str| all(r"\d{1,6}", g(k)).iter().filter_map(|m| m[0].parse().ok()).collect::<Vec<i64>>();
         let (eps, skip) = (ints("ep"), ints("skip"));
-        let sort: Vec<String> = if series.is_empty() { g("sort").split(',').filter(|o| so::OPTIONS.contains(o)).map(String::from).collect() } else { vec![] };
+        let folder = if series.is_empty() { g("name") } else { "" };
+        if !so::folder_ok(folder) { return bad("niedozwolone znaki w nazwie folderu".into()) }
+        let mut sort: Vec<String> = if series.is_empty() { g("sort").split(',').filter(|o| so::OPTIONS.contains(o)).map(String::from).collect() } else { vec![] };
         if sort.len() == so::OPTIONS.len() { let _ = so::migrate_old(&base, &|b| self.numbers(b)); }
+        if !folder.is_empty() && !sort.iter().any(|o| o == "folders") { sort.push("folders".into()) } // nazwany folder zawsze jest osobny
         let t = local_time();
         let (mut ids, mut again) = (vec![], 0);
         let _one = lock(&self.adding);
         for (i, link) in links.iter().enumerate() {
             if let Some(id) = self.same(link) { ids.push(id); again += 1; continue } // ten sam link już się pobiera
             let id = format!("{:04}{:02}{:02}-{:02}{:02}{:02}-{}", t[0], t[1], t[2], t[3], t[4], t[5], self.id());
-            let n = NewJob { sort: sort.clone(), series: series.into(), ep: eps.get(i).copied().unwrap_or(0), skip: skip.clone(), names: so::names_for(&self.lang.read().unwrap()), formats: so::formats_of(g("del")), start: ints("start").first().copied().unwrap_or(0) };
+            let n = NewJob { sort: sort.clone(), folder: folder.into(), series: series.into(), ep: eps.get(i).copied().unwrap_or(0), skip: skip.clone(), names: so::names_for(&self.lang.read().unwrap()), formats: so::formats_of(g("del")), start: ints("start").first().copied().unwrap_or(0) };
             lock(&self.s).jobs.push(Arc::new(Job::new(id.clone(), link.clone(), norm(&base), n)));
             ids.push(id);
         }
@@ -985,9 +1009,10 @@ impl Engine {
             }
         }
         let list: Vec<J> = jobs.iter().map(|j| {
+            let place = j.place();
             let l = lock(&j.lay).clone();
             let m = lock(&j.m);
-            json!({"id": j.id, "state": m.state, "number": j.number.load(SeqCst), "photos": l.photos, "videos": l.videos, "removed": l.removed, "series": if j.series.is_empty() { J::Null } else { json!(j.series) }, "from": l.first, "to": l.last, "error": m.error,
+            json!({"id": j.id, "place": place, "state": m.state, "number": j.number.load(SeqCst), "folder": l.folder, "photos": l.photos, "videos": l.videos, "removed": l.removed, "series": if j.series.is_empty() { J::Null } else { json!(j.series) }, "from": l.first, "to": l.last, "error": m.error,
                 "name": m.files.first().map_or("", |f| f.rel.split('/').next().unwrap_or(""))})
         }).collect();
         let preparing = jobs.iter().filter(|j| { let m = lock(&j.m); m.state == "run" && !m.ready }).count();

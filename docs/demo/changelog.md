@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.0
+- ✨ **The program asks for a folder name.** When it catches a mega link on a site, from the extension or from the clipboard, it shows a window and starts only after you answer. You can enter a name, download without one or skip the link. Several links at once can share one name with a single click. Turn it on under the mega file sorting options: “Ask for a folder name”.
+- ✨ **New “Downloaded” tab.** It lists downloaded links and their folders. You can open a link in your browser or in the program through a proxy, and rename its folder.
+- ✨ **A name instead of a number, also after downloading.** When the program catches a mega link it has already saved to folder 1, 2 or 3, it does not download it again but asks for a new name for that folder.
+- ✨ **The program can forget downloaded links.** Turning this option on in the “Downloaded” tab deletes the current history right away, and new links stay on the list only until the program closes.
+
 ## 2.1.9
 - ✨ **New identity after every proxy change.** In the “Websites” tab the site gets a completely new browser: no cookies, the time zone of the proxy's country, English language, and different graphics, sound and graphics card details. You can turn this off in the same tab.
 - ✨ **See which proxies are home connections.** The program recognises home, mobile and data center connections and takes the home ones first. It asks ip-api.com through the proxy itself, so the service doesn't see your address.

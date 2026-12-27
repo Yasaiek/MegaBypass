@@ -125,12 +125,12 @@ async function webTest() {
   if (!r.ok) toast(r.error, 'warn');
   webPoll();
 }
-function webEvent(d) {
+async function webEvent(d) {
   if (d.what === 'page') { webPage = d; paintPage(); }
   else if (d.what === 'switched') { toast('To proxy nie odpowiadało, biorę następne', 'warn'); log('warn', 'strony: proxy nie odpowiadało, biorę następne'); webPoll(); }
   else if (d.what === 'lost') { toast('To proxy przestało odpowiadać. Wybierz inne z listy.', 'warn'); webPoll(); }
   else if (d.what === 'failed') { toast('Strona się nie otworzyła. Wybierz inne proxy albo sprawdź adres.', 'warn'); webPoll(); }
-  else if (d.what === 'mega') { if (enqueue(d.url, true)) { toast('Link mega trafił do kolejki', 'ok'); run(); } else if (again) toast('Ten link już jest na liście, drugi raz go nie pobieram', 'warn'); }
+  else if (d.what === 'mega') { const { title, url } = webPage; if (await knownLink(d.url, title, url)) return; if (enqueue(d.url, true, title, url)) { toast('Link mega trafił do kolejki', 'ok'); run(); } else if (again) toast('Ten link już jest na liście, drugi raz go nie pobieram', 'warn'); }
   else if (d.what === 'download') toast(`Pobieram plik: ${d.file || ''}`);
   else if (d.what === 'downloaded') { toast('Plik pobrany', 'ok'); log('ok', `pobrane: ${d.file || ''}`); }
   else if (d.what === 'downfail') toast('Pobieranie pliku się nie udało', 'err');

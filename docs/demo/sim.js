@@ -29,6 +29,7 @@
     if (p === '/smartproxy') return { ok: true, enabled: smart, count: 0 };
     if (p === '/control') { paused = /pause/.test(path); return { ok: true }; }
     if (p === '/add') { const j = add('Film z linku', [['Film z linku.mp4', 480 * M]]); return { ok: true, jobs: [j.id] }; }
+    if (p === '/rename') { const a = new URLSearchParams(path.split('?')[1]), at = a.get('path'); return { ok: true, place: a.get('name') ? at.replace(/[^\\]+$/, () => a.get('name')) : at }; }
     if (p === '/downloads') {
       const live = jobs.filter((j) => j.state === 'run').flatMap((j) => j.files).filter((f) => f.done < f.size);
       const sum = live.reduce((s, f) => s + f.v, 0) * wave(), left = live.reduce((s, f) => s + f.size - f.done, 0), t = Math.round(left / (sum || 1));
@@ -58,7 +59,7 @@
       const code = a.code !== 'auto' && LANGS[a.code] ? a.code : LANGS[(navigator.language || 'en').slice(0, 2)] ? navigator.language.slice(0, 2) : 'en';
       return { code, dict: code === 'pl' ? {} : await (await fetch(`lang/${code}.json`)).json() };
     }
-    if (m === 'update') return { state: 'latest', version: '2.1.9', new: '', pct: 0, error: '' };
+    if (m === 'update') return { state: 'latest', version: '2.2.0', new: '', pct: 0, error: '' };
     if (m === 'cdaState') return { ...cda, zen: false, ext: { on: true, list: [{ name: 'Chrome', 'version': '1.7.0', want: '1.7.0', fox: false, old: false }] } };
     if (m === 'news') { const get = (f) => fetch(f).then((r) => (r.ok ? r.text() : '')).catch(() => ''); return { en: await get('changelog.md'), pl: await get('changelog.pl.md') }; }
     if (m === 'ytList') return { ok: true, urls: ['aqz-KE-bpKQ', 'eRsGyueVLvQ', 'R6MlUcmOul8'].map((x) => 'https://www.youtube.com/watch?v=' + x) };

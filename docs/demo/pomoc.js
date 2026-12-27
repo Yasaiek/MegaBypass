@@ -10,6 +10,7 @@
     ["#filmFormat", "Nie wiesz? Zostaw mp4, działa wszędzie. mp3, m4a, opus, ogg, flac i wav to sam dźwięk. Gdy strona nie ma wybranego formatu, program zamieni plik sam, a to chwilę trwa."],
     ["#filmQuality", "Wyższa jakość to większy plik. Gdy film nie ma wybranej, program weźmie najbliższą niższą."],
     ["#optFolders + span b", "Przykład: masz już foldery 1, 2 i 3, więc następny link trafi do folderu 4. Wyłączone: wszystko leży razem."],
+    ["#optAskName + span b", "Linki wklejone ręcznie ruszają od razu, bez pytania. Nazwany folder zastępuje numer. Gdy taki już jest, nowe pliki do niego dojdą i nic się nie nadpisze."],
     ["#optSplit + span b", "Wyłączone: zdjęcia i filmy leżą razem. Inne pliki, np. txt, zostają obok, o ile ich nie usuniesz."],
     ["#optRename + span b", "Wyłączone: pliki zachowują nazwy z mega. Gdy dwa nazywają się tak samo, drugi dostanie dopisek (2), nic się nie nadpisze."],
     ["#optClean + span b", "Usuniętych plików nie ma w Koszu, więc nie da się ich przywrócić. Zdjęcia i filmy zostają, chyba że sam wybierzesz ich format."],

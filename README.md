@@ -38,7 +38,8 @@ Link shorteners and pastes (linkvertise, work.ink, rentry, pastebin and others) 
 
 - **Own mega engine** – several connections per file, resumes after a restart, retries on errors, checks every finished file.
 - **Quality and format** – videos up to 4K as mp4, mkv, webm, mov or avi, or just the sound as mp3, m4a, opus, ogg, flac or wav. Whatever the site does not offer is converted on your computer, with the percentage, time left and final size on screen.
-- **Files sorted your way** – four separate options: a folder per link, photos and videos apart, names 1, 2, 3…, other files deleted. Or none.
+- **Files sorted your way** – four separate options: a folder per link, photos and videos apart, names 1, 2, 3…, other files deleted. Or none. For links it catches by itself, the program can also ask for a folder name.
+- **Downloaded list** – open links again, in your browser or through a proxy, and rename their folders. You can also turn off remembering them.
 - **Series mode** – episodes are numbered, gaps are noticed, and a failed episode keeps its number until it is fixed.
 - **Proxy tester** – built in, for SmartProxy (see below). Handles huge lists, even 20,000 proxies.
 - **Websites through a proxy** – open any site through a proxy of your choice. Proxies that pass the SmartProxy test land here by themselves, it also has its own tester, and every proxy is marked as in use, already used or new.

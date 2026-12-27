@@ -2,6 +2,12 @@
 
 Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG.md.
 
+## 2.2.0
+- ✨ **Program pyta o nazwę folderu.** Gdy sam złapie link mega na stronie, z rozszerzenia albo ze schowka, pokaże okienko i ruszy dopiero, gdy odpowiesz. Możesz wpisać nazwę, pobrać bez niej albo zrezygnować. Kilka linków naraz nazwiesz jednym kliknięciem. Włączysz to w „Układaniu plików z mega”: „Pytaj o nazwę folderu”.
+- ✨ **Nowa zakładka „Pobrane”.** Widzisz w niej pobrane linki i ich foldery. Link otworzysz stąd w swojej przeglądarce albo w programie przez proxy, a folderowi zmienisz nazwę.
+- ✨ **Nazwa zamiast numeru, także po pobraniu.** Gdy program złapie na stronie link mega, który już pobrał do folderu 1, 2 czy 3, nie pobiera go drugi raz, tylko pyta o nową nazwę tego folderu.
+- ✨ **Program może nie zapamiętywać pobranych linków.** Włączenie tej opcji w zakładce „Pobrane” od razu usuwa obecną historię, a nowe linki widać na liście tylko do zamknięcia programu.
+
 ## 2.1.9
 - ✨ **Nowa tożsamość po każdej zmianie proxy.** W zakładce „Strony” strona dostaje całkiem nową przeglądarkę: bez ciasteczek, ze strefą czasu z kraju proxy, po angielsku i z innym obrazem, dźwiękiem i kartą graficzną. Wyłączysz to w tej samej zakładce.
 - ✨ **Widać, które proxy jest domowe.** Program rozpoznaje łącza domowe, komórkowe i serwerownie, a domowe bierze najpierw. Pyta o to serwis ip-api.com przez samo proxy, więc nie widzi on Twojego adresu.

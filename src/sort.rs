@@ -39,6 +39,8 @@ pub struct Layout {
     pub base: String,
     pub staging: String,
     pub folders: bool,
+    /// Nazwa folderu wpisana przez użytkownika; zajmuje miejsce numeru.
+    pub folder: String,
     pub split: bool,
     pub rename: bool,
     pub clean: bool,
@@ -62,6 +64,24 @@ pub type Taken<'a> = &'a dyn Fn(&str) -> Vec<i64>;
 /// Czy ten plik jest do usunięcia: wybrane formaty albo, bez wyboru, wszystko poza zdjęciami i filmami.
 pub fn unwanted(j: &Layout, name: &str) -> bool {
     j.clean && if j.formats.is_empty() { kind_of(name) == Kind::Other } else { j.formats.contains(&ext_of(name)) }
+}
+/// Czy z tego może być jeden folder w Windows (bez wychodzenia wyżej i bez nazwy folderu roboczego).
+pub fn folder_ok(n: &str) -> bool { n.chars().count() <= 100 && !hit(r#"[<>:"/\\|?*\x00-\x1f]|[. ]$|^ "#, n) && !hit(r"(?i)^(con|prn|aux|nul|com\d|lpt\d)(\.|$)", n) && !n.eq_ignore_ascii_case(STAGING) }
+/// Nowa nazwa folderu w tym samym miejscu -> nowa ścieżka. Niczego nie nadpisuje i nie łączy; pusta nazwa tylko sprawdza, czy folder jest.
+pub fn rename_folder(path: &str, name: &str) -> Result<String, String> {
+    let path = norm(path);
+    let (base, old) = (dir_name(&path).to_string(), base_name(&path).to_string());
+    if !is_abs(&path) || !is_abs(&base) || old.is_empty() || !is_dir(&path) { return Err("tego folderu już nie ma".into()) }
+    if name.is_empty() || name == old { return Ok(path) }
+    if !folder_ok(name) || !folder_ok(&old) { return Err("niedozwolone znaki w nazwie folderu".into()) }
+    let new = join(&base, name);
+    let mut c = lock(counters());
+    match patient(|| rename_new(&path, &new)) {
+        Ok(()) => { let k = path_key(&path); c.next.retain(|p, _| *p != k && !p.starts_with(&format!("{k}\\"))); Ok(new) }
+        Err(e) if matches!(e.raw_os_error(), Some(80 | 183)) || is_dir(&new) && path_key(&new) != path_key(&path) => Err("taki folder już jest, wpisz inną nazwę".into()),
+        Err(e) if matches!(e.raw_os_error(), Some(5 | 32 | 33)) => Err("folder jest otwarty w innym programie, zamknij go i spróbuj jeszcze raz".into()),
+        Err(e) => Err(format!("nie mogę zmienić nazwy folderu ({})", io_text(&e))),
+    }
 }
 /// Kolejność po ludzku: Odcinek 2 przed Odcinek 10.
 fn natural(s: &str) -> Vec<(u8, u128, String)> {
@@ -161,7 +181,7 @@ pub fn sort_file(j: &mut Layout, f: &str, last: bool, taken: Taken) -> io::Resul
         return Ok(None); // układ folderów i plansze png ocenię dopiero, gdy jest cały link
     }
     let mut place = j.base.clone();
-    if j.folders {
+    if j.folders && !j.folder.is_empty() { place = join(&place, &j.folder) } else if j.folders {
         let _c = lock(counters());
         if j.number.load(SeqCst) == 0 { j.number.store(next_number(&j.base, &taken(&j.base)), SeqCst) }
         place = join(&place, &j.number.load(SeqCst).to_string());
@@ -359,4 +379,49 @@ pub fn manual_sort(path: &str, run: bool, busy: &[String], taken: Taken, sub_nam
         if run { photos += t.photos; videos += t.videos; folders += 1 }
     }
     Ok(json!({"ok": true, "done": run, "links": links, "folders": folders, "photos": photos, "videos": videos, "other": other, "skipped": skipped, "renamed": renamed}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn folder_names() {
+        for n in ["Wakacje 2026", "写真", "a.b", "1"] { assert!(folder_ok(n), "{n}") }
+        for n in ["..", ".", "a/b", "a\\b", "a:b", "x.", "x ", " x", "CON", "nul.txt", "_pobieranie", "a\nb"] { assert!(!folder_ok(n), "{n}") }
+    }
+    #[test]
+    fn renaming() {
+        let d = std::env::temp_dir().join(format!("mbren{:x}", random())).to_string_lossy().into_owned();
+        for p in ["3", "4", "Zajęty"] { std::fs::create_dir_all(join(&d, p)).unwrap(); std::fs::write(join(&join(&d, p), "a.txt"), p).unwrap() }
+        let text = |p: &str| std::fs::read_to_string(join(&join(&d, p), "a.txt")).unwrap_or_default();
+        assert_eq!(rename_folder(&join(&d, "3"), "").unwrap(), join(&d, "3"));
+        assert_eq!(rename_folder(&join(&d, "3"), "Wakacje 2026").unwrap(), join(&d, "Wakacje 2026"));
+        assert_eq!((text("Wakacje 2026"), text("3")), ("3".into(), String::new()));
+        assert_eq!(rename_folder(&join(&d, "Wakacje 2026"), "wakacje 2026").unwrap(), join(&d, "wakacje 2026")); // sama wielkość liter
+        for bad in ["..", "a\\b", "Zajęty", "_pobieranie"] { assert!(rename_folder(&join(&d, "4"), bad).is_err(), "{bad}") }
+        assert_eq!((text("4"), text("Zajęty")), ("4".into(), "Zajęty".into()));
+        assert!(rename_folder(&join(&d, "nie ma"), "x").is_err() && rename_folder("C:\\", "x").is_err() && rename_folder("4", "x").is_err());
+        delete_tree(&d);
+    }
+    #[test]
+    fn named_folder() {
+        let d = std::env::temp_dir().join(format!("mbname{:x}", random())).to_string_lossy().into_owned();
+        let run = |tidy: bool, id: &str| {
+            let st = join(&join(&d, STAGING), id);
+            std::fs::create_dir_all(join(&st, "Z mega\\w środku")).unwrap();
+            for f in ["Z mega\\a.jpg", "Z mega\\w środku\\b.mp4"] { std::fs::write(join(&st, f), id).unwrap() }
+            let mut l = Layout { base: d.clone(), staging: st.clone(), folders: true, folder: "Moje".into(), split: tidy, rename: tidy, names: names_for("pl"), ..Default::default() };
+            let root = mega_root(&st);
+            clear_link(&mut l, &st, &root, false, false, &|_| vec![], &|_| {}).unwrap();
+            assert_eq!(l.number.load(SeqCst), 0);
+        };
+        let list = || { let mut v: Vec<String> = collect(&d, true).iter().map(|f| f[d.len() + 1..].to_string()).collect(); v.sort(); v };
+        run(false, "x");
+        assert_eq!(list(), ["Moje\\a.jpg", "Moje\\w środku\\b.mp4"]);
+        run(false, "y"); // drugi raz ta sama nazwa: dochodzi, nic nie nadpisuje
+        assert_eq!(list(), ["Moje\\a (2).jpg", "Moje\\a.jpg", "Moje\\w środku\\b (2).mp4", "Moje\\w środku\\b.mp4"]);
+        run(true, "z");
+        assert!(list().contains(&"Moje\\Zdjęcia\\1.jpg".to_string()) && list().contains(&"Moje\\Filmy\\1.mp4".to_string()), "{:?}", list());
+        delete_tree(&d);
+    }
 }

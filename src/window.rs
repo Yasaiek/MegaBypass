@@ -138,6 +138,14 @@ impl Win {
         self.balloon(&self.core.tr("Captcha do kliknięcia — otwórz MegaBypass."));
     }
 
+    /// Złapany link czeka na nazwę folderu. Okna nie wyciągam na wierzch: miga tylko pasek zadań i wyskakuje dymek przy zegarze.
+    pub fn ask_name(&self, tell: bool) {
+        if unsafe { GetForegroundWindow() } == self.hwnd && self.shown() { return self.view(Page::Panel, |v| { let _ = v.focus(); }) } // klawiatura mogła zostać na otwartej stronie
+        if !tell { return }
+        if self.shown() { unsafe { let _ = FlashWindowEx(&FLASHWINFO { cbSize: size_of::<FLASHWINFO>() as u32, hwnd: self.hwnd, dwFlags: FLASHW_ALL | FLASHW_TIMERNOFG, uCount: 0, dwTimeout: 0 }); } }
+        self.balloon(&self.core.tr("Złapałem link mega. Kliknij i nazwij folder."));
+    }
+
     // ---- ikona przy zegarze
     fn tray(&self, what: NOTIFY_ICON_MESSAGE, text: &str) {
         let mut n = NOTIFYICONDATAW { cbSize: size_of::<NOTIFYICONDATAW>() as u32, hWnd: self.hwnd, uID: 1, uFlags: NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP, uCallbackMessage: TRAY, hIcon: self.icon, dwInfoFlags: NIIF_USER | NIIF_LARGE_ICON, hBalloonIcon: self.icon, ..Default::default() };
