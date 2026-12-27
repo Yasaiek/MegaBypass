@@ -16,6 +16,7 @@ mod sort;
 mod thumbs;
 mod update;
 mod util;
+mod web;
 mod window;
 
 fn main() {

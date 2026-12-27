@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0
+- ✨ **Websites through a proxy.** A new “Websites” tab under “Download”: type an address or click a tile and the site opens through the proxy you picked and sees its country instead of yours. The star adds a site to your tiles.
+- ✨ **A separate list and tester for websites.** Independent of SmartProxy. Speed does not matter, and every proxy is marked as in use, already used, new or not working. When one stops responding, the program takes the next.
+- 🐞 **SmartProxy no longer gets stuck on the mega quota.** The program used to rule out good proxies, for example when mega refused to give a file's address or that address had expired, and then waited for hours. Now it keeps trying, returns to a proxy after a moment and does not overload a single one with too many connections.
+- ⚡ **Finds working proxies by itself.** If the whole list fails while you are over the quota and adding proxies automatically is on, the program tests your list again and adds the ones that work.
+- 🔧 The proxy list box also accepts the address of a list from the internet.
+
 ## 2.0.6
 - ✨ **Is the extension up to date?** The program compares the version running in your browser with the one that should be there, and shows both. If they differ, it says how to refresh the extension.
 - ✨ **Version in the extension window.** Browser extension 1.7.0 shows its own version and the right one at the bottom. In Chrome, Edge and similar browsers one button refreshes it, in Zen and Firefox you get a short instruction.

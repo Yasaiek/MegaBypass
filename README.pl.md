@@ -41,6 +41,7 @@ Skracacze i pasty (linkvertise, work.ink, rentry, pastebin i inne) idą przez by
 - **Pliki ułożone po Twojemu** – cztery osobne opcje: folder na każdy link, zdjęcia i filmy osobno, nazwy 1, 2, 3…, usuwanie reszty. Albo żadna.
 - **Tryb „Seria”** – numeruje odcinki, zauważa braki, a nieudany odcinek trzyma swój numer, aż się go naprawi.
 - **Tester proxy** – wbudowany, do SmartProxy (niżej).
+- **Strony przez proxy** – otwierasz dowolną stronę przez wybrane proxy. Osobna lista i osobny tester, a przy każdym proxy widać, czy jest włączone, już użyte, czy nowe.
 - **12 języków i 12 motywów.**
 
 ## Instalacja
@@ -74,6 +75,14 @@ Mega daje każdemu ograniczony darmowy transfer. Gdy się skończy, SmartProxy m
 - treść plików pozostaje zaszyfrowana, a każdy plik jest sprawdzany, więc podmieniony zostanie odrzucony.
 
 Bez SmartProxy nic nie tracisz: program sam poczeka, aż limit minie, i pobierze resztę.
+
+## Strony przez proxy
+
+Zakładka *Strony* pod *Pobieraniem*. Wklejasz listę proxy (`ip:port` albo adres listy), klikasz *testuj proxy* i wybierasz jedno z działających. Strona widzi jego adres i kraj zamiast Twojego. Prędkość nie ma znaczenia, a gdy proxy przestanie odpowiadać, program weźmie następne.
+
+- To nie jest VPN: właściciel proxy widzi Twój adres IP i nazwy stron, które otwierasz. Nie loguj się przez darmowe proxy i nie podawaj haseł ani danych karty.
+- Strony otwierają się w trybie prywatnym i nigdy nie idą zwykłym połączeniem, gdy proxy padnie.
+- Plików, które strona wysyła bez szyfrowania, program przez proxy nie pobiera, bo ktoś mógłby je podmienić.
 
 ## Zasady
 

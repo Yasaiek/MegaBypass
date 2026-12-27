@@ -1520,7 +1520,7 @@ async function pxStart() {
     const r = await P.appCall('proxyStart', { link: $('pxLink').value, proxies: $('pxList').value, min_kbs: $('pxMin').value, auto: $('pxAuto').checked });
     if (!r.ok) { log('err', 'test proxy: ' + r.error); return toast(r.error, 'err'); }
     pxRunning = true;
-    log('step', `test proxy: ${r.count}${r.badLines ? ` · nieczytelne linie: ${r.badLines}` : ''}`);
+    log('step', `test proxy: ${r.count}${r.lists ? ` · listy z internetu: ${r.lists}` : ''}${r.badLines ? ` · nieczytelne linie: ${r.badLines}` : ''}`);
     pxPoll();
   } catch (e) { log('err', 'test proxy: ' + (e.message || e)); }
 }
@@ -1754,6 +1754,7 @@ function panelState() {
     folder: $('folder').value.trim(), cdaFolder: $('cdaFolder').value.trim(), 
     clip: $('optClip').checked, autostart: $('optAuto').checked, tray: $('optTray').checked, sort: sortPicked(), delMode: $('delPick').checked ? 'pick' : 'all', delExt: delExt.join(','), filmFormat: filmSet.fmt, filmQuality: filmSet.video, filmRate: filmSet.audio, thumbs: $('optThumbs').checked,
     bypass: useBypass(), proxyAuto: $('pxAuto').checked, smartproxy: $('optSmart').checked, update: $('optUpdate').checked, anim: $('optAnim').checked, theme, deco, lang: langPref, anime: animeOn(), animeName: $('animeName').value.trim(), animeStart: startBySeries, animeSeen: {},
+    ...sitesState(),
     links: $('links').value, queue: packQueue(), queueRun: running && !stopReq,
   };
 }
@@ -1786,6 +1787,7 @@ function showTab(name) {
   for (const b of document.querySelectorAll('.nav')) b.classList.toggle('on', b.dataset.tab === name);
   for (const s of document.querySelectorAll('.tab')) s.classList.toggle('on', s.id === 'tab-' + name);
   document.querySelector('main').scrollTop = 0;
+  if (restored) sitesPaint();
 }
 
 let langPref = 'auto';
@@ -1807,6 +1809,7 @@ async function chooseLang(code, quiet) {
   $('dlReset').textContent = T('reset wszystkiego');
   $('pxStart').textContent = T(pxRunning ? 'zatrzymaj' : 'testuj proxy');
   for (const it of items) paint(it);
+  if (restored) sitesPaint();
   paintMode();
   paintDest();
   paintFolder();
@@ -1841,7 +1844,7 @@ async function boot() {
   }
   P.attention = () => P.appCall('attention', {});
 
-  const s = await P.settingsGet({ folder: '', cdaFolder: '', anime: false, animeName: '', animeStart: {}, animeSeen: {}, total: 0, clip: false, autostart: false, tray: true, sort: true, thumbs: true, bypass: true, proxyAuto: true, links: '', queue: [], queueRun: false, theme: 'megabypass', lang: 'auto', anim: true, smartproxy: false, delMode: 'all', delExt: 'txt,url,lnk,html,nfo', filmFormat: 'mp4', filmQuality: 'best', filmRate: 'best' });
+  const s = await P.settingsGet({ folder: '', cdaFolder: '', anime: false, animeName: '', animeStart: {}, animeSeen: {}, total: 0, clip: false, autostart: false, tray: true, sort: true, thumbs: true, bypass: true, proxyAuto: true, links: '', queue: [], queueRun: false, sites: null, webOk: false, theme: 'megabypass', lang: 'auto', anim: true, smartproxy: false, delMode: 'all', delExt: 'txt,url,lnk,html,nfo', filmFormat: 'mp4', filmQuality: 'best', filmRate: 'best' });
   applyTheme(s.theme);
   await chooseLang(s.lang || 'auto', true);
   $('folder').value = s.folder || '';
@@ -2069,7 +2072,7 @@ async function boot() {
 
   log('info', 'MegaBypass gotowy');
   summary();
-  if (P.name === 'app') await pxBoot(s.proxyAuto !== false);
+  if (P.name === 'app') { await pxBoot(s.proxyAuto !== false); await sitesBoot(s); }
   restored = true;
   for (const i of items.filter((x) => x.status === 'ask')) await goOnAsk(i); // pytania z ostatniego razu, na świeżo
   if (P.name === 'app') takeBrowser(); // przyszły, zanim panel wstał

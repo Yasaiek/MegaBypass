@@ -64,6 +64,10 @@ pub struct Proxy {
 impl Proxy {
     pub fn with_kind(&self, k: &str) -> Proxy { Proxy { kind: k.into(), ..self.clone() } }
     pub fn key(&self) -> String { format!("{}|{}|{}|{}", self.kind, self.host.to_lowercase(), self.port, self.user) }
+    /// To samo proxy bez względu na typ.
+    pub fn id(&self) -> String { format!("{}:{}|{}", self.host.to_lowercase(), self.port, self.user) }
+    /// Zapis do list programu. MegaBasterd ma jeden znak na każdy SOCKS, więc czwórkę zapisuję pełnym adresem.
+    pub fn as_line(&self) -> String { if self.kind == "socks4" && self.user.is_empty() { self.as_url() } else { self.as_megabasterd() } }
     pub fn label(&self) -> String { format!("{}:{}", self.host, self.port) }
     pub fn as_megabasterd(&self) -> String {
         let s = format!("{}{}", if self.kind.starts_with("socks") { "*" } else { "" }, self.label());
@@ -74,7 +78,7 @@ impl Proxy {
         let auth = if self.user.is_empty() { String::new() } else { format!("{}:{}@", quote(&self.user), quote(&self.password)) };
         format!("{}://{auth}{}", if self.kind.is_empty() { "http" } else { &self.kind }, self.label())
     }
-    fn basic(&self) -> String { format!("Basic {}", b64_enc(format!("{}:{}", self.user, self.password).as_bytes())) }
+    pub fn basic(&self) -> String { format!("Basic {}", b64_enc(format!("{}:{}", self.user, self.password).as_bytes())) }
 }
 
 const HOSTPORT: &str = r"^([A-Za-z0-9._-]+):(\d{1,5})$";
@@ -126,6 +130,34 @@ pub fn parse_list(text: &str, default: &str) -> (Vec<Proxy>, usize) {
         }
     }
     (out, bad)
+}
+
+/// Adresy list w tekście użytkownika (https://…/http.txt): (adres, typ odgadnięty z nazwy). Samo http://ip:port to proxy, nie lista.
+pub fn list_urls(text: &str) -> Vec<(String, &'static str)> {
+    let mut out: Vec<(String, &'static str)> = vec![];
+    for l in text.lines().map(str::trim).filter(|l| hit(r"(?i)^https?://[^/\s]+/[^\s]+$", l)) {
+        let low = l.to_lowercase();
+        if !out.iter().any(|x| x.0 == l) { out.push((l.into(), if low.contains("socks5") { "socks5" } else if low.contains("socks4") { "socks4" } else if hit(r"/https?(\.txt|/)", &low) { "http" } else { "" })) }
+    }
+    out
+}
+/// Lista wpisana ręcznie razem z zawartością list spod adresów -> (proxy, nieczytelne linie, adresy, których nie dało się pobrać).
+pub fn gather(text: &str, default: &str) -> (Vec<Proxy>, usize, Vec<String>) {
+    let urls = list_urls(text);
+    let mine: Vec<&str> = text.lines().filter(|l| !urls.iter().any(|u| u.0 == l.trim())).collect();
+    let (mut out, bad) = parse_list(&mine.join("\n"), default);
+    let mut seen: std::collections::HashSet<String> = out.iter().map(Proxy::key).collect();
+    let got: Vec<_> = std::thread::scope(|s| {
+        let w: Vec<_> = urls.iter().map(|(u, k)| s.spawn(move || (u, *k, open(u, &[], None, 20.0).and_then(|(_, mut r)| Ok(r.read_all(5_000_000)?))))).collect();
+        w.into_iter().filter_map(|w| w.join().ok()).collect()
+    });
+    let mut failed = vec![];
+    for (u, kind, r) in got {
+        let Ok(b) = r else { failed.push(net_loc(u)); continue };
+        let name = net_loc(u);
+        for mut p in parse_list(&String::from_utf8_lossy(&b), if default.is_empty() { kind } else { default }).0 { if seen.insert(p.key()) { p.source = name.clone(); out.push(p) } }
+    }
+    (out, bad, failed)
 }
 
 // ------------------------------------------------------------------ gniazda
@@ -186,6 +218,11 @@ fn socks5(s: &mut TcpStream, p: &Proxy, host: &str, port: u16) -> R<()> {
     Ok(())
 }
 fn socks4(s: &mut TcpStream, p: &Proxy, host: &str, port: u16) -> R<()> {
+    if p.kind == "socks4a" { // nazwę zamienia na adres samo proxy, więc nasz DNS jej nie widzi
+        s.write_all(&[&[4, 1], &port.to_be_bytes()[..], &[0, 0, 0, 1], p.user.as_bytes(), &[0], host.as_bytes(), &[0]].concat())?;
+        let r = exact::<8>(s)?;
+        return if r[0] == 0 && r[1] == 0x5a { Ok(()) } else { Err(E::Fail("SOCKS4 odmawia połączenia".into(), false)) };
+    }
     static DNS: OnceLock<Mutex<HashMap<String, [u8; 4]>>> = OnceLock::new();
     let dns = DNS.get_or_init(Default::default);
     let known = lock(dns).get(host).copied();
@@ -203,10 +240,10 @@ fn socks4(s: &mut TcpStream, p: &Proxy, host: &str, port: u16) -> R<()> {
     Ok(())
 }
 /// Gniazdo do host:port, prosto albo przez proxy.
-fn open_socket(p: Option<&Proxy>, host: &str, port: u16, t: Duration, tunnel: bool) -> R<TcpStream> {
+pub fn open_socket(p: Option<&Proxy>, host: &str, port: u16, t: Duration, tunnel: bool) -> R<TcpStream> {
     let Some(p) = p else { return Ok(tcp(host, port, t)?) };
     let mut s = tcp_proxy(p, t)?;
-    let r = match p.kind.as_str() { "socks5" => socks5(&mut s, p, host, port), "socks4" => socks4(&mut s, p, host, port), _ if tunnel => connect_http(&mut s, p, host, port), _ => Ok(()) };
+    let r = match p.kind.as_str() { "socks5" => socks5(&mut s, p, host, port), "socks4" | "socks4a" => socks4(&mut s, p, host, port), _ if tunnel => connect_http(&mut s, p, host, port), _ => Ok(()) };
     match r { Ok(()) => Ok(s), Err(e @ E::Fail(..)) => Err(e), Err(e) => Err(E::Fail(format!("handshake: {}", e.text()), false)) }
 }
 

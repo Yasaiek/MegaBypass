@@ -207,43 +207,68 @@ impl Tester {
         let c = self.config();
         if let Err(e) = parse_link(js(&c, "link")) { return bad(format!("link testowy: {}", e.text())) }
         let kind = match js(&c, "kind") { "HTTP" => "http", "SOCKS5" => "socks5", "SOCKS4" => "socks4", _ => "" };
-        let (items, lines) = net::parse_list(js(&c, "proxies"), kind);
-        if items.is_empty() { return bad("lista proxy jest pusta".into()) }
+        let (text, lists) = (js(&c, "proxies").to_string(), net::list_urls(js(&c, "proxies")).len());
+        let (items, lines) = net::parse_list(&text, kind);
+        if items.is_empty() && lists == 0 { return bad("lista proxy jest pusta".into()) }
+        let count = items.len();
+        self.go(c, text, kind, count, jb(a, "auto"), 0);
+        json!({"ok": true, "count": count, "lists": lists, "badLines": lines.saturating_sub(lists)})
+    }
+    /// Silnik mega prosi o nowe proxy, bo stare odpadły. Biorę listę użytkownika, a kończę, gdy uzbiera się dość działających.
+    pub fn refill(self: &Arc<Self>, link: &str) -> bool {
+        let mut c = self.config();
+        let text = js(&c, "proxies").to_string();
+        if lock(&self.s).running || net::parse_list(&text, "").0.is_empty() && net::list_urls(&text).is_empty() { return false }
+        if parse_link(js(&c, "link")).is_err() { c["link"] = json!(link) }
+        for (k, v) in [("seconds", 5), ("max_mb", 2)] { c[k] = json!(ji(&c, k).clamp(1, v)) }
+        c["baseline"] = json!(false);
+        let kind = match js(&c, "kind") { "HTTP" => "http", "SOCKS5" => "socks5", "SOCKS4" => "socks4", _ => "" };
+        self.go(c, text, kind, 0, true, 20);
+        true
+    }
+    /// enough: po tylu działających koniec (0 = sprawdź wszystkie).
+    fn go(self: &Arc<Self>, c: J, text: String, kind: &'static str, count: usize, auto: bool, enough: usize) {
         let stop = Arc::new(AtomicBool::new(false));
         *lock(&self.stop) = stop.clone();
-        let count = items.len();
         { let mut s = lock(&self.s); *s = S { running: true, phase: "zaczynam…".into(), total: count, run: s.run + 1, ..Default::default() } }
-        let (me, auto) = (self.clone(), jb(a, "auto"));
+        let me = self.clone();
         spawn(move || {
-            if let Err(e) = me.run(&c, items, &stop) { lock(&me.s).error = e.text() }
+            if let Err(e) = me.run(&c, &text, kind, enough, &stop) { lock(&me.s).error = e.text() }
             if auto && !me.good().is_empty() { lock(&me.s).phase = "wpisuję do SmartProxy…".into(); me.apply(); }
             let mut s = lock(&me.s);
             s.phase = if stop.load(SeqCst) { "przerwane" } else { "koniec" }.into();
             s.running = false;
         });
-        json!({"ok": true, "count": count, "badLines": lines})
     }
-    fn run(&self, c: &J, items: Vec<Proxy>, stop: &AtomicBool) -> R<()> {
+    fn run(&self, c: &J, text: &str, kind: &str, enough: usize, stop: &AtomicBool) -> R<()> {
         let cfg = Cfg::new(c);
         let phase = |t: &str| lock(&self.s).phase = t.into();
+        if !net::list_urls(text).is_empty() { phase("Pobieram listy proxy…") }
+        let (items, _, failed) = net::gather(text, kind);
+        if items.is_empty() { return Err(E::msg(if failed.is_empty() { "lista proxy jest pusta".into() } else { format!("nie udało się pobrać list: {}", failed.join(", ")) })) }
+        lock(&self.s).total = items.len();
         phase("Pytam MEGA o plik testowy…");
         let t = prepare(&self.engine.api, js(c, "link"), &cfg, stop)?;
         lock(&self.s).size = t.size;
         let slots = Slots(Mutex::new(cfg.slots), Condvar::new());
-        let add = |r: Row| if r.status != "stop" { lock(&self.s).rows.push(r) };
+        let ok = std::sync::atomic::AtomicUsize::new(0);
+        let add = |r: Row| if r.status != "stop" {
+            if r.status == "ok" && r.proxy.is_some() { ok.fetch_add(1, SeqCst); if enough > 0 { if let Some(p) = &r.proxy { self.engine.add_proxy(p) } } }
+            lock(&self.s).rows.push(r)
+        };
         if cfg.base && !stop.load(SeqCst) { phase("Test bez proxy (dla porównania)…"); add(test(None, &t, &cfg, stop, &slots)) }
         phase("Testuję proxy…");
         let n = cfg.threads.min(items.len());
         let left = Mutex::new(VecDeque::from(items));
         std::thread::scope(|s| for _ in 0..n {
-            s.spawn(|| while !stop.load(SeqCst) { let Some(p) = ({ lock(&left).pop_front() }) else { return }; add(test(Some(&p), &t, &cfg, stop, &slots)) });
+            s.spawn(|| while !stop.load(SeqCst) && (enough == 0 || ok.load(SeqCst) < enough) { let Some(p) = ({ lock(&left).pop_front() }) else { return }; add(test(Some(&p), &t, &cfg, stop, &slots)) });
         });
         Ok(())
     }
     pub fn stop(&self) { lock(&self.stop).store(true, SeqCst) }
     pub fn running(&self) -> bool { lock(&self.s).running }
     fn good(&self) -> Vec<String> {
-        let mut g: Vec<(f64, String)> = lock(&self.s).rows.iter().filter(|r| r.status == "ok").filter_map(|r| Some((r.speed.unwrap_or(0.0), r.proxy.as_ref()?.as_megabasterd()))).collect();
+        let mut g: Vec<(f64, String)> = lock(&self.s).rows.iter().filter(|r| r.status == "ok").filter_map(|r| Some((r.speed.unwrap_or(0.0), r.proxy.as_ref()?.as_line()))).collect();
         g.sort_by(|a, b| b.0.total_cmp(&a.0));
         g.into_iter().map(|x| x.1).collect()
     }

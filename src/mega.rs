@@ -13,6 +13,7 @@ const FILES_SMALL: usize = 8; // razem z małymi
 const SMALL: u64 = 8 << 20;
 const SLOTS: u64 = 6; // połączenia na plik
 const BLOCK: u64 = 8 << 20; // kawałek dla jednego połączenia
+const PER_PROXY: usize = 8; // połączenia naraz przez jedno proxy
 const STALL: f64 = 600.0; // tyle sekund bez postępu (gdy internet działa) = nieudane podejście
 fn dead_code(c: i64) -> bool { matches!(c, -9 | -11 | -14 | -16) }
 
@@ -180,7 +181,7 @@ impl Job {
 }
 
 /// Stan jednego pobieranego pliku, wspólny dla jego połączeń.
-struct Transfer { f: Arc<File>, job: Arc<Job>, key: [u8; 16], nonce: [u8; 8], mac: [u8; 8], part: String, side: String, segs: Mutex<Vec<Seg>>, urls: Mutex<HashMap<&'static str, String>>, fail: Mutex<Option<E>>, failed: AtomicBool, moved: Mutex<Instant> }
+struct Transfer { f: Arc<File>, job: Arc<Job>, key: [u8; 16], nonce: [u8; 8], mac: [u8; 8], part: String, side: String, segs: Mutex<Vec<Seg>>, urls: Mutex<HashMap<&'static str, (String, Instant)>>, fail: Mutex<Option<E>>, failed: AtomicBool, moved: Mutex<Instant> }
 #[derive(Clone, Copy)]
 struct Seg { id: u64, a: u64, end: u64, used: bool } // end = pierwszy bajt za kawałkiem
 impl Transfer {
@@ -237,17 +238,22 @@ impl Transfer {
 // ------------------------------------------------------------------ silnik
 #[derive(Default)]
 struct S { jobs: Vec<Arc<Job>>, done: i64, photos: i64, videos: i64, mp4: i64, skip_total: i64, skip_dead: i64, skip_why: String, notices: VecDeque<J>, recent: VecDeque<J>, notice_seq: i64, recent_seq: i64,
-    marks: VecDeque<(Instant, u64)>, speed: f64, quota: Option<Instant>, probe: Option<Instant>, proxies: Vec<Proxy>, banned: HashMap<String, Instant>, proxy_text: String, proxy_at: Option<Instant> }
-enum Route { Direct, Via(Proxy), Wait }
+    marks: VecDeque<(Instant, u64)>, speed: f64, quota: Option<Instant>, probe: Option<Instant>, proxies: Vec<Proxy>, banned: HashMap<String, Ban>, busy: HashMap<String, usize>, refill_at: Option<Instant>, proxy_text: String, proxy_at: Option<Instant> }
+/// Przerwa dla jednego proxy: po limicie tyle, ile kazała mega, po błędach coraz dłuższa.
+#[derive(Clone, Copy)]
+struct Ban { until: Instant, at: Instant, fails: usize }
+/// Szukanie nowych proxy, gdy z listy nie działa już żadne (proxy.rs).
+pub struct Refill { pub start: Box<dyn Fn(&str) -> bool + Send + Sync>, pub on: Box<dyn Fn() -> bool + Send + Sync> }
+enum Route { Direct, Via(Proxy), Wait, Full }
 pub type EpisodeOf = fn(&str, &str) -> i64;
 pub struct Engine { pub api: String, data: PathBuf, default_dir: String, episode_of: EpisodeOf, s: Mutex<S>, stopping: AtomicBool, resume: AtomicBool, dirty: AtomicBool, seq: AtomicI64, api_seq: AtomicU64, bytes: AtomicU64, progress: Mutex<Instant>,
-    pub proxy_ok: AtomicBool, pub lang: RwLock<String>, pub slow: OnceLock<Box<dyn Fn(&str) -> String + Send + Sync>> }
+    pub proxy_ok: AtomicBool, pub lang: RwLock<String>, pub slow: OnceLock<Box<dyn Fn(&str) -> String + Send + Sync>>, pub refill: OnceLock<Refill> }
 type Eng = Arc<Engine>;
 
 impl Engine {
     pub fn new(api: &str, data: PathBuf, default_dir: String, episode_of: EpisodeOf) -> Eng {
         let e = Arc::new(Engine { api: api.into(), data, default_dir, episode_of, s: Default::default(), stopping: AtomicBool::new(false), resume: AtomicBool::new(true), dirty: AtomicBool::new(false),
-            seq: AtomicI64::new((unix() * 1000.0) as i64 % 1_000_000_000), api_seq: AtomicU64::new(random() % (1 << 31)), bytes: AtomicU64::new(0), progress: Mutex::new(Instant::now()), proxy_ok: AtomicBool::new(false), lang: RwLock::new("pl".into()), slow: OnceLock::new() });
+            seq: AtomicI64::new((unix() * 1000.0) as i64 % 1_000_000_000), api_seq: AtomicU64::new(random() % (1 << 31)), bytes: AtomicU64::new(0), progress: Mutex::new(Instant::now()), proxy_ok: AtomicBool::new(false), lang: RwLock::new("pl".into()), slow: OnceLock::new(), refill: OnceLock::new() });
         e.load_proxies(&[]);
         if let Some(J::Array(rows)) = load_json(&e.state_file()) {
             let jobs: Vec<_> = rows.iter().filter_map(|r| Job::unpack(r, &mut || e.id())).map(Arc::new).collect();
@@ -294,14 +300,14 @@ impl Engine {
     }
 
     // ---- rozmowa z mega
-    fn api_once(&self, payload: &J, params: &str, timeout: u64) -> R<J> {
+    fn api_once(&self, proxy: Option<&Proxy>, payload: &J, params: &str, timeout: u64) -> R<J> {
         let url = format!("{}?id={}{params}", self.api, self.api_seq.fetch_add(1, SeqCst) + 1);
         let body = json!([payload]).to_string();
         let mut stamp = String::new();
         for _ in 0..2 {
             let mut h = vec![("Content-Type", "application/json")];
             if !stamp.is_empty() { h.push(("X-Hashcash", &stamp)) }
-            let mut r = net::ask(None, "POST", &url, &h, Some(body.as_bytes()), Duration::from_secs(timeout))?;
+            let mut r = net::ask(proxy, "POST", &url, &h, Some(body.as_bytes()), Duration::from_secs(timeout))?;
             if r.status == 402 && stamp.is_empty() && !r.header("X-Hashcash").is_empty() {
                 if let Some(s) = net::solve_hashcash(r.header("X-Hashcash"), &self.stopping) { stamp = s; continue }
             }
@@ -318,7 +324,7 @@ impl Engine {
         let mut n = 0;
         loop {
             alive()?;
-            match self.api_once(&payload, params, timeout) {
+            match self.api_once(None, &payload, params, timeout) {
                 Ok(j) => return Ok(j),
                 Err(e @ E::Stop) => return Err(e),
                 Err(E::Api(c)) if !matches!(c, -1 | -3 | -4 | -6) => return Err(E::Api(c)),
@@ -661,25 +667,31 @@ impl Engine {
                     seg = t.take();
                 }
                 let Some(id) = seg else { return Ok(()) };
-                let proxy = match self.route(f, &mut shy) {
+                let proxy = match self.route(t, &mut shy) {
                     Route::Wait => { self.nap(2.0, &alive)?; continue } // limit bez proxy: czekam
+                    Route::Full => { self.nap(0.5, &alive)?; continue } // każde proxy ma już dość połączeń
                     Route::Direct => None,
                     Route::Via(p) => Some(p),
                 };
                 let before = t.seg(id).a;
-                let e = match self.fetch(t, id, proxy.as_ref()) {
-                    Ok(()) => { if t.seg(id).a > before { n = 0 } shy.clear(); continue }
+                let r = self.url(t, proxy.as_ref()).and_then(|u| self.fetch(t, id, proxy.as_ref(), u).map_err(|e| (e, proxy.is_some())));
+                let went = t.seg(id).a > before;
+                if let Some(p) = &proxy { self.release(p, went) }
+                // through: zawiniło proxy, a nie mega ani nasza sieć
+                let (e, through) = match r {
+                    Ok(()) => { if went { n = 0; shy.clear() } continue }
                     Err(e) => e,
                 };
                 match e {
                     E::Stop | E::NoSpace => return Err(e),
-                    E::Api(-17) => { self.quota(proxy.as_ref(), 0); continue }
+                    E::Api(-17) => { self.quota(proxy.as_ref().filter(|_| through), 0); continue }
+                    E::Http(0) => continue, // adres pliku wygasł, następny będzie świeży
                     E::Api(c) => if dead_code(c) || n >= 6 { return Err(E::Api(c)) },
                     E::Damaged(_) => return Err(e),
                     E::Io(x) if matches!(x.kind(), std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::NotFound) && x.raw_os_error().is_some_and(|c| c < 1000) => return Err(E::Io(x)), // dysk, nie sieć
-                    e => if let Some(p) = &proxy {
-                        shy.insert(p.key());
-                        if !matches!(&e, E::Io(x) if net::is_timeout(x)) { lock(&self.s).banned.insert(p.key(), Instant::now() + secs(300.0)); }
+                    e => if let Some(p) = proxy.as_ref().filter(|_| through) {
+                        shy.insert(p.id());
+                        if !went { self.strike(p, &e) }
                         continue;
                     }
                 }
@@ -693,30 +705,43 @@ impl Engine {
         if let Some(id) = seg { t.free(id) }
     }
     /// Adres pliku. Prosto idzie szyfrowanym połączeniem; przez proxy zwykłym (treść i tak jest zaszyfrowana).
-    fn url(&self, t: &Transfer, proxy: bool) -> R<(&'static str, String)> {
-        let kind = if proxy { "http" } else { "https" };
+    /// Przy błędzie true znaczy, że zawiniło proxy.
+    fn url(&self, t: &Transfer, proxy: Option<&Proxy>) -> Result<(&'static str, String, Instant), (E, bool)> {
+        let kind = if proxy.is_some() { "http" } else { "https" };
         let mut urls = lock(&t.urls);
-        if let Some(u) = urls.get(kind) { return Ok((kind, u.clone())) }
+        if let Some((u, at)) = urls.get(kind) { return Ok((kind, u.clone(), *at)) }
+        let g = match self.address(t, proxy.is_some(), None) {
+            // po limicie mega potrafi nie dać nawet adresu: wtedy pytam o niego przez proxy
+            Err(E::Api(-17)) if proxy.is_some() => { drop(urls); if lock(&self.s).quota.is_none_or(|q| q <= Instant::now()) { self.quota(None, 0) } let g = self.address(t, true, proxy).map_err(|e| (e, true))?; urls = lock(&t.urls); g }
+            r => r.map_err(|e| (e, false))?,
+        };
+        let at = Instant::now();
+        urls.insert(kind, (g.clone(), at));
+        Ok((kind, g, at))
+    }
+    fn address(&self, t: &Transfer, plain: bool, via: Option<&Proxy>) -> R<String> {
         let mut q = json!({"a": "g", "g": 1});
-        if !proxy { q["ssl"] = json!(2) }
+        if !plain { q["ssl"] = json!(2) }
         let info = parse_link(&t.job.link).map_err(E::Msg)?;
         let params = if info.folder { q["n"] = json!(t.f.node); format!("&n={}", info.id) } else { q["p"] = json!(info.id); String::new() };
-        let r = self.api(q, &params, 30, &|| self.alive(&t.f))?;
+        let r = if via.is_some() { self.api_once(via, &q, &params, 12)? } else { self.api(q, &params, 30, &|| self.alive(&t.f))? };
         if ji(&r, "e") != 0 { return Err(E::Api(ji(&r, "e"))) }
         let g = js(&r, "g");
         if !g.starts_with("http") { return Err(E::Api(-18)) }
         if r.get("s").is_some() && ji(&r, "s") as u64 != t.f.size { return Err(E::Damaged("mega ma teraz inną wersję tego pliku".into())) }
-        urls.insert(kind, g.into());
-        Ok((kind, g.into()))
+        Ok(g.into())
     }
-    fn fetch(&self, t: &Transfer, id: u64, proxy: Option<&Proxy>) -> R<()> {
+    fn fetch(&self, t: &Transfer, id: u64, proxy: Option<&Proxy>, (kind, base, at): (&'static str, String, Instant)) -> R<()> {
         let f = &t.f;
-        let (kind, base) = self.url(t, proxy.is_some())?;
         let s = t.seg(id);
         let (pos, end, timeout) = (s.a, s.end, if proxy.is_none() { 20 } else { 10 });
         let mut r = net::ask(proxy, "GET", &format!("{base}/{pos}-{}", end - 1), &[], None, Duration::from_secs(timeout))?;
         if r.status == 509 { self.quota(proxy, r.header("X-MEGA-Time-Left").parse().unwrap_or(0)); return Ok(()) }
-        if matches!(r.status, 403 | 404) { let mut u = lock(&t.urls); if u.get(kind) == Some(&base) { u.remove(kind); } } // adres wygasł: biorę nowy
+        if matches!(r.status, 403 | 404) && (proxy.is_none() || at.elapsed().as_secs() > 60) { // adres wygasł: biorę nowy. Świeżego odmawia samo proxy
+            let mut u = lock(&t.urls);
+            if u.get(kind).is_some_and(|x| x.0 == base) { u.remove(kind); }
+            if proxy.is_some() { return Err(E::Http(0)) }
+        }
         if !matches!(r.status, 200 | 206) { return Err(E::msg(format!("mega: HTTP {}", r.status))) }
         if r.header("Content-Length").parse::<u64>().is_ok_and(|n| n != end - pos) || r.header("Content-Type").to_lowercase().contains("text/html") {
             return Err(if proxy.is_some() { E::Fail("to nie jest treść pliku".into(), false) } else { E::msg("mega: nie ta odpowiedź") });
@@ -760,7 +785,7 @@ impl Engine {
         let left = if left > 0 { left } else { 3600 }.clamp(60, 6 * 3600);
         let until = Instant::now() + Duration::from_secs(left as u64);
         let mut s = lock(&self.s);
-        if let Some(p) = proxy { s.banned.insert(p.key(), until); return } // limit ma ten adres proxy, nie my
+        if let Some(p) = proxy { s.banned.insert(p.id(), Ban { until: until.min(Instant::now() + Duration::from_secs(3600)), at: Instant::now(), fails: 0 }); return } // limit ma ten adres proxy, nie my
         let fresh = s.quota.is_none_or(|q| Instant::now() >= q);
         (s.quota, s.probe) = (Some(until), Some(Instant::now()));
         let pool = self.proxy_ok.load(SeqCst) && !s.proxies.is_empty();
@@ -768,26 +793,72 @@ impl Engine {
         if fresh { self.note("info", &format!("limit transferu mega wyczerpany — {}", if pool { "pobieram dalej przez SmartProxy".into() } else { format!("wznowię sam, gdy minie (ok. {} min)", left / 60) })) }
     }
     fn quota_over(&self) { if lock(&self.s).quota.take().is_some() { self.note("info", "limit transferu mega minął — pobieram zwykłym połączeniem") } }
-    fn route(&self, f: &File, shy: &mut HashSet<String>) -> Route {
+    /// Koniec jednego połączenia przez proxy; went: coś przez nie przyszło, więc działa.
+    fn release(&self, p: &Proxy, went: bool) {
+        let mut s = lock(&self.s);
+        if let Some(n) = s.busy.get_mut(&p.id()) { *n = n.saturating_sub(1) }
+        if went && s.banned.get(&p.id()).is_some_and(|b| b.fails > 0) { s.banned.remove(&p.id()); }
+    }
+    /// Nieudane połączenie: krótka przerwa, a przy kolejnych coraz dłuższa. Jedna wpadka nie skreśla proxy.
+    fn strike(&self, p: &Proxy, e: &E) {
+        let mut s = lock(&self.s);
+        let now = Instant::now();
+        let old = s.banned.get(&p.id()).copied().unwrap_or(Ban { until: now, at: now, fails: 0 });
+        if old.until > now { return } // równoległe połączenia zgłaszają tę samą awarię
+        let fails = old.fails + 1;
+        // „*ip:port” z list to dowolny SOCKS: gdy piątka nie pasuje, próbuję od razu czwórki
+        let other = p.kind.starts_with("socks") && p.user.is_empty() && matches!(e, E::Fail(_, false));
+        s.banned.insert(p.id(), Ban { until: now + secs(if other && fails == 1 { 0.5 } else { [15.0, 45.0, 180.0, 600.0][fails.min(4) - 1] }), at: now, fails });
+        if other {
+            let new = if p.kind == "socks5" { "socks4" } else { "socks5" };
+            for x in s.proxies.iter_mut().filter(|x| x.id() == p.id()) { x.kind = new.into() }
+        }
+    }
+    /// Świeżo sprawdzone proxy wchodzi do gry od razu, bez czekania na koniec testu.
+    pub fn add_proxy(&self, p: &Proxy) {
+        let mut s = lock(&self.s);
+        s.banned.remove(&p.id());
+        s.proxies.retain(|x| x.id() != p.id());
+        s.proxies.push(p.clone());
+    }
+    fn route(&self, t: &Transfer, shy: &mut HashSet<String>) -> Route {
+        let f = &t.f;
         let now = Instant::now();
         let mut s = lock(&self.s);
         let Some(until) = s.quota.filter(|q| now < *q) else { return Route::Direct };
         let pool = if self.proxy_ok.load(SeqCst) { s.proxies.clone() } else { vec![] };
+        let mut good: Vec<&Proxy> = pool.iter().filter(|p| s.banned.get(&p.id()).is_none_or(|b| b.until <= now)).collect();
         // co jakiś czas jedno połączenie sprawdza, czy limit już minął (np. po zmianie IP)
-        if s.probe.is_none_or(|p| (now - p).as_secs() > if pool.is_empty() { 60 } else { 300 }) { s.probe = Some(now); return Route::Direct }
-        let good: Vec<Proxy> = pool.into_iter().filter(|p| s.banned.get(&p.key()).is_none_or(|b| *b < now)).collect();
+        if s.probe.is_none_or(|p| (now - p).as_secs() > if good.is_empty() { 60 } else { 300 }) { s.probe = Some(now); return Route::Direct }
+        if good.is_empty() {
+            // cała lista odpadła: szukam nowych, najwyżej co 10 minut
+            let find = self.proxy_ok.load(SeqCst) && s.refill_at.is_none_or(|t| (now - t).as_secs() > 600);
+            if find { s.refill_at = Some(now) }
+            // zostały tylko takie z błędami: czekanie nic nie da, więc próbuję ich dalej, byle nie w kółko
+            good = pool.iter().filter(|p| s.banned.get(&p.id()).is_some_and(|b| b.fails > 0 && (now - b.at).as_secs() >= 8)).collect();
+            let back = pool.iter().filter_map(|p| s.banned.get(&p.id())).map(|b| b.until).min().map_or(until, |b| b.min(until));
+            if !good.is_empty() { for p in &good { if let Some(b) = s.banned.get_mut(&p.id()) { b.until = now } } }
+            drop(s);
+            let r = self.refill.get().filter(|_| self.proxy_ok.load(SeqCst));
+            if find && r.is_some_and(|r| (r.start)(&t.job.link)) { self.note("info", "SmartProxy: żadne proxy z listy teraz nie działa — szukam nowych") }
+            if !good.is_empty() { return Route::Full }
+            f.set_note(&if r.is_some_and(|r| (r.on)()) { "szukam działających proxy".into() } else { format!("limit mega, wznowię za ok. {} min", ((back - now).as_secs() / 60).max(1)) });
+            return Route::Wait;
+        }
+        if good.iter().all(|p| shy.contains(&p.id())) { shy.clear() }
+        // najmniej zajęte; przy remisie losowo
+        let load = |p: &Proxy| s.busy.get(&p.id()).copied().unwrap_or(0);
+        let Some(p) = good.iter().filter(|p| !shy.contains(&p.id())).min_by_key(|p| (load(p), random())).map(|p| (*p).clone()).filter(|p| load(p) < PER_PROXY) else { return Route::Full };
+        *s.busy.entry(p.id()).or_default() += 1;
         drop(s);
-        let mut fresh: Vec<&Proxy> = good.iter().filter(|p| !shy.contains(&p.key())).collect();
-        if fresh.is_empty() && !good.is_empty() { shy.clear(); fresh = good.iter().collect() }
-        if fresh.is_empty() { f.set_note(&format!("limit mega, wznowię za ok. {} min", ((until - now).as_secs() / 60).max(1))); return Route::Wait }
         f.set_note("przez SmartProxy");
-        Route::Via(fresh[random() as usize % fresh.len()].clone())
+        Route::Via(p)
     }
     fn proxy_file(&self) -> PathBuf { self.data.join("smartproxy.txt") }
     fn load_proxies(&self, extra: &[String]) {
         let text = std::fs::read_to_string(self.proxy_file()).unwrap_or_default();
         let mut seen = HashSet::new();
-        let list = text.lines().chain(extra.iter().map(|s| s.as_str())).filter_map(|l| net::parse_proxy(l, "http")).filter(|p| seen.insert(p.key())).collect();
+        let list = text.lines().chain(extra.iter().map(|s| s.as_str())).filter_map(|l| net::parse_proxy(l, "http")).filter(|p| seen.insert(p.id())).collect();
         let mut s = lock(&self.s);
         (s.proxies, s.proxy_text) = (list, text);
     }

@@ -15,7 +15,15 @@
 "Lista zmian": "Changelog",
 "Wszystkie wydania na GitHubie": "All releases on GitHub",
 "najnowsza wersja": "latest version",
-"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "Since version 1.5.0 the extension updates itself: in Chrome, Edge, Brave and Opera together with the program, in Zen within a day. Refresh an older one by hand one last time. The program’s menu shows whether the extension is working."
+"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "Since version 1.5.0 the extension updates itself: in Chrome, Edge, Brave and Opera together with the program, in Zen within a day. Refresh an older one by hand one last time. The program’s menu shows whether the extension is working.",
+"Strony przez proxy": "Websites through a proxy",
+"W zakładce „Strony” otworzysz dowolną stronę przez wybrane proxy. Strona widzi wtedy jego adres i kraj zamiast Twojego.": "In the “Websites” tab you can open any site through a proxy of your choice. The site then sees the proxy's address and country instead of yours.",
+"Osobna lista i tester": "Its own list and tester",
+"Niezależne od SmartProxy. Do stron wystarczy nawet bardzo wolne proxy, byle działało.": "Independent of SmartProxy. For websites even a very slow proxy is enough, as long as it works.",
+"Widać, co już było": "See which ones you've used",
+"Każde proxy ma oznaczenie: włączone, już użyte albo nowe. Zmieniasz je jednym kliknięciem.": "Every proxy is marked as in use, already used or new. One click switches to another.",
+"To nie jest VPN": "This is not a VPN",
+"Darmowe proxy należą do obcych ludzi, więc nie loguj się przez nie i nie podawaj haseł. Listę wklejasz sam.": "Free proxies belong to strangers, so don't log in or enter passwords through them. You paste the list yourself."
 },
 "de": {
 "Wklej linki. Program pobierze resztę.": "Links einfügen. Den Rest lädt das Programm.",
@@ -33,7 +41,15 @@
 "Lista zmian": "Änderungen",
 "Wszystkie wydania na GitHubie": "Alle Versionen auf GitHub",
 "najnowsza wersja": "neueste Version",
-"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "Seit Version 1.5.0 aktualisiert sich die Erweiterung selbst: in Chrome, Edge, Brave und Opera zusammen mit dem Programm, in Zen innerhalb eines Tages. Eine ältere aktualisierst du ein letztes Mal von Hand. Im Menü des Programms siehst du, ob die Erweiterung läuft."
+"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "Seit Version 1.5.0 aktualisiert sich die Erweiterung selbst: in Chrome, Edge, Brave und Opera zusammen mit dem Programm, in Zen innerhalb eines Tages. Eine ältere aktualisierst du ein letztes Mal von Hand. Im Menü des Programms siehst du, ob die Erweiterung läuft.",
+"Strony przez proxy": "Webseiten über Proxy",
+"W zakładce „Strony” otworzysz dowolną stronę przez wybrane proxy. Strona widzi wtedy jego adres i kraj zamiast Twojego.": "Im Tab „Webseiten“ öffnest du jede Seite über einen Proxy deiner Wahl. Die Seite sieht dann dessen Adresse und Land statt deiner.",
+"Osobna lista i tester": "Eigene Liste und eigener Tester",
+"Niezależne od SmartProxy. Do stron wystarczy nawet bardzo wolne proxy, byle działało.": "Unabhängig vom SmartProxy. Für Webseiten reicht auch ein sehr langsamer Proxy, solange er funktioniert.",
+"Widać, co już było": "Du siehst, was schon dran war",
+"Każde proxy ma oznaczenie: włączone, już użyte albo nowe. Zmieniasz je jednym kliknięciem.": "Jeder Proxy ist markiert: aktiv, schon benutzt oder neu. Ein Klick wechselt ihn.",
+"To nie jest VPN": "Das ist kein VPN",
+"Darmowe proxy należą do obcych ludzi, więc nie loguj się przez nie i nie podawaj haseł. Listę wklejasz sam.": "Kostenlose Proxys gehören fremden Leuten, also melde dich darüber nicht an und gib keine Passwörter ein. Die Liste fügst du selbst ein."
 },
 "fr": {
 "Wklej linki. Program pobierze resztę.": "Collez des liens. Le programme télécharge le reste.",
@@ -51,7 +67,15 @@
 "Lista zmian": "Nouveautés",
 "Wszystkie wydania na GitHubie": "Toutes les versions sur GitHub",
 "najnowsza wersja": "dernière version",
-"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "Depuis la version 1.5.0, l’extension se met à jour toute seule : dans Chrome, Edge, Brave et Opera avec le programme, dans Zen sous un jour. Actualisez une version plus ancienne à la main une dernière fois. Le menu du programme indique si l’extension fonctionne."
+"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "Depuis la version 1.5.0, l’extension se met à jour toute seule : dans Chrome, Edge, Brave et Opera avec le programme, dans Zen sous un jour. Actualisez une version plus ancienne à la main une dernière fois. Le menu du programme indique si l’extension fonctionne.",
+"Strony przez proxy": "Sites via un proxy",
+"W zakładce „Strony” otworzysz dowolną stronę przez wybrane proxy. Strona widzi wtedy jego adres i kraj zamiast Twojego.": "Dans l'onglet « Sites web », ouvrez n'importe quel site via le proxy de votre choix. Le site voit alors son adresse et son pays à la place des vôtres.",
+"Osobna lista i tester": "Liste et testeur à part",
+"Niezależne od SmartProxy. Do stron wystarczy nawet bardzo wolne proxy, byle działało.": "Indépendants du SmartProxy. Pour les sites, même un proxy très lent suffit, tant qu'il fonctionne.",
+"Widać, co już było": "On voit ce qui a déjà servi",
+"Każde proxy ma oznaczenie: włączone, już użyte albo nowe. Zmieniasz je jednym kliknięciem.": "Chaque proxy est marqué : actif, déjà utilisé ou nouveau. Un clic suffit pour en changer.",
+"To nie jest VPN": "Ce n'est pas un VPN",
+"Darmowe proxy należą do obcych ludzi, więc nie loguj się przez nie i nie podawaj haseł. Listę wklejasz sam.": "Les proxys gratuits appartiennent à des inconnus : ne vous connectez pas et ne saisissez aucun mot de passe. Vous collez la liste vous-même."
 },
 "es": {
 "Wklej linki. Program pobierze resztę.": "Pega enlaces. El programa descarga el resto.",
@@ -69,7 +93,15 @@
 "Lista zmian": "Cambios",
 "Wszystkie wydania na GitHubie": "Todas las versiones en GitHub",
 "najnowsza wersja": "última versión",
-"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "Desde la versión 1.5.0 la extensión se actualiza sola: en Chrome, Edge, Brave y Opera junto con el programa, y en Zen en un día. Si es más antigua, actualízala a mano una última vez. El menú del programa muestra si la extensión funciona."
+"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "Desde la versión 1.5.0 la extensión se actualiza sola: en Chrome, Edge, Brave y Opera junto con el programa, y en Zen en un día. Si es más antigua, actualízala a mano una última vez. El menú del programa muestra si la extensión funciona.",
+"Strony przez proxy": "Sitios web por proxy",
+"W zakładce „Strony” otworzysz dowolną stronę przez wybrane proxy. Strona widzi wtedy jego adres i kraj zamiast Twojego.": "En la pestaña «Sitios web» abres cualquier sitio con el proxy que elijas. El sitio ve su dirección y su país en lugar de los tuyos.",
+"Osobna lista i tester": "Lista y probador propios",
+"Niezależne od SmartProxy. Do stron wystarczy nawet bardzo wolne proxy, byle działało.": "Independientes de SmartProxy. Para los sitios basta un proxy muy lento, siempre que funcione.",
+"Widać, co już było": "Ves cuáles ya usaste",
+"Każde proxy ma oznaczenie: włączone, już użyte albo nowe. Zmieniasz je jednym kliknięciem.": "Cada proxy está marcado: en uso, ya usado o nuevo. Lo cambias con un clic.",
+"To nie jest VPN": "No es una VPN",
+"Darmowe proxy należą do obcych ludzi, więc nie loguj się przez nie i nie podawaj haseł. Listę wklejasz sam.": "Los proxies gratuitos son de desconocidos, así que no inicies sesión ni escribas contraseñas. La lista la pegas tú."
 },
 "it": {
 "Wklej linki. Program pobierze resztę.": "Incolla i link. Il programma scarica il resto.",
@@ -87,7 +119,15 @@
 "Lista zmian": "Novità",
 "Wszystkie wydania na GitHubie": "Tutte le versioni su GitHub",
 "najnowsza wersja": "ultima versione",
-"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "Dalla versione 1.5.0 l’estensione si aggiorna da sola: in Chrome, Edge, Brave e Opera insieme al programma, in Zen entro un giorno. Una versione più vecchia va aggiornata a mano un’ultima volta. Il menu del programma mostra se l’estensione funziona."
+"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "Dalla versione 1.5.0 l’estensione si aggiorna da sola: in Chrome, Edge, Brave e Opera insieme al programma, in Zen entro un giorno. Una versione più vecchia va aggiornata a mano un’ultima volta. Il menu del programma mostra se l’estensione funziona.",
+"Strony przez proxy": "Siti tramite proxy",
+"W zakładce „Strony” otworzysz dowolną stronę przez wybrane proxy. Strona widzi wtedy jego adres i kraj zamiast Twojego.": "Nella scheda «Siti web» apri qualsiasi sito tramite il proxy che scegli. Il sito vede il suo indirizzo e il suo paese al posto dei tuoi.",
+"Osobna lista i tester": "Lista e tester separati",
+"Niezależne od SmartProxy. Do stron wystarczy nawet bardzo wolne proxy, byle działało.": "Indipendenti da SmartProxy. Per i siti basta anche un proxy molto lento, purché funzioni.",
+"Widać, co już było": "Vedi quali hai già usato",
+"Każde proxy ma oznaczenie: włączone, już użyte albo nowe. Zmieniasz je jednym kliknięciem.": "Ogni proxy è segnato: in uso, già usato o nuovo. Lo cambi con un clic.",
+"To nie jest VPN": "Non è una VPN",
+"Darmowe proxy należą do obcych ludzi, więc nie loguj się przez nie i nie podawaj haseł. Listę wklejasz sam.": "I proxy gratuiti appartengono a sconosciuti, quindi non accedere e non inserire password. La lista la incolli tu."
 },
 "pt": {
 "Wklej linki. Program pobierze resztę.": "Cole links. O programa baixa o resto.",
@@ -105,7 +145,15 @@
 "Lista zmian": "Mudanças",
 "Wszystkie wydania na GitHubie": "Todas as versões no GitHub",
 "najnowsza wersja": "versão mais recente",
-"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "Desde a versão 1.5.0 a extensão se atualiza sozinha: no Chrome, Edge, Brave e Opera junto com o programa, no Zen em até um dia. Atualize uma mais antiga à mão uma última vez. O menu do programa mostra se a extensão está funcionando."
+"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "Desde a versão 1.5.0 a extensão se atualiza sozinha: no Chrome, Edge, Brave e Opera junto com o programa, no Zen em até um dia. Atualize uma mais antiga à mão uma última vez. O menu do programa mostra se a extensão está funcionando.",
+"Strony przez proxy": "Sites por proxy",
+"W zakładce „Strony” otworzysz dowolną stronę przez wybrane proxy. Strona widzi wtedy jego adres i kraj zamiast Twojego.": "Na aba “Sites” você abre qualquer site pelo proxy que escolher. O site vê o endereço e o país dele em vez dos seus.",
+"Osobna lista i tester": "Lista e testador próprios",
+"Niezależne od SmartProxy. Do stron wystarczy nawet bardzo wolne proxy, byle działało.": "Independentes do SmartProxy. Para sites basta até um proxy bem lento, desde que funcione.",
+"Widać, co już było": "Você vê o que já usou",
+"Każde proxy ma oznaczenie: włączone, już użyte albo nowe. Zmieniasz je jednym kliknięciem.": "Cada proxy tem uma marca: em uso, já usado ou novo. Você troca com um clique.",
+"To nie jest VPN": "Isto não é uma VPN",
+"Darmowe proxy należą do obcych ludzi, więc nie loguj się przez nie i nie podawaj haseł. Listę wklejasz sam.": "Os proxies gratuitos são de desconhecidos, então não faça login nem digite senhas. A lista você mesmo cola."
 },
 "ru": {
 "Wklej linki. Program pobierze resztę.": "Вставьте ссылки. Остальное загрузит программа.",
@@ -123,7 +171,15 @@
 "Lista zmian": "Список изменений",
 "Wszystkie wydania na GitHubie": "Все версии на GitHub",
 "najnowsza wersja": "последняя версия",
-"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "Начиная с версии 1.5.0 расширение обновляется само: в Chrome, Edge, Brave и Opera вместе с программой, а в Zen в течение суток. Более старое обновите вручную в последний раз. В меню программы видно, работает ли расширение."
+"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "Начиная с версии 1.5.0 расширение обновляется само: в Chrome, Edge, Brave и Opera вместе с программой, а в Zen в течение суток. Более старое обновите вручную в последний раз. В меню программы видно, работает ли расширение.",
+"Strony przez proxy": "Сайты через прокси",
+"W zakładce „Strony” otworzysz dowolną stronę przez wybrane proxy. Strona widzi wtedy jego adres i kraj zamiast Twojego.": "Во вкладке «Сайты» можно открыть любой сайт через выбранный прокси. Сайт увидит его адрес и страну вместо ваших.",
+"Osobna lista i tester": "Отдельный список и проверка",
+"Niezależne od SmartProxy. Do stron wystarczy nawet bardzo wolne proxy, byle działało.": "Не зависят от SmartProxy. Для сайтов хватит даже очень медленного прокси, лишь бы работал.",
+"Widać, co już było": "Видно, что уже было",
+"Każde proxy ma oznaczenie: włączone, już użyte albo nowe. Zmieniasz je jednym kliknięciem.": "У каждого прокси есть пометка: включён, уже был или новый. Сменить его можно одним нажатием.",
+"To nie jest VPN": "Это не VPN",
+"Darmowe proxy należą do obcych ludzi, więc nie loguj się przez nie i nie podawaj haseł. Listę wklejasz sam.": "Бесплатные прокси принадлежат посторонним, поэтому не входите через них в аккаунты и не вводите пароли. Список вы вставляете сами."
 },
 "uk": {
 "Wklej linki. Program pobierze resztę.": "Вставте посилання. Решту завантажить програма.",
@@ -141,7 +197,15 @@
 "Lista zmian": "Список змін",
 "Wszystkie wydania na GitHubie": "Усі версії на GitHub",
 "najnowsza wersja": "остання версія",
-"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "Починаючи з версії 1.5.0 розширення оновлюється саме: у Chrome, Edge, Brave та Opera разом із програмою, а в Zen протягом доби. Старіше оновіть вручну востаннє. У меню програми видно, чи працює розширення."
+"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "Починаючи з версії 1.5.0 розширення оновлюється саме: у Chrome, Edge, Brave та Opera разом із програмою, а в Zen протягом доби. Старіше оновіть вручну востаннє. У меню програми видно, чи працює розширення.",
+"Strony przez proxy": "Сайти через проксі",
+"W zakładce „Strony” otworzysz dowolną stronę przez wybrane proxy. Strona widzi wtedy jego adres i kraj zamiast Twojego.": "У вкладці «Сайти» можна відкрити будь-який сайт через вибраний проксі. Сайт побачить його адресу й країну замість ваших.",
+"Osobna lista i tester": "Окремий список і перевірка",
+"Niezależne od SmartProxy. Do stron wystarczy nawet bardzo wolne proxy, byle działało.": "Не залежать від SmartProxy. Для сайтів вистачить навіть дуже повільного проксі, аби працював.",
+"Widać, co już było": "Видно, що вже було",
+"Każde proxy ma oznaczenie: włączone, już użyte albo nowe. Zmieniasz je jednym kliknięciem.": "Кожен проксі має позначку: увімкнено, вже був або новий. Змінити його можна одним натисканням.",
+"To nie jest VPN": "Це не VPN",
+"Darmowe proxy należą do obcych ludzi, więc nie loguj się przez nie i nie podawaj haseł. Listę wklejasz sam.": "Безкоштовні проксі належать чужим людям, тож не входьте через них в акаунти й не вводьте паролі. Список ви вставляєте самі."
 },
 "tr": {
 "Wklej linki. Program pobierze resztę.": "Bağlantıları yapıştırın. Gerisini program indirir.",
@@ -159,7 +223,15 @@
 "Lista zmian": "Değişiklikler",
 "Wszystkie wydania na GitHubie": "GitHub’daki tüm sürümler",
 "najnowsza wersja": "en son sürüm",
-"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "1.5.0 sürümünden itibaren eklenti kendini günceller: Chrome, Edge, Brave ve Opera’da programla birlikte, Zen’de bir gün içinde. Daha eskisini son bir kez elle yenile. Eklentinin çalışıp çalışmadığı programın menüsünde görünür."
+"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "1.5.0 sürümünden itibaren eklenti kendini günceller: Chrome, Edge, Brave ve Opera’da programla birlikte, Zen’de bir gün içinde. Daha eskisini son bir kez elle yenile. Eklentinin çalışıp çalışmadığı programın menüsünde görünür.",
+"Strony przez proxy": "Proxy üzerinden siteler",
+"W zakładce „Strony” otworzysz dowolną stronę przez wybrane proxy. Strona widzi wtedy jego adres i kraj zamiast Twojego.": "“Siteler” sekmesinde istediğin siteyi seçtiğin proxy üzerinden açarsın. Site, senin yerine onun adresini ve ülkesini görür.",
+"Osobna lista i tester": "Ayrı liste ve test",
+"Niezależne od SmartProxy. Do stron wystarczy nawet bardzo wolne proxy, byle działało.": "SmartProxy'den bağımsızdır. Siteler için çok yavaş bir proxy bile yeter, çalışması kâfi.",
+"Widać, co już było": "Hangisini kullandığın belli",
+"Każde proxy ma oznaczenie: włączone, już użyte albo nowe. Zmieniasz je jednym kliknięciem.": "Her proxy işaretlidir: kullanımda, kullanıldı ya da yeni. Tek tıkla değiştirirsin.",
+"To nie jest VPN": "Bu bir VPN değil",
+"Darmowe proxy należą do obcych ludzi, więc nie loguj się przez nie i nie podawaj haseł. Listę wklejasz sam.": "Ücretsiz proxy'ler yabancılara aittir, bu yüzden giriş yapma ve şifre yazma. Listeyi kendin yapıştırırsın."
 },
 "ja": {
 "Wklej linki. Program pobierze resztę.": "リンクを貼るだけ。残りはプログラムが取得します。",
@@ -177,7 +249,15 @@
 "Lista zmian": "変更履歴",
 "Wszystkie wydania na GitHubie": "GitHubのすべてのリリース",
 "najnowsza wersja": "最新バージョン",
-"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "バージョン1.5.0から拡張機能は自動で更新されます。Chrome、Edge、Brave、Operaではプログラムと一緒に、Zenでは1日以内に更新されます。それより古いものは最後に一度だけ手動で更新してください。拡張機能が動いているかはプログラムのメニューで確認できます。"
+"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "バージョン1.5.0から拡張機能は自動で更新されます。Chrome、Edge、Brave、Operaではプログラムと一緒に、Zenでは1日以内に更新されます。それより古いものは最後に一度だけ手動で更新してください。拡張機能が動いているかはプログラムのメニューで確認できます。",
+"Strony przez proxy": "プロキシ経由でサイトを開く",
+"W zakładce „Strony” otworzysz dowolną stronę przez wybrane proxy. Strona widzi wtedy jego adres i kraj zamiast Twojego.": "「サイト」タブでは、選んだプロキシ経由で好きなサイトを開けます。サイトにはあなたの代わりにプロキシのアドレスと国が見えます。",
+"Osobna lista i tester": "専用のリストとテスター",
+"Niezależne od SmartProxy. Do stron wystarczy nawet bardzo wolne proxy, byle działało.": "SmartProxy とは別です。サイト用なら、動きさえすればとても遅いプロキシでも十分です。",
+"Widać, co już było": "使ったものがひと目でわかる",
+"Każde proxy ma oznaczenie: włączone, już użyte albo nowe. Zmieniasz je jednym kliknięciem.": "各プロキシに「使用中」「使用済み」「新規」の印が付きます。クリックひとつで切り替えられます。",
+"To nie jest VPN": "VPN ではありません",
+"Darmowe proxy należą do obcych ludzi, więc nie loguj się przez nie i nie podawaj haseł. Listę wklejasz sam.": "無料プロキシは見知らぬ人のものなので、ログインやパスワード入力はしないでください。リストは自分で貼り付けます。"
 },
 "zh": {
 "Wklej linki. Program pobierze resztę.": "粘贴链接，其余由程序下载。",
@@ -195,6 +275,14 @@
 "Lista zmian": "更新日志",
 "Wszystkie wydania na GitHubie": "GitHub 上的所有版本",
 "najnowsza wersja": "最新版本",
-"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "从 1.5.0 版起，扩展会自动更新：在 Chrome、Edge、Brave 和 Opera 中随程序一起更新，在 Zen 中一天内更新。更旧的版本请最后手动刷新一次。程序菜单会显示扩展是否正常工作。"
+"Od wersji 1.5.0 rozszerzenie aktualizuje się samo: w Chrome, Edge, Brave i Operze razem z programem, a w Zen w ciągu doby. Starsze odśwież ostatni raz ręcznie. W menu programu widać, czy rozszerzenie działa.": "从 1.5.0 版起，扩展会自动更新：在 Chrome、Edge、Brave 和 Opera 中随程序一起更新，在 Zen 中一天内更新。更旧的版本请最后手动刷新一次。程序菜单会显示扩展是否正常工作。",
+"Strony przez proxy": "通过代理打开网站",
+"W zakładce „Strony” otworzysz dowolną stronę przez wybrane proxy. Strona widzi wtedy jego adres i kraj zamiast Twojego.": "在“网站”标签页中，你可以通过所选代理打开任何网站。网站看到的是代理的地址和国家，而不是你的。",
+"Osobna lista i tester": "独立的列表和测试器",
+"Niezależne od SmartProxy. Do stron wystarczy nawet bardzo wolne proxy, byle działało.": "与 SmartProxy 无关。浏览网站用很慢的代理也够，只要能用。",
+"Widać, co już było": "用过哪些一目了然",
+"Każde proxy ma oznaczenie: włączone, już użyte albo nowe. Zmieniasz je jednym kliknięciem.": "每个代理都有标记：使用中、已用过或新。点一下即可切换。",
+"To nie jest VPN": "这不是 VPN",
+"Darmowe proxy należą do obcych ludzi, więc nie loguj się przez nie i nie podawaj haseł. Listę wklejasz sam.": "免费代理属于陌生人，请不要通过它们登录或输入密码。列表由你自己粘贴。"
 }
 }

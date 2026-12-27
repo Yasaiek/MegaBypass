@@ -477,3 +477,71 @@ q-h > button.q { flex: none; width: 17px; height: 17px; min-width: 0; min-height
 .q::after { content: ""; position: absolute; inset: -5px; } /* łatwiej trafić */
 .q:hover:not(:disabled), .q:focus-visible, .q[aria-describedby] { color: var(--text); border-color: rgba(var(--acc-rgb), .8); transform: none; }
 #qTip { position: fixed; z-index: 60; width: max-content; max-width: min(320px, calc(100vw - 20px)); padding: 10px 13px; border-radius: 12px; background: var(--card2); border: 1px solid rgba(var(--acc-rgb), .45); box-shadow: 0 14px 40px rgba(0, 0, 0, .55); color: var(--text); font-size: 13px; font-weight: 400; line-height: 1.45; text-align: left; pointer-events: none; }
+
+/* zakładka „Strony”: pasek adresu, strona albo ekran startowy, a obok lista proxy */
+body:has(#tab-sites.on) { grid-template-rows: minmax(0, 1fr); }
+body:has(#tab-sites.on) main { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 18px; }
+#tab-sites { max-width: none; }
+#tab-sites.on { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; width: 100%; }
+#webBar { display: flex; align-items: center; gap: 6px; flex: none; }
+#webBar .ghost { padding: 9px 14px; font-size: 13.5px; white-space: nowrap; }
+#webSideBtn[aria-pressed="true"] { border-color: rgba(var(--g1-rgb), .8); background: rgba(var(--g1-rgb), .22); }
+.ib { width: 38px; height: 38px; padding: 0; flex: none; display: grid; place-items: center; border-radius: 10px; background: none; color: var(--text); }
+.ib:hover:not(:disabled) { background: var(--card2); }
+.ib:disabled { opacity: .35; }
+.ib svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+#webStar[aria-pressed="true"] svg { fill: var(--warn); stroke: var(--warn); }
+#webBar.busy #webReload svg { animation: webSpin 1s linear infinite; }
+@keyframes webSpin { to { transform: rotate(1turn); } }
+.addr { flex: 1; min-width: 80px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 11px; background: var(--card); border: 1px solid var(--line); }
+.addr:focus-within { border-color: var(--accent); }
+.addr input, .addr input:focus { flex: 1; min-width: 0; margin: 0; padding: 9px 0; border: 0; background: none; box-shadow: none; outline: none; }
+.addr b { font-size: 12px; color: var(--warn); white-space: nowrap; }
+#webBody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 316px; gap: 14px; }
+#webBody.noside { grid-template-columns: minmax(0, 1fr); }
+#webBody.noside #webSide { display: none; }
+#webHome { overflow-y: auto; min-height: 0; padding-right: 4px; }
+#webHome .card { margin-bottom: 14px; }
+#webHome .card > .hint { margin: 6px 0 12px; }
+#webHome textarea { height: 92px; font: 12.5px/1.5 "Cascadia Mono", Consolas, monospace; white-space: pre; overflow-x: auto; }
+#webHome .check { margin: 14px 0; }
+.agreed .risk .plain li:nth-child(n+2) { display: none; }
+#webView { min-height: 0; border: 1px solid var(--line); background: var(--card); display: grid; place-items: center; }
+#webView p { margin: 0; padding: 20px; color: var(--dim); text-align: center; }
+#webTiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+.tile { position: relative; }
+.tile .go { width: 100%; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 0 10px; align-items: center; text-align: left; padding: 10px 26px 10px 10px; border-radius: 12px; background: var(--card2); border-color: var(--line); color: var(--text); }
+.tile .go:hover { background: var(--card3); }
+.tile i { grid-row: 1 / span 2; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-style: normal; font-weight: 700; color: var(--accent); background: rgba(var(--g1-rgb), .2); }
+.tile b, .tile small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 600; }
+.tile small { font-size: 11.5px; font-weight: 400; color: var(--dim); }
+.tile .rm { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; padding: 0; border-radius: 7px; background: none; color: var(--dim); font-size: 16px; line-height: 1; opacity: 0; }
+.tile:hover .rm, .tile .rm:focus-visible { opacity: 1; }
+.tile .rm:hover { background: var(--card); color: var(--err); }
+#webSide { min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+#webSide .listhead { margin: 0; }
+#webSide .row { flex-wrap: wrap; gap: 8px; }
+#webSide .pxbar { margin: 0; }
+#webPhase { color: var(--dim); font-size: 12.5px; }
+#webPhase:empty { display: none; }
+#webList { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px; }
+#webList:empty { display: none; }
+#webNone { flex: 1; margin: 0; }
+.px { flex: none; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; text-align: left; padding: 8px 10px; border-radius: 11px; background: var(--card2); border: 1px solid transparent; color: var(--text); font-weight: 400; }
+.px:hover:not(:disabled) { background: var(--card3); transform: none; }
+.px i { font-style: normal; font-size: 12px; font-weight: 700; text-align: center; padding: 6px 0; border-radius: 8px; background: rgba(var(--g2-rgb), .14); color: var(--acc2); }
+.px .who b, .px .who small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.px .who b { font-size: 13px; font-weight: 600; }
+.px small { font-size: 11.5px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.px .mark { font-size: 11.5px; font-weight: 600; text-align: right; color: var(--acc2); }
+.px .mark small { display: block; font-size: 10.5px; font-weight: 400; }
+.px.now { border-color: var(--ok); background: rgba(74, 222, 156, .1); }
+.px.now .mark { color: var(--ok); }
+.px.used .mark { color: var(--dim); }
+.px.used i { background: var(--card3); color: var(--dim); }
+.px.dead { opacity: .55; }
+.px.dead .mark { color: var(--err); }
+@media (max-width: 1000px) { #webBody { grid-template-columns: minmax(0, 1fr) 250px; } .px { grid-template-columns: 34px minmax(0, 1fr); } .px .mark { grid-column: 2; text-align: left; } .px .mark small { display: inline; margin-left: 6px; } }
+@media (max-width: 760px) { #webBody:not(.noside) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(150px, 40%); } #webBar .ghost { padding: 9px; } }
+/* strona leży na wierzchu panelu, więc komunikaty przechodzą nad menu */
+body:has(#tab-sites.on #webView:not([hidden])) #toasts { right: auto; left: 12px; bottom: 150px; width: 200px; }

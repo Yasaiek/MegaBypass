@@ -41,6 +41,7 @@ Link shorteners and pastes (linkvertise, work.ink, rentry, pastebin and others) 
 - **Files sorted your way** – four separate options: a folder per link, photos and videos apart, names 1, 2, 3…, other files deleted. Or none.
 - **Series mode** – episodes are numbered, gaps are noticed, and a failed episode keeps its number until it is fixed.
 - **Proxy tester** – built in, for SmartProxy (see below).
+- **Websites through a proxy** – open any site through a proxy of your choice. It has its own list and its own tester, and every proxy is marked as in use, already used or new.
 - **12 languages and 12 themes.**
 
 | Settings | Supported sites |
@@ -78,6 +79,14 @@ Mega gives everyone a limited free transfer quota. SmartProxy can continue throu
 - file contents stay encrypted and every file is verified, so a tampered one is rejected.
 
 Without SmartProxy you lose nothing: the program waits for the quota to reset and downloads the rest.
+
+## Websites through a proxy
+
+The *Websites* tab, right under *Download*. Paste a proxy list (`ip:port` or the address of a list), click *test proxies* and pick one of the working ones. The site sees its address and country instead of yours. Speed does not matter, and when a proxy stops responding the program takes the next one.
+
+- This is not a VPN: the owner of the proxy sees your IP address and the names of the sites you open. Do not log in through free proxies and do not enter passwords or card details.
+- Sites open in private mode and never fall back to your normal connection when a proxy dies.
+- Files that a site sends without encryption are not downloaded through a proxy, because someone could swap them.
 
 ## Rules
 

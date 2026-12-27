@@ -2,6 +2,13 @@
 
 Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG.md.
 
+## 2.1.0
+- ✨ **Strony przez proxy.** Nowa zakładka „Strony” pod „Pobieraniem”: wpisujesz adres albo klikasz kafelek, a strona otwiera się przez wybrane proxy i widzi jego kraj zamiast Twojego. Gwiazdka dodaje stronę do Twoich kafelków.
+- ✨ **Osobna lista i osobny tester do stron.** Niezależne od SmartProxy. Prędkość nie ma znaczenia, a przy każdym proxy widać, czy jest włączone, już użyte, nowe, czy nie działa. Gdy przestanie odpowiadać, program weźmie następne.
+- 🐞 **SmartProxy nie zacina się na limicie mega.** Program sam skreślał dobre proxy, na przykład gdy mega nie podała adresu pliku albo ten adres wygasł, i czekał kilka godzin. Teraz próbuje dalej, wraca do proxy po chwili i nie zapycha jednego zbyt wieloma połączeniami.
+- ⚡ **Sam szuka działających proxy.** Gdy w trakcie limitu odpadnie cała lista, a masz włączone automatyczne dodawanie, program testuje Twoją listę od nowa i dopisuje te, które działają.
+- 🔧 W polu z listą proxy możesz wkleić także adres listy z internetu.
+
 ## 2.0.6
 - ✨ **Czy rozszerzenie jest aktualne?** Program porównuje wersję, która działa w przeglądarce, z tą, która powinna tam być, i pokazuje obie. Gdy się różnią, pisze, jak odświeżyć rozszerzenie.
 - ✨ **Wersja w okienku rozszerzenia.** Rozszerzenie 1.7.0 pokazuje na dole swoją wersję i tę właściwą. W Chrome, Edge i podobnych odświeżysz je jednym przyciskiem, a w Zen i Firefoksie zobaczysz krótką instrukcję.

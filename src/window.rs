@@ -4,8 +4,8 @@ use crate::{app::{self, Core, APP_ID, APP_NAME, UI}, util::*};
 use raw_window_handle::{HandleError, HasWindowHandle, RawWindowHandle, Win32WindowHandle, WindowHandle};
 use serde_json::json;
 use std::{cell::{Cell, OnceCell, RefCell}, collections::VecDeque, num::NonZeroIsize, path::{Path, PathBuf}, rc::Rc, sync::{atomic::{AtomicIsize, AtomicU32, Ordering::SeqCst}, Arc, Mutex}};
-use webview2_com::{Microsoft::Web::WebView2::Win32::*, PermissionRequestedEventHandler, ProcessFailedEventHandler};
-use windows::{core::{w, HSTRING, PCWSTR}, Win32::{Foundation::*, Graphics::{Dwm::*, Gdi::*}, System::{Com::CoTaskMemFree, DataExchange::*, LibraryLoader::GetModuleHandleW, Memory::*, Threading::CreateMutexW}, UI::{HiDpi::*, Input::KeyboardAndMouse::{ReleaseCapture, SetCapture}, Shell::*, WindowsAndMessaging::*}}};
+use webview2_com::{take_pwstr, ContentLoadingEventHandler, HistoryChangedEventHandler, Microsoft::Web::WebView2::Win32::*, NavigationCompletedEventHandler, NewWindowRequestedEventHandler, PermissionRequestedEventHandler, ProcessFailedEventHandler, ServerCertificateErrorDetectedEventHandler, SourceChangedEventHandler};
+use windows::{core::{w, Interface, BOOL, HSTRING, PCWSTR, PWSTR}, Win32::{Foundation::*, Graphics::{Dwm::*, Gdi::*}, System::{Com::CoTaskMemFree, DataExchange::*, LibraryLoader::GetModuleHandleW, Memory::*, Threading::CreateMutexW}, UI::{HiDpi::*, Input::KeyboardAndMouse::{ReleaseCapture, SetCapture}, Shell::*, WindowsAndMessaging::*}}};
 use wry::{dpi::{PhysicalPosition, PhysicalSize}, http::{Request, Response}, MemoryUsageLevel, NewWindowResponse, PageLoadEvent, Rect, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows, WebViewExtWindows};
 
 const TASK: u32 = WM_APP;
@@ -34,7 +34,7 @@ pub fn leave() -> ! {
     unsafe { let _ = TerminateProcess(GetCurrentProcess(), 0); }
     std::process::exit(0)
 }
-pub struct Win { hwnd: HWND, icon: HICON, core: Arc<Core>, ui: OnceCell<WebView>, web: OnceCell<WebView>, waking: Cell<bool>, clip_tries: Cell<u32>, wanted: RefCell<String>, tester: RefCell<Option<(HWND, WebView)>>, web_shown: Cell<bool>, side: Cell<i32>, drag: Cell<bool>, busy: Cell<bool>, quitting: Cell<bool>, hinted: Cell<bool>, calm: Cell<i32>, upd_left: Cell<i32>, last_clip: RefCell<String>, last_url: RefCell<String>, data: PathBuf }
+pub struct Win { hwnd: HWND, icon: HICON, core: Arc<Core>, ui: OnceCell<WebView>, web: OnceCell<WebView>, waking: Cell<bool>, clip_tries: Cell<u32>, wanted: RefCell<String>, tester: RefCell<Option<(HWND, WebView)>>, site: RefCell<Option<WebView>>, site_at: Cell<(bool, [i32; 4])>, site_load: Cell<bool>, site_url: RefCell<String>, site_tries: Cell<u32>, site_file: Cell<bool>, site_nav: Cell<u32>, site_seen: Cell<bool>, web_shown: Cell<bool>, side: Cell<i32>, drag: Cell<bool>, busy: Cell<bool>, quitting: Cell<bool>, hinted: Cell<bool>, calm: Cell<i32>, upd_left: Cell<i32>, last_clip: RefCell<String>, last_url: RefCell<String>, data: PathBuf }
 
 type Task = Box<dyn FnOnce(&Rc<Win>) + Send>;
 static TASKS: Mutex<VecDeque<Task>> = Mutex::new(VecDeque::new());
@@ -120,6 +120,7 @@ impl Win {
             let _ = v.set_visible(on);
             let _ = v.set_memory_usage_level(if on { MemoryUsageLevel::Normal } else { MemoryUsageLevel::Low });
         }
+        self.site_fit();
     }
 
     /// force: użytkownik sam chce okno. Inaczej aplikacja tylko prosi o uwagę (captcha): nie wyskakuje na wierzch
@@ -205,6 +206,113 @@ impl Win {
                 for m in v[1].as_array().into_iter().flatten() { event(js(m, "kind"), m["data"].clone()) }
             });
         }
+    }
+
+    // ---- strona przez proxy (zakładka „Strony”)
+    /// Leży na panelu dokładnie w miejscu, które panel jej zostawił. W innej zakładce i w schowanym oknie jest ukryta.
+    pub fn site_place(&self, on: bool, at: [i32; 4]) { self.site_at.set((on, at)); self.site_fit() }
+    fn site_fit(&self) {
+        let (on, [x, y, w, h]) = self.site_at.get();
+        let awake = cfg!(debug_assertions) && std::env::var_os("MEGABYPASS_DEBUG_PORT").is_some() || self.shown() && !unsafe { IsIconic(self.hwnd) }.as_bool();
+        if let Some(v) = &*self.site.borrow() {
+            if on { let _ = v.set_bounds(Rect { position: PhysicalPosition::new(x, y).into(), size: PhysicalSize::new(w.max(1) as u32, h.max(1) as u32).into() }); }
+            let _ = v.set_visible(on && awake);
+        }
+    }
+    pub fn site_open(&self, url: &str) -> Result<(), String> {
+        if self.site.borrow().is_none() {
+            let port = self.core.web.port().map_err(|e| io_text(&e))?;
+            let v = site_view(self.hwnd, &self.core.data, port).map_err(|e| e.to_string())?;
+            *self.site.borrow_mut() = Some(v);
+            self.core.web.open.store(true, SeqCst);
+            self.site_fit();
+        }
+        self.site_tries.set(0);
+        self.site_go(url);
+        Ok(())
+    }
+    fn site_go(&self, url: &str) {
+        *self.site_url.borrow_mut() = url.into();
+        self.site_load.set(true);
+        if let Some(v) = &*self.site.borrow() { let _ = v.load_url(url); }
+        self.site_tell();
+    }
+    pub fn site_do(&self, what: &str) {
+        if what == "close" {
+            let old = self.site.borrow_mut().take();
+            drop(old);
+            self.core.web.open.store(false, SeqCst);
+            self.site_load.set(false);
+            self.site_url.borrow_mut().clear();
+            return self.site_tell();
+        }
+        self.site_tries.set(0);
+        let again = self.site_url.borrow().clone();
+        if what == "again" && !again.is_empty() { return self.site_go(&again) } // po zmianie proxy, także gdy na ekranie jest strona błędu
+        if let Some(v) = &*self.site.borrow() { let w = v.webview(); let _ = unsafe { match what { "back" => w.GoBack(), "forward" => w.GoForward(), "reload" => w.Reload(), "stop" => w.Stop(), _ => Ok(()) } }; }
+    }
+    /// Adres, tytuł i strzałki dla paska w panelu.
+    fn site_tell(&self) {
+        let s = self.site.borrow();
+        let Some(v) = &*s else { return event("web", json!({"what": "page", "open": false})) };
+        let (mut url, mut title, mut back, mut fwd) = (PWSTR::null(), PWSTR::null(), BOOL(0), BOOL(0));
+        let w = v.webview();
+        let (url, title) = unsafe {
+            let _ = (w.Source(&mut url), w.DocumentTitle(&mut title), w.CanGoBack(&mut back), w.CanGoForward(&mut fwd));
+            (take_pwstr(url), take_pwstr(title))
+        };
+        let url = if self.site_load.get() || !url.starts_with("http") { self.site_url.borrow().clone() } else { url };
+        event("web", json!({"what": "page", "open": true, "url": url, "title": title, "loading": self.site_load.get(), "back": back.as_bool(), "fwd": fwd.as_bool()}));
+    }
+    fn site_start(&self, url: String) {
+        let nav = self.site_nav.get() + 1;
+        *self.site_url.borrow_mut() = url;
+        self.site_nav.set(nav);
+        self.site_load.set(true);
+        self.site_file.set(false);
+        self.site_seen.set(false);
+        self.site_tell();
+        // proxy potrafi połączyć i zamilknąć: po 20 sekundach bez ani kawałka strony nie ma na co czekać
+        spawn(move || {
+            nap(20.0);
+            run(move |w| if w.site_nav.get() == nav && w.site_load.get() && !w.site_seen.get() && !w.site_file.get() {
+                w.site_nav.set(nav + 1);
+                if let Some(v) = &*w.site.borrow() { let _ = unsafe { v.webview().Stop() }; }
+                w.site_done(false)
+            })
+        });
+    }
+    /// Kliknięty plik zgłasza się najpierw jako nieudana strona, a dopiero po chwili jako pobieranie. Kliknięcie czegoś innego
+    /// w trakcie też wygląda jak awaria. Dlatego chwilę czekam, zanim obwinię proxy.
+    fn site_doubt(&self) {
+        let nav = self.site_nav.get();
+        spawn(move || {
+            nap(0.5);
+            run(move |w| if w.site_file.replace(false) { w.site_stay() } else if w.site_nav.get() == nav { w.site_done(false) })
+        });
+    }
+    /// Zamiast nowej strony był plik albo ktoś przerwał: na ekranie zostaje poprzednia.
+    fn site_stay(&self) {
+        let mut url = PWSTR::null();
+        if let Some(v) = &*self.site.borrow() { let _ = unsafe { v.webview().Source(&mut url) }; }
+        let url = take_pwstr(url);
+        if url.starts_with("http") { *self.site_url.borrow_mut() = url }
+        self.site_load.set(false);
+        self.site_tell();
+    }
+    /// Koniec ładowania. Gdy proxy zawiodło, następne próbuje jeszcze raz, najwyżej sześć razy.
+    fn site_done(&self, ok: bool) {
+        if !ok {
+            self.site_tries.set(self.site_tries.get() + 1);
+            if self.site_tries.get() <= 6 && self.core.web.failed() {
+                event("web", json!({"what": "switched"}));
+                let url = self.site_url.borrow().clone();
+                return self.site_go(&url);
+            }
+            event("web", json!({"what": "failed"}));
+        } else { self.site_tries.set(0) }
+        self.site_load.set(false);
+        self.site_tell();
     }
 
     // ---- okna wyboru
@@ -394,6 +502,67 @@ fn work_view(parent: HWND, data: &Path) -> wry::Result<WebView> {
     Ok(v)
 }
 
+/// Okno ze stroną z internetu. Osobne dane (tryb prywatny) i całe połączenie tylko przez nasz serwer proxy: także to, co strona
+/// chciałaby wysłać bokiem (WebRTC, QUIC, adresy tego komputera).
+fn site_view(parent: HWND, data: &Path, port: u16) -> wry::Result<WebView> {
+    let mut args = format!("--disable-features=msWebOOUI,msPdfOOUI --proxy-server=http://127.0.0.1:{port} --proxy-bypass-list=<-loopback> --force-webrtc-ip-handling-policy=disable_non_proxied_udp --disable-quic");
+    if cfg!(debug_assertions) { if let Some(p) = std::env::var("MEGABYPASS_DEBUG_PORT").ok().and_then(|p| p.parse::<u16>().ok()) { args += &format!(" --remote-debugging-port={}", p + 2000) } }
+    let mut ctx = WebContext::new(Some(data.join("webview-strony")));
+    let v = WebViewBuilder::new_with_web_context(&mut ctx)
+        .with_bounds(Rect { position: PhysicalPosition::new(0, 0).into(), size: PhysicalSize::new(800, 600).into() })
+        .with_visible(false).with_incognito(true).with_background_color((255, 255, 255, 255)).with_devtools(cfg!(debug_assertions)).with_additional_browser_args(args).with_autoplay(false).with_hotkeys_zoom(true)
+        .with_navigation_handler(|u| {
+            if hit(MEGA, &u) { event("web", json!({"what": "mega", "url": u})); return false }
+            let ok = hit(r"(?i)^(https?://|about:|blob:|data:)", &u);
+            if ok && hit(r"(?i)^https?://", &u) { run(move |w| w.site_start(u)) }
+            ok
+        })
+        .with_document_title_changed_handler(|_| run(|w| w.site_tell()))
+        // przez obce proxy nieszyfrowany plik mógłby zostać podmieniony
+        .with_download_started_handler(|u, p| {
+            let ok = !hit(r"(?i)^http://", &u);
+            run(|w| w.site_file.set(true));
+            event("web", json!({"what": if ok { "download" } else { "nodownload" }, "file": p.file_name().map(|f| f.to_string_lossy().into_owned())}));
+            ok
+        })
+        .with_download_completed_handler(|_, p, ok| event("web", json!({"what": if ok { "downloaded" } else { "downfail" }, "file": p.map(|p| p.to_string_lossy().into_owned())})))
+        .build_as_child(&Handle(parent))?;
+    unsafe {
+        let (mut t, w) = (0, v.webview());
+        let _ = w.add_PermissionRequested(&PermissionRequestedEventHandler::create(Box::new(|_, a| { if let Some(a) = a { a.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY)? } Ok(()) })), &mut t);
+        let _ = w.add_ProcessFailed(&ProcessFailedEventHandler::create(Box::new(|_, _| { run(|w| w.site_do("reload")); Ok(()) })), &mut t);
+        let _ = w.add_ContentLoading(&ContentLoadingEventHandler::create(Box::new(|_, _| { run(|w| w.site_seen.set(true)); Ok(()) })), &mut t);
+        let _ = w.add_SourceChanged(&SourceChangedEventHandler::create(Box::new(|_, _| { run(|w| w.site_tell()); Ok(()) })), &mut t);
+        let _ = w.add_HistoryChanged(&HistoryChangedEventHandler::create(Box::new(|_, _| { run(|w| w.site_tell()); Ok(()) })), &mut t);
+        let _ = w.add_NavigationCompleted(&NavigationCompletedEventHandler::create(Box::new(|_, a| {
+            let Some(a) = a else { return Ok(()) };
+            let (mut ok, mut why, mut http) = (BOOL(0), COREWEBVIEW2_WEB_ERROR_STATUS(0), 0);
+            a.IsSuccess(&mut ok)?;
+            a.WebErrorStatus(&mut why)?;
+            if let Ok(a) = a.cast::<ICoreWebView2NavigationCompletedEventArgs2>() { let _ = a.HttpStatusCode(&mut http); }
+            // przerwane przez kliknięcie czegoś innego to nie awaria, a 404 to też odpowiedź strony
+            if why != COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED { let ok = ok.as_bool() || http > 0; run(move |w| if ok { w.site_done(true) } else { w.site_doubt() }) } else { run(|w| w.site_stay()) }
+            Ok(())
+        })), &mut t);
+        // nowe karty otwieram w tym samym miejscu, a okna, których nikt nie kliknął, wcale
+        let _ = w.add_NewWindowRequested(&NewWindowRequestedEventHandler::create(Box::new(|_, a| {
+            let Some(a) = a else { return Ok(()) };
+            let (mut by_user, mut u) = (BOOL(0), PWSTR::null());
+            a.IsUserInitiated(&mut by_user)?;
+            a.Uri(&mut u)?;
+            a.SetHandled(true)?;
+            let u = take_pwstr(u);
+            if by_user.as_bool() && hit(r"(?i)^https?://", &u) { run(move |w| if let Some(v) = &*w.site.borrow() { let _ = v.load_url(&u); }) }
+            Ok(())
+        })), &mut t);
+        // zły certyfikat = ktoś po drodze podgląda stronę; nie daję przycisku „wejdź mimo to”
+        if let Ok(w) = w.cast::<ICoreWebView2_14>() {
+            let _ = w.add_ServerCertificateErrorDetected(&ServerCertificateErrorDetectedEventHandler::create(Box::new(|_, a| { if let Some(a) = a { a.SetAction(COREWEBVIEW2_SERVER_CERTIFICATE_ERROR_ACTION_CANCEL)? } Ok(()) })), &mut t);
+        }
+    }
+    Ok(v)
+}
+
 // ------------------------------------------------------------------ Windows
 /// Osobne dane = osobna kopia programu (testy nie ruszają tej używanej na co dzień).
 fn class(kind: &str) -> HSTRING { HSTRING::from(format!("{APP_ID}{kind}{}", std::env::var("MEGABYPASS_DATA").map_or(String::new(), |d| hex(d.as_bytes()).chars().rev().take(40).collect()))) }
@@ -434,7 +603,7 @@ unsafe extern "system" fn main_proc(h: HWND, m: u32, a: WPARAM, b: LPARAM) -> LR
         SHOW => w.attention(true),
         WM_SIZE => { w.layout(); w.sleep() }
         WM_SHOWWINDOW => run(|w| w.sleep()),
-        WM_MOVE => for v in [w.ui.get(), w.web.get()].into_iter().flatten() { let _ = v.controller().NotifyParentWindowPositionChanged(); },
+        WM_MOVE => for v in [w.ui.get(), w.web.get(), w.site.borrow().as_ref()].into_iter().flatten() { let _ = v.controller().NotifyParentWindowPositionChanged(); },
         WM_SETFOCUS => { w.view(Page::Panel, |v| { let _ = v.focus(); }); return LRESULT(0) }
         WM_DPICHANGED => { let r = &*(b.0 as *const RECT); let _ = SetWindowPos(h, None, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOZORDER | SWP_NOACTIVATE); w.layout() }
         WM_PAINT => { w.paint(); return LRESULT(0) }
@@ -501,7 +670,7 @@ pub fn start(core: Arc<Core>, hidden: bool, ready: impl FnOnce(&Rc<Win>)) {
         let Ok(hwnd) = CreateWindowExW(WINDOW_EX_STYLE(0), &class("Okno"), &HSTRING::from(APP_NAME), WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, r.left, r.top, r.right - r.left, r.bottom - r.top, None, None, Some(inst), None) else { fatal("Nie udało się otworzyć okna.") };
         dress(hwnd, icon);
         let data = core.data.clone();
-        let win = Rc::new(Win { hwnd, icon, core, ui: OnceCell::new(), web: OnceCell::new(), waking: Cell::new(false), clip_tries: Cell::new(0), wanted: RefCell::new(String::new()), tester: RefCell::new(None), web_shown: Cell::new(false), side: Cell::new(600), drag: Cell::new(false), busy: Cell::new(false), quitting: Cell::new(false), hinted: Cell::new(false), calm: Cell::new(0), upd_left: Cell::new(1), last_clip: RefCell::default(), last_url: RefCell::default(), data: data.clone() });
+        let win = Rc::new(Win { hwnd, icon, core, ui: OnceCell::new(), web: OnceCell::new(), waking: Cell::new(false), clip_tries: Cell::new(0), wanted: RefCell::new(String::new()), tester: RefCell::new(None), site: RefCell::new(None), site_at: Cell::new((false, [0; 4])), site_load: Cell::new(false), site_url: RefCell::default(), site_tries: Cell::new(0), site_file: Cell::new(false), site_nav: Cell::new(0), site_seen: Cell::new(false), web_shown: Cell::new(false), side: Cell::new(600), drag: Cell::new(false), busy: Cell::new(false), quitting: Cell::new(false), hinted: Cell::new(false), calm: Cell::new(0), upd_left: Cell::new(1), last_clip: RefCell::default(), last_url: RefCell::default(), data: data.clone() });
         WIN.with(|w| *w.borrow_mut() = Some(win.clone()));
         if !hidden && !win.quiet() { let _ = ShowWindow(hwnd, if max { SW_SHOWMAXIMIZED } else { SW_SHOW }); let _ = SetForegroundWindow(hwnd); }
         match view(hwnd, &data, Page::Panel, "panel.html", win.client()) {
