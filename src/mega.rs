@@ -247,13 +247,13 @@ pub struct Refill { pub start: Box<dyn Fn(&str) -> bool + Send + Sync>, pub on: 
 enum Route { Direct, Via(Proxy), Wait, Full }
 pub type EpisodeOf = fn(&str, &str) -> i64;
 pub struct Engine { pub api: String, data: PathBuf, default_dir: String, episode_of: EpisodeOf, s: Mutex<S>, stopping: AtomicBool, resume: AtomicBool, held: AtomicBool, adding: Mutex<()>, dirty: AtomicBool, seq: AtomicI64, api_seq: AtomicU64, bytes: AtomicU64, progress: Mutex<Instant>,
-    pub proxy_ok: AtomicBool, pub lang: RwLock<String>, pub slow: OnceLock<Box<dyn Fn(&str) -> String + Send + Sync>>, pub refill: OnceLock<Refill> }
+    pub proxy_ok: AtomicBool, pub lang: RwLock<String>, pub slow: OnceLock<Box<dyn Fn(&str) -> String + Send + Sync>>, pub refill: OnceLock<Refill>, pub recap: OnceLock<Arc<crate::recap::Recap>> }
 type Eng = Arc<Engine>;
 
 impl Engine {
     pub fn new(api: &str, data: PathBuf, default_dir: String, episode_of: EpisodeOf) -> Eng {
         let e = Arc::new(Engine { api: api.into(), data, default_dir, episode_of, s: Default::default(), stopping: AtomicBool::new(false), resume: AtomicBool::new(true), held: AtomicBool::new(false), adding: Mutex::new(()), dirty: AtomicBool::new(false),
-            seq: AtomicI64::new((unix() * 1000.0) as i64 % 1_000_000_000), api_seq: AtomicU64::new(random() % (1 << 31)), bytes: AtomicU64::new(0), progress: Mutex::new(Instant::now()), proxy_ok: AtomicBool::new(false), lang: RwLock::new("pl".into()), slow: OnceLock::new(), refill: OnceLock::new() });
+            seq: AtomicI64::new((unix() * 1000.0) as i64 % 1_000_000_000), api_seq: AtomicU64::new(random() % (1 << 31)), bytes: AtomicU64::new(0), progress: Mutex::new(Instant::now()), proxy_ok: AtomicBool::new(false), lang: RwLock::new("pl".into()), slow: OnceLock::new(), refill: OnceLock::new(), recap: OnceLock::new() });
         e.load_proxies(&[]);
         if let Some(J::Array(rows)) = load_json(&e.state_file()) {
             let jobs: Vec<_> = rows.iter().filter_map(|r| Job::unpack(r, &mut || e.id())).map(Arc::new).collect();
@@ -456,6 +456,7 @@ impl Engine {
             if m.state != "run" { return }
             (m.state, m.error, m.ended) = ("dead".into(), why.into(), Some(Instant::now()));
         }
+        if let Some(r) = self.recap.get() { r.fail(&job.id, job.link.split('#').next().unwrap_or("").trim_start_matches("https://"), why, "mega") }
         self.touch();
         if !job.staging.is_empty() { so::delete_tree(&job.staging); so::rmdir(dir_name(&job.staging)) }
     }
@@ -547,6 +548,10 @@ impl Engine {
                 Ok(()) => (if job.staging.is_empty() { "done" } else { "sorted" }.into(), String::new()),
             };
         }
+        if let Some(r) = self.recap.get() {
+            r.removed(lock(&job.lay).removed);
+            if m.state == "err" { r.fail(&job.id, m.files.first().map_or("", |f| f.rel.split('/').next().unwrap_or("")), &format!("sortowanie: {}", m.error), "mega") }
+        }
         m.ended = Some(Instant::now());
         m.busy = false;
         self.touch();
@@ -577,7 +582,7 @@ impl Engine {
             Ok(())
         });
         match r {
-            Ok(()) => {}
+            Ok(()) => if let Some(r) = self.recap.get() { r.file(so::kind_of(&f.path), f.size, "mega") },
             Err(E::Stop) => { let mut m = lock(&f.m); if m.state == St::Run { m.state = St::Wait } }
             Err(E::NoSpace) => {
                 { let mut m = lock(&f.m); (m.state, m.error, m.retry) = (St::Err, "brak miejsca na dysku".into(), Some(Instant::now() + secs(30.0))) }
@@ -608,6 +613,7 @@ impl Engine {
         }
         let dead = (why == api_text(-9, false)) as i64;
         for p in ["mctemp", "mctemp.chunk"] { let _ = std::fs::remove_file(format!("{}.{p}", f.path)); }
+        if let Some(r) = self.recap.get() { r.fail(&f.path, base_name(&f.path), why, "mega") }
         lock(&job.lay).missing.insert(f.path.clone());
         lock(&job.m).dead += dead;
         let mut s = lock(&self.s);
@@ -908,6 +914,7 @@ impl Engine {
         }
     }
     /// Czy coś się teraz pobiera (wstrzymane się nie liczy: po ponownym starcie zostaje wstrzymane).
+    pub fn empty(&self) -> bool { self.running().is_empty() }
     pub fn busy(&self) -> bool { self.resume.load(SeqCst) && !self.running().is_empty() }
     fn add(&self, q: &HashMap<String, String>, body: &str) -> J {
         let bad = |s: String| json!({"ok": false, "error": s});

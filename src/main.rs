@@ -10,6 +10,7 @@ mod hosts;
 mod mega;
 mod net;
 mod proxy;
+mod recap;
 mod server;
 mod slow;
 mod sort;

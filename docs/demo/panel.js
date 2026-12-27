@@ -238,6 +238,7 @@ function set(it, status, msg) {
   if (msg !== undefined) it.msg = msg;
   paint(it);
   summary();
+  recapLink(it);
 }
 
 function setPill(mode, text, bps = 0, busy = false) {
@@ -848,6 +849,7 @@ async function pollDownloads() {
     if (j && j.ok) lastMB = j; else j = null;
   }
   const c = await cdaState();
+  recapBusy(c);
   if (!j && !(c && (c.items.length || cdaShown))) return;
   paintDownloads(withCda(j || { items: [], stats: (lastMB && lastMB.stats) || {} }, c));
 }
@@ -1042,6 +1044,8 @@ function replace(it, b) {
   if (mega && it.num && /\/folder\/|#F!/i.test(url)) return 'to jest cały folder mega, a tu potrzebny jest jeden odcinek';
   if (items.some((i) => i !== it && !FINISHED.includes(i.status) && MB.norm(i.src) === MB.norm(url) && !b.stream && (!isFilm(i) || sameFilm(i.dest, it.dest)))) return 'ten link już jest na liście';
   const old = short(it.src);
+  if (it.cda) recapDo('again', { key: it.cda });
+  recapDo('again', { key: 'l' + it.src });
   it.src = url;
   it.stream = b.stream || undefined;
   it.title = b.title || it.title;
@@ -1428,22 +1432,89 @@ const newsRows = (list) => list.map((x, i) => {
   }
   return d;
 });
-/** Wspólne okno: nagłówek, lista, przyciski. Zamyka je Esc, kliknięcie obok i przyciski. */
-function newsBox(title, sub, all, buttons, closed) {
+/** Wspólne okno: nagłówek, lista, przyciski. Zamyka je Esc, kliknięcie obok i przyciski (firm: tylko przyciski, żeby nie znikło przypadkiem). */
+function newsBox(title, sub, all, buttons, closed, firm = false) {
   const shade = mk('div', 'news'), box = mk('div', 'box'), head = mk('header'), img = mk('img'), tt = mk('div'), foot = mk('footer');
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', title);
   img.src = 'icon128.png'; img.alt = '';
   tt.append(mk('h3', '', title), mk('p', '', sub));
   head.append(img, tt);
-  const key = (e) => { if (e.key === 'Escape') shut(); };
-  const shut = () => { shade.remove(); document.removeEventListener('keydown', key); if (closed) closed(); };
+  const key = (e) => { if (e.key === 'Escape' && !firm) shut(); };
+  const shut = () => { shade.remove(); document.removeEventListener('keydown', key); if (closed) closed(); setTimeout(offerRecap, 300); };
   document.addEventListener('keydown', key);
-  shade.onclick = (e) => { if (e.target === shade) shut(); };
+  shade.onclick = (e) => { if (e.target === shade && !firm) shut(); };
   foot.append(...buttons(shut));
   box.append(head, all, foot); shade.append(box); document.body.append(shade);
-  foot.lastElementChild.focus({ preventScroll: true });
+  if (firm) box.tabIndex = -1;
+  (firm ? box : foot.lastElementChild).focus({ preventScroll: true }); // spacja wciśnięta przy pisaniu nie może zamknąć podsumowania
   return { box, foot, shut };
 }
+
+// ----------------------------------------------------------------- podsumowanie pobierania
+// Liczy je program (recap.rs), a tu tylko się pokazuje: raz, gdy ktoś patrzy na okno. Samo okna nie otwiera.
+let recapLast = null, recapWas = null;
+const recapTold = new Set();
+const recapDo = (what, a = {}) => (P && P.name === 'app' ? P.appCall('recap', { do: what, ...a }).catch(() => null) : Promise.resolve(null));
+/** Link, z którego nic nie wyszło. Filmy i zadania mega program zna sam. */
+function recapLink(it) {
+  const key = 'l' + it.src;
+  if (['err', 'other'].includes(it.status) && !it.cda && !(it.jobs || []).length) { recapTold.add(key); recapDo('fail', { key, name: label(it), why: it.msg || '' }); }
+  else if (recapTold.delete(key)) recapDo('again', { key });
+}
+/** Czy jeszcze coś dojdzie: odblokowuję linki albo sam ponowię nieudany film. */
+function recapBusy(c) {
+  if (!restored) return;
+  const on = running || items.some((i) => failed(i) && isFilm(i) && willRetry(i) && (i.retry !== 'zen' || !!(c && c.zen)));
+  if (on !== recapWas) { recapWas = on; recapDo('busy', { on }); }
+}
+const span = (s) => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return T(h ? `${h} godz. ${m} min` : m ? `${m} min ${s % 60} s` : `${s} s`); };
+function offerRecap() {
+  const r = recapLast;
+  if (!r || document.hidden || document.querySelector('.news')) return;
+  const all = mk('div', 'list recap'), bad = r.failed > 0;
+  const say = mk('div', 'say ' + (bad ? 'bad' : 'good')), tx = mk('div');
+  tx.append(mk('b', '', T(!r.files ? 'Nic się nie pobrało' : bad ? `Nie pobrało się: ${r.failed}` : 'Wszystko się pobrało')));
+  if (bad) tx.append(mk('p', '', T('Niżej widzisz, czego brakuje i dlaczego.')));
+  say.append(icon(bad ? 'M12 8v5m0 3.5v.1M12 3 2.5 20h19z' : 'm5 12.5 4.5 4.5L19 7.5'), tx);
+  const tiles = mk('div', 'tiles');
+  for (const [n, name] of [[r.files, 'pobrane pliki'], [r.photos, 'zdjęcia'], [r.videos, 'filmy'], [r.other, 'inne pliki']]) { const t = mk('div'); t.append(mk('b', '', n.toLocaleString(LANG)), mk('span', '', T(name))); tiles.append(t); }
+  const facts = mk('dl'), fact = (k, v) => { if (v) facts.append(mk('dt', '', T(k)), mk('dd', '', v)); };
+  const a = new Date(r.start * 1000), b = new Date(r.end * 1000), day = a.toDateString() !== b.toDateString();
+  const at = (d) => d.toLocaleString(LANG, { ...(day ? { day: 'numeric', month: 'short' } : {}), hour: '2-digit', minute: '2-digit' });
+  fact('Czas pobierania', span(r.secs));
+  fact('Początek i koniec', `${at(a)} → ${at(b)}`);
+  fact('Rozmiar', fmtSize(r.bytes));
+  fact('Usunięte zbędne pliki', r.removed ? String(r.removed) : '');
+  all.append(say, tiles, facts);
+  if (r.sites.length) {
+    all.append(mk('h4', '', T('Z jakich stron')));
+    for (const s of [...r.sites].sort((x, y) => y.bytes - x.bytes)) {
+      const row = mk('div', 'site');
+      row.append(mk('b', '', s.name === 'Inne' ? T('inne strony') : s.name), mk('span', '', [counts(s), s.other ? `inne pliki: ${s.other}` : '', fmtSize(s.bytes)].filter(Boolean).map(T).join(' · ')));
+      all.append(row);
+    }
+  }
+  if (bad) {
+    all.append(mk('h4', '', T('Czego brakuje')));
+    for (const f of r.fails) { const row = mk('div', 'miss'); row.append(mk('b', '', f.name || T('link')), mk('span', '', T(f.why))); all.append(row); }
+    if (r.more) all.append(mk('p', 'wait', T(`i jeszcze ${r.more}`)));
+  }
+  const box = newsBox(T('Pobieranie skończone'), T('Program nie zaktualizuje się, dopóki nie zamkniesz tego okna.'), all, (shut) => {
+    const ok = mk('button', 'primary', T('Zamknij')); ok.type = 'button';
+    ok.onclick = async () => { recapLast = null; shut(); onRecap(await recapDo('close', { end: r.end })); offerUpd(); };
+    return [ok];
+  }, null, true);
+  recapBox = { ...box, end: r.end };
+}
+let recapBox = null;
+/** Doszło coś nowego, a okno jeszcze wisi: pokazuję już razem. */
+function onRecap(r) {
+  recapLast = r && r.sites ? r : null;
+  if (recapLast && recapBox && recapBox.end !== r.end && recapBox.box.isConnected) recapBox.shut();
+  if (recapLast && updBox) updBox.shut(); // aktualizacja wróci, gdy podsumowanie zniknie
+  offerRecap();
+}
+document.addEventListener('visibilitychange', offerRecap);
 
 /** Okno nowej wersji: co się zmieni (z GitHuba), postęp pobierania i przycisk. */
 let updBox = null;
@@ -1459,7 +1530,7 @@ async function showUpd() {
   text.setAttribute('aria-live', 'polite');
   line.append(text, bar);
   updBox = { v: u.new, now, text, bar, asked: false };
-  newsBox(T(`Jest nowa wersja ${u.new}`), `${u.version} → ${u.new}`, all, (shut) => { later.onclick = shut; return [line, later, now]; }, () => { updBox = null; });
+  updBox.shut = newsBox(T(`Jest nowa wersja ${u.new}`), `${u.version} → ${u.new}`, all, (shut) => { later.onclick = shut; return [line, later, now]; }, () => { updBox = null; }).shut;
   paintUpd(updLast);
   let list = [];
   try { list = newsList(await P.appCall('updNews', {}), u.version); } catch (e) {}
@@ -1483,7 +1554,7 @@ async function askUpdate() {
 /** Samo okno pokazuje się raz na wersję i tylko, gdy ktoś patrzy na program. */
 function offerUpd() {
   const u = updLast;
-  if (!u || !u.new || !['found', 'downloading', 'ready'].includes(u.state) || document.hidden) return;
+  if (!u || !u.new || !['found', 'downloading', 'ready'].includes(u.state) || document.hidden || recapLast) return;
   let seen = '';
   try { seen = localStorage.getItem('mb-upd'); } catch (e) {}
   if (updAsked ? !updBox : seen !== u.new) showUpd();
@@ -2160,7 +2231,7 @@ async function boot() {
   P.subscribe((ev) => {
     if (ev.kind === 'browser') { if (restored) takeBrowser(); } else if (ev.kind === 'incoming' && ev.data && ev.data.text) {
       if (enqueue(ev.data.text, true)) { toast('Złapałem link ze schowka', 'ok'); run(); }
-    } else if (ev.kind === 'update') onUpdate(ev.data); else if (ev.kind === 'log' && ev.data) log(ev.data.type || 'info', ev.data.text || '');
+    } else if (ev.kind === 'update') onUpdate(ev.data); else if (ev.kind === 'recap') onRecap(ev.data); else if (ev.kind === 'log' && ev.data) log(ev.data.type || 'info', ev.data.text || '');
   });
 
   log('info', 'MegaBypass gotowy');
@@ -2171,6 +2242,7 @@ async function boot() {
   if (P.name === 'app') takeBrowser(); // przyszły, zanim panel wstał
   if (goOn) run();
   pxSmart();
+  recapDo('').then(onRecap); // skończyło się, gdy nikt nie patrzył
   setInterval(ping, 15000);
   setInterval(pollDownloads, 1000);
 }

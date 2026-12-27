@@ -112,7 +112,7 @@ impl Job {
 struct S { jobs: Vec<Arc<Job>>, finished: VecDeque<J>, seq: i64, done: i64, paused: bool, closing: bool }
 #[derive(Default)]
 pub struct Add { pub url: String, pub dir: String, pub series: String, pub skip: Vec<i64>, pub stream: Option<Film>, pub title: String, pub num: i64, pub start: i64, pub fmt: String, pub quality: String }
-pub struct Films { browser: Arc<dyn Browser>, pub episodes: Episodes, s: Mutex<S>, path: PathBuf, downloads: String, pub slow: OnceLock<Box<dyn Fn(&str) -> String + Send + Sync>>, adding: Mutex<()>, resetting: AtomicBool }
+pub struct Films { browser: Arc<dyn Browser>, pub episodes: Episodes, s: Mutex<S>, path: PathBuf, downloads: String, pub slow: OnceLock<Box<dyn Fn(&str) -> String + Send + Sync>>, adding: Mutex<()>, resetting: AtomicBool, pub recap: OnceLock<Arc<crate::recap::Recap>> }
 
 pub fn site(vid: &str) -> &'static str { if vid.starts_with("vk") { "VK" } else { hosts::site(vid).unwrap_or("CDA") } }
 /// Link -> (id, adres dla yt-dlp). Id z VK zaczyna się od "vk", z CDA od cyfry, reszta np. "dood-kod".
@@ -134,7 +134,7 @@ fn job_id(vid: &str, fmt: &str, quality: &str) -> String { if (fmt, quality) == 
 
 impl Films {
     pub fn new(data: &std::path::Path, downloads: String, browser: Arc<dyn Browser>, paused: bool) -> Arc<Films> {
-        let f = Arc::new(Films { browser, episodes: Default::default(), s: Default::default(), path: data.join("cda_kolejka.json"), downloads, slow: OnceLock::new(), adding: Mutex::new(()), resetting: AtomicBool::new(false) });
+        let f = Arc::new(Films { browser, episodes: Default::default(), s: Default::default(), path: data.join("cda_kolejka.json"), downloads, slow: OnceLock::new(), adding: Mutex::new(()), resetting: AtomicBool::new(false), recap: OnceLock::new() });
         for j in load_json(&f.path).as_ref().and_then(J::as_array).into_iter().flatten() { // niedokończone z poprzedniego razu
             if js(j, "id").is_empty() || js(j, "url").is_empty() || js(j, "dir").is_empty() { continue }
             f.push(js(j, "id"), js(j, "url"), js(j, "dir"), js(j, "series"), ji(j, "num"), hosts::clean_stream(&j["stream"]), js(j, "title"), js(j, "fmt"), js(j, "quality"));
@@ -368,6 +368,9 @@ impl Films {
             let text = log.iter().cloned().collect::<Vec<_>>().join("\n");
             let error = if ok { String::new() } else if !reason.is_empty() { reason } else { why(&text, site(&job.vid), caught, via) };
             self.episodes.release(&job.dir, &job.series, job.num);
+            if let Some(r) = self.recap.get() {
+                if ok { r.again(&job.id); r.file(so::kind_of(&path), file_size(&path), site(&job.vid)) } else { r.fail(&job.id, &name, &error, site(&job.vid)) }
+            }
             let mut s = lock(&self.s);
             if let Some(i) = s.jobs.iter().position(|j| Arc::ptr_eq(j, job)) {
                 s.jobs.remove(i);

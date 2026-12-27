@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.6
+- ✨ **Download summary.** When everything is finished, you see how many files, photos and videos there were, how long it took, which sites they came from and what could not be downloaded. The program doesn't pop up because of it: the summary waits until you open the window.
+- ⚡ **Updates wait for the summary.** The program won't update until you close it. The numbers also survive a restart.
+
 ## 2.1.5
 - 🔧 **Video previews are no longer black.** The preview used the first frame, and many videos start with a black screen. Now it looks for the first bright one.
 - ⚡ **The preview moves along with the download.** It used to stay on one picture the whole time. Now every dozen seconds or so it shows a later part of the video.

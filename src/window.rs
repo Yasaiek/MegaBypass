@@ -364,10 +364,10 @@ impl Win {
         self.upd_left.set(self.upd_left.get() - 1);
         if self.upd_left.get() <= 0 { self.upd_left.set(720); up.check(s.on("update")) }
         // sam instaluję dopiero po 3 minutach spokoju: okno schowane i nic się nie pobiera
-        if !s.on("update") || !up.may_auto() || self.shown() || !self.core.idle() { self.calm.set(0); return }
+        if !s.on("update") || !up.may_auto() || self.shown() || !self.core.idle() || self.core.recap.waiting() { self.calm.set(0); return }
         self.view(Page::Panel, |v| { let _ = v.evaluate_script_with_callback("typeof running === 'undefined' || !!running", |r| run(move |w| {
             w.calm.set(if r == "false" { w.calm.get() + 1 } else { 0 });
-            if w.calm.get() >= 6 && !w.shown() && w.core.idle() { w.update_now() }
+            if w.calm.get() >= 6 && !w.shown() && w.core.idle() && !w.core.recap.waiting() { w.update_now() }
         })); });
     }
     pub fn update_state(&self, s: J) {
@@ -377,6 +377,7 @@ impl Win {
         if state == "ready" && self.core.want_update.load(SeqCst) { self.update_now() }
     }
     pub fn update_now(&self) {
+        if self.core.recap.waiting() { return self.core.want_update.store(true, SeqCst) } // najpierw ktoś musi zobaczyć, co się pobrało
         if self.quitting.get() || self.updating.replace(true) { return }
         self.core.want_update.store(false, SeqCst);
         let core = self.core.clone();

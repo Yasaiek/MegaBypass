@@ -1,5 +1,5 @@
 //! Część programu bez okna: ustawienia, języki, polecenia z panelu. Okno jest w window.rs.
-use crate::{films::{self, root, Films}, hosts::{self, Browser}, mega::{Engine, Refill}, proxy::{self, Tester}, server::Links, slow::Slow, thumbs, update::{self, Updater, VERSION}, util::*, web::{self, Web}, window::{self, Win}};
+use crate::{films::{self, root, Films}, hosts::{self, Browser}, mega::{Engine, Refill}, proxy::{self, Tester}, recap::Recap, server::Links, slow::Slow, thumbs, update::{self, Updater, VERSION}, util::*, web::{self, Web}, window::{self, Win}};
 use include_dir::{include_dir, Dir};
 use serde_json::{json, Map};
 use std::{path::{Path, PathBuf}, sync::{Arc, Mutex, atomic::Ordering::SeqCst}};
@@ -56,7 +56,7 @@ fn set_autostart(on: bool) -> std::io::Result<()> {
     match key.delete_value(APP_ID) { Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()), r => r }
 }
 
-pub struct Core { pub settings: Arc<Settings>, pub data: PathBuf, pub mega: Arc<Engine>, pub films: Arc<Films>, pub links: Arc<Links>, pub proxy: Arc<Tester>, pub web: Arc<Web>, pub updater: Arc<Updater>, pub hidden_start: bool, pub want_update: std::sync::atomic::AtomicBool, updated_from: Mutex<String>, lang: Mutex<(String, J)> }
+pub struct Core { pub settings: Arc<Settings>, pub data: PathBuf, pub mega: Arc<Engine>, pub films: Arc<Films>, pub links: Arc<Links>, pub proxy: Arc<Tester>, pub web: Arc<Web>, pub recap: Arc<Recap>, pub updater: Arc<Updater>, pub hidden_start: bool, pub want_update: std::sync::atomic::AtomicBool, updated_from: Mutex<String>, lang: Mutex<(String, J)> }
 
 pub fn emit(kind: &str, data: J) { window::event(kind, data) }
 
@@ -75,6 +75,11 @@ impl Core {
         if held.contains("mega") { mega.pause() }
         let links = Links::start(port, settings.clone(), Box::new(emit));
         let films = Films::new(&data, downloads, links.clone(), held.contains("films"));
+        let recap = Recap::new(&data, Box::new(|s| emit("recap", s)));
+        let _ = mega.recap.set(recap.clone());
+        let _ = films.recap.set(recap.clone());
+        let (m, f, r) = (mega.clone(), films.clone(), recap.clone());
+        spawn(move || loop { nap(1.0); r.tick(!m.empty() || !f.empty(), m.busy() || !f.empty() && !f.paused()) });
         let slow = Slow::new();
         for s in [&mega.slow, &films.slow] { let w = slow.clone(); let _ = s.set(Box::new(move |id| w.why(id))); }
         let (m, f) = (mega.clone(), films.clone());
@@ -94,11 +99,11 @@ impl Core {
         let (w, late) = (web.clone(), proxy.unshared());
         if !late.is_empty() { spawn(move || for p in late { if !w.has(&p) { w.learn(&p); nap(0.1) } }) }
         mega.run();
-        Arc::new(Core { proxy, web, settings, data, mega, films, links, updater, hidden_start, want_update: Default::default(), updated_from: Default::default(), lang: Mutex::new(lang) })
+        Arc::new(Core { proxy, web, recap, settings, data, mega, films, links, updater, hidden_start, want_update: Default::default(), updated_from: Default::default(), lang: Mutex::new(lang) })
     }
     /// Tekst w wybranym języku.
     pub fn tr(&self, text: &str) -> String { lock(&self.lang).1.get(text).and_then(J::as_str).unwrap_or(text).into() }
-    pub fn close(&self) { self.proxy.keep(); self.proxy.stop(); self.web.close(); self.films.close(); self.links.close(); self.mega.close() }
+    pub fn close(&self) { self.proxy.keep(); self.proxy.stop(); self.web.close(); self.films.close(); self.links.close(); self.mega.close(); self.recap.save() }
     /// Przed instalacją nowej wersji wszystko staje i zapisuje postęp. Zwraca, co było już wstrzymane.
     pub fn hold(&self) -> (bool, bool) {
         let was = (self.mega.paused(), self.films.paused());
@@ -176,7 +181,11 @@ impl Core {
                 w.retitle();
                 json!({"code": l.0, "dict": l.1})
             }
-            "bridge" => return later(Box::new(move || me.mega.request(if js(&a, "path").is_empty() { "/ping" } else { js(&a, "path") }, js(&a, "method"), js(&a, "body")))),
+            "bridge" => return later(Box::new(move || {
+                let r = me.mega.request(if js(&a, "path").is_empty() { "/ping" } else { js(&a, "path") }, js(&a, "method"), js(&a, "body"));
+                if js(&a, "path").starts_with("/reset") { me.recap.forget() }
+                r
+            })),
             "cdaAdd" => return later(Box::new(move || me.films.add(films::Add { url: js(&a, "url").into(), dir: js(&a, "dir").into(), series: js(&a, "series").into(), skip: jnums(&a, "skip"), stream: hosts::clean_stream(&a["stream"]), title: js(&a, "title").into(), num: ji(&a, "num"), start: ji(&a, "start"), fmt: js(&a, "fmt").into(), quality: js(&a, "quality").into() }))),
             "ytList" => return later(Box::new(move || films::playlist(js(&a, "url")))),
             "browserTake" => json!(self.links.take()),
@@ -199,6 +208,16 @@ impl Core {
             "news" => json!({"en": include_str!("../CHANGELOG.md"), "pl": include_str!("../CHANGELOG.pl.md")}),
             "cdaPause" => return later(Box::new(move || me.films.pause(jb(&a, "on")))),
             "cdaReset" => return later(Box::new(move || me.films.reset())),
+            "recap" => { // podsumowanie pobierania
+                match js(&a, "do") {
+                    "busy" => self.recap.panel(jb(&a, "on")),
+                    "fail" => self.recap.fail(js(&a, "key"), js(&a, "name"), js(&a, "why"), ""),
+                    "again" => self.recap.again(js(&a, "key")),
+                    "close" => if self.recap.close(a["end"].as_f64().unwrap_or(0.0)) && self.want_update.load(SeqCst) && self.updater.is() == "ready" { window::run(|w| w.update_now()) }, // kliknął aktualizację, a ona czekała
+                    _ => {}
+                }
+                self.recap.state()
+            }
             "proxyInfo" => self.proxy.config(),
             "proxySave" => self.proxy.remember(&a),
             "proxyFiles" => { let t = self.tr("Listy proxy"); return window::run(move |w| { let r = w.pick_files(from, &t); window::reply(from, id, r.map_or(J::Null, |p| proxy::read_files(&p))) }) }

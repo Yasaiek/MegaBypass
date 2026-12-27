@@ -2,6 +2,10 @@
 
 Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG.md.
 
+## 2.1.6
+- ✨ **Podsumowanie pobierania.** Gdy wszystko się skończy, zobaczysz, ile było plików, zdjęć i filmów, ile to trwało, z jakich stron i czego nie udało się pobrać. Program sam przez to nie wyskakuje: podsumowanie czeka, aż go otworzysz.
+- ⚡ **Aktualizacja czeka na podsumowanie.** Program nie zaktualizuje się, dopóki go nie zamkniesz. Liczby zostają też po ponownym uruchomieniu.
+
 ## 2.1.5
 - 🔧 **Podgląd filmu nie jest już czarny.** Brał pierwszą klatkę, a wiele filmów zaczyna się od czarnego ekranu. Teraz szuka pierwszej jasnej.
 - ⚡ **Podgląd idzie do przodu razem z pobieraniem.** Wcześniej przez cały czas stał na jednym obrazku. Teraz co kilkanaście sekund pokazuje dalszy fragment filmu.
