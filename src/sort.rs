@@ -132,6 +132,9 @@ pub fn move_file(src: &str, dst: &str) -> io::Result<()> {
 struct Counters { next: HashMap<String, i64>, migrated: HashSet<String> }
 fn counters() -> &'static Mutex<Counters> { static C: OnceLock<Mutex<Counters>> = OnceLock::new(); C.get_or_init(Default::default) }
 
+/// Folder usunięty razem z linkiem zaczyna numery od nowa.
+pub fn forget_gone() { lock(counters()).next.retain(|p, _| is_dir(p)) }
+
 fn number(s: &str) -> Option<i64> { if (1..=9).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit()) { s.parse().ok() } else { None } }
 fn stem_number(name: &str) -> i64 { number(split_ext(name).0).unwrap_or(-1) }
 fn dirs(p: &str) -> Vec<String> { names(p).into_iter().filter(|n| is_dir(&join(p, n))).collect() }
@@ -279,7 +282,7 @@ pub fn finish_series(j: &mut Layout, episode_of: &dyn Fn(&str, &str) -> i64, bus
                 name = format!("{series} odc. {}{tail}", stems[s]);
             } else if stems.len() == 1 && ext_of(&name) != "txt" { name = format!("{series} odc. {}.{}", j.first, ext_of(&name)) }
         }
-        put_named(&f, &base, &name)?;
+        moved(&put_named(&f, &base, &name)?);
     }
     delete_tree(&j.staging);
     rmdir(dir_name(&j.staging));

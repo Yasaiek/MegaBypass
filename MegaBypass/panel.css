@@ -701,3 +701,14 @@ body.nolinks .qhead #clear, body.nolinks #counter { display: none; }
 .set select { flex: none; min-width: 112px; padding: 9px 12px; font: inherit; font-size: 14px; color: var(--text); background: var(--card2); border: 1px solid var(--line); border-radius: 12px; cursor: pointer; } .set select option { background: var(--card); }
 #paceNote { margin: 0 0 12px; font-size: 13px; }
 #xmas { display: contents; } /* lampki i śnieg nie zabierają miejsca na dole okna */
+
+/* zatrzymanie jednego linku */
+#list li > .acts { display: none; }
+#list li[data-acts] { grid-template-columns: 38px minmax(0, 1fr) auto auto auto; }
+#list li[data-acts] > .acts { display: flex; gap: 2px; grid-area: 1 / 4 / span 2; } #list li[data-p] > .fold { grid-column: 5; }
+.acts button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 11px; background: none; color: var(--dim); } .acts button:hover { background: var(--card3); color: var(--text); }
+.acts svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .acts .hold svg { stroke-width: 2.6; }
+.acts .drop:hover { background: rgba(248, 113, 113, .15); color: var(--err); } [data-held] > .acts .hold { color: var(--accent); background: rgba(var(--acc-rgb), .16); } [data-held] > .acts .hold svg { fill: currentColor; stroke-width: 1.6; }
+#list li[data-held] > .brief { display: block; grid-area: 2 / 2; align-self: start; color: var(--warn); font-size: 12.5px; font-variant-numeric: tabular-nums; } #list li[data-held][data-p] > .from { display: none !important; }
+#list li[data-held] .track i { background: var(--dim); } #list li[data-p="one"][data-held] .prog { display: block; } #list li[data-p="one"][data-held] .kinds { display: none; } #list li[data-held] > .files:empty { display: none; }
+.sure .primary.warn { background: var(--err); border-color: var(--err); color: #1a1b1e; box-shadow: none; }

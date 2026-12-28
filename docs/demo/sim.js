@@ -12,16 +12,16 @@
   const add = (name, files) => { const j = { id: 'd' + seq++, name, state: 'run', number: 0, photos: 0, videos: 0, removed: 0, series: null, from: 0, to: 0, error: '', files: files.map(([n, size, done]) => ({ id: seq++, name: n, size, done: done || 0, v: (6 + Math.random() * 9) * M })) }; jobs.push(j); return j; };
   add(PL ? 'Wakacje 2026' : 'Holiday 2026', [[PL ? 'klif o zachodzie.mp4' : 'cliff at sunset.mp4', 1.4 * G, 0.61 * G], [PL ? 'prom.mkv' : 'ferry.mkv', 820 * M, 700 * M], ['IMG_2041.jpg', 9 * M, 2 * M]]);
   jobs[0].base = { got: [24, 13, 1], all: [30, 21, 2], bytes: [6.2 * G, 8.3 * G] }; // tyle już było w tym folderze
-  const sumOf = (j) => { const b = j.base || { got: [0, 0, 0], all: [0, 0, 0], bytes: [0, 0] }, k = (f) => (/jpg$/.test(f.name) ? 0 : /(mp4|mkv)$/.test(f.name) ? 1 : 2), got = [...b.got], all = [...b.all]; for (const f of j.files) { all[k(f)]++; if (f.done >= f.size) got[k(f)]++; } const o = (x, n) => ({ photos: x[0], videos: x[1], other: x[2], bytes: n }); return { got: o(got, b.bytes[0] + j.files.reduce((s, f) => s + f.done, 0)), all: o(all, b.bytes[1] + j.files.reduce((s, f) => s + f.size, 0)), bps: paused || j.state !== 'run' ? 0 : j.files.reduce((s, f) => s + (f.done < f.size ? f.v : 0), 0) * wave() }; };
+  const sumOf = (j) => { const b = j.base || { got: [0, 0, 0], all: [0, 0, 0], bytes: [0, 0] }, k = (f) => (/jpg$/.test(f.name) ? 0 : /(mp4|mkv)$/.test(f.name) ? 1 : 2), got = [...b.got], all = [...b.all]; for (const f of j.files) { all[k(f)]++; if (f.done >= f.size) got[k(f)]++; } const o = (x, n) => ({ photos: x[0], videos: x[1], other: x[2], bytes: n }); return { got: o(got, b.bytes[0] + j.files.reduce((s, f) => s + f.done, 0)), all: o(all, b.bytes[1] + j.files.reduce((s, f) => s + f.size, 0)), bps: paused || j.held || j.state !== 'run' ? 0 : j.files.reduce((s, f) => s + (f.done < f.size ? f.v : 0), 0) * wave() }; };
   add(PL ? 'Projekt.zip' : 'Project.zip', [[PL ? 'Projekt.zip' : 'Project.zip', 360 * M, 40 * M]]);
   setInterval(() => {
     if (paused) return;
-    for (const j of jobs.filter((x) => x.state === 'run')) {
+    for (const j of jobs.filter((x) => x.state === 'run' && !x.held)) {
       for (const f of j.files) if (f.done < f.size) { f.v = Math.max(2 * M, Math.min(19 * M, f.v + (Math.random() - 0.5) * 3 * M)); f.done = Math.min(f.size, f.done + f.v); if (f.done >= f.size) { stats.done++; if (/jpg$/.test(f.name)) { stats.photos++; j.photos++; } else { stats.videos++; j.videos++; } } }
       if (j.files.every((f) => f.done >= f.size)) { j.state = 'sorted'; j.number = jobs.filter((x) => x.number).length + 1; }
     }
     if (!jobs.some((j) => j.state === 'run')) add((PL ? 'Archiwum ' : 'Archive ') + jobs.length, [[PL ? 'część 1.mp4' : 'part 1.mp4', 640 * M], [PL ? 'część 2.mp4' : 'part 2.mp4', 710 * M]]);
-    for (const c of [...cda.items]) { c.done = Math.min(c.size, c.done + c.speed); if (c.done >= c.size && (c.conv = (c.conv || 0) + 9) < 100) { c.speed = 0; c.left = Math.ceil((100 - c.conv) / 9); c.will = (c.fmt === 'mp3' ? 12 : 290) * M; } else if (c.done >= c.size) { cda.items.splice(cda.items.indexOf(c), 1); cda.done++; cda.finished.push({ seq: seq++, id: c.id.slice(3), url: '', name: c.name, named: true, ok: true, path: `${dir}\\${c.site}\\${c.name}.mp4`, error: '', site: c.site, retry: '' }); } }
+    for (const c of cda.items.filter((x) => !x.held)) { c.done = Math.min(c.size, c.done + c.speed); if (c.done >= c.size && (c.conv = (c.conv || 0) + 9) < 100) { c.speed = 0; c.left = Math.ceil((100 - c.conv) / 9); c.will = (c.fmt === 'mp3' ? 12 : 290) * M; } else if (c.done >= c.size) { cda.items.splice(cda.items.indexOf(c), 1); cda.done++; cda.finished.push({ seq: seq++, id: c.id.slice(3), url: '', name: c.name, named: true, ok: true, path: `${dir}\\${c.site}\\${c.name}.mp4`, error: '', site: c.site, retry: '' }); } }
   }, 1000);
   const wave = () => [0.02, 0.12, 0.32, 0.8, 1.7][Math.floor(Date.now() / 9000) % 5]; // żeby w demo było widać wszystkie zwierzaki
   const sz = (b) => (b >= M ? (b / M).toFixed(1) + ' MB/s' : Math.round(b / 1024) + ' KB/s');
@@ -29,6 +29,7 @@
     const p = path.split('?')[0];
     if (p === '/ping') return { ok: true, defaultPath: dir };
     if (p === '/smartproxy') return { ok: true, enabled: smart, count: 0 };
+    if (p === '/hold' || p === '/drop') { const ids = (opts.body || '').split('\n'); for (const x of jobs.filter((x) => ids.includes(x.id))) { if (p === '/hold') x.held = /on=1/.test(path); else jobs.splice(jobs.indexOf(x), 1); } return { ok: true, removed: 1, left: 0 }; }
     if (p === '/control') { paused = /pause/.test(path); return { ok: true }; }
     if (p === '/peek') { // przykładowy folder do okna wyboru
       const v = PL ? ['zachód słońca', 'rejs promem', 'spacer po klifie', 'ognisko', 'dron nad zatoką', 'targ rybny', 'nurkowanie', 'burza', 'droga na szczyt'] : ['sunset', 'ferry trip', 'cliff walk', 'bonfire', 'drone over the bay', 'fish market', 'diving', 'storm', 'way to the top'];
@@ -39,7 +40,7 @@
     if (p === '/add') { const j = add('Film z linku', [['Film z linku.mp4', 480 * M]]); return { ok: true, jobs: [j.id] }; }
     if (p === '/rename') { const a = new URLSearchParams(path.split('?')[1]), at = a.get('path'); return { ok: true, place: a.get('name') ? at.replace(/[^\\]+$/, () => a.get('name')) : at }; }
     if (p === '/downloads') {
-      const live = jobs.filter((j) => j.state === 'run').flatMap((j) => j.files).filter((f) => f.done < f.size);
+      const live = jobs.filter((j) => j.state === 'run' && !j.held).flatMap((j) => j.files).filter((f) => f.done < f.size);
       const sum = live.reduce((s, f) => s + f.v, 0) * wave(), left = live.reduce((s, f) => s + f.size - f.done, 0), t = Math.round(left / (sum || 1));
       return { ok: true, paused, speed: paused ? '' : sz(sum), eta: `0:${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`, waiting: 0, preparing: 0, prepping: 0, errors: 0, stats, pace: { auto: true, level: 5 }, left: jobs.map(sumOf).reduce((a, x) => ({ files: a.files + ['photos', 'videos', 'other'].reduce((b, k) => b + x.all[k] - x.got[k], 0), photos: a.photos + x.all.photos - x.got.photos, videos: a.videos + x.all.videos - x.got.videos, bytes: a.bytes + x.all.bytes - x.got.bytes, part: a.part }), { files: 0, photos: 0, videos: 0, bytes: 0, part: live.reduce((b, f) => b + f.done, 0) }), skipped: { total: 0, dead: 0 }, notices: [], recent: [],
         items: live.map((f) => ({ id: f.id, job: jobs.find((j) => j.files.includes(f)).id, name: f.name, size: f.size, done: f.done, state: paused ? 'pause' : 'run', speed: sz(f.v * wave()), file: '' })), jobs: jobs.map((x) => { const { files, base, ...j } = x; return { ...j, ...sumOf(x) }; }) };
@@ -67,8 +68,9 @@
       const code = a.code !== 'auto' && LANGS[a.code] ? a.code : LANGS[(navigator.language || 'en').slice(0, 2)] ? navigator.language.slice(0, 2) : 'en';
       return { code, dict: code === 'pl' ? {} : await (await fetch(`lang/${code}.json`)).json() };
     }
-    if (m === 'update') return { state: 'latest', version: '2.5.0', new: '', pct: 0, error: '' };
+    if (m === 'update') return { state: 'latest', version: '2.6.0', new: '', pct: 0, error: '' };
     if (m === 'counts') { const g = jobs.map((x) => sumOf(x).got), t = (k) => g.reduce((a, x) => a + x[k], 0), n = { photos: t('photos'), videos: t('videos'), files: t('photos') + t('videos') + t('other'), bytes: jobs.reduce((a, x) => a + (x.base ? x.base.bytes[0] : 0) + x.files.reduce((b, f) => b + (f.done >= f.size ? f.size : 0), 0), 0) }; return { now: { ...n, links: 3 + jobs.filter((x) => x.state !== 'run').length }, all: { files: 1893 + n.files, photos: 1512 + n.photos, videos: 341 + n.videos, bytes: 412 * G + n.bytes } }; }
+    if (m === 'cdaHold' || m === 'cdaDrop') { const x = cda.items.find((i) => i.id === 'cda' + a.id); if (x && m === 'cdaHold') { x.held = a.on; x.state = a.on ? 'pause' : 'run'; } else if (x) cda.items.splice(cda.items.indexOf(x), 1); return { ok: !!x, left: 0 }; }
     if (m === 'cdaState') return { ...cda, zen: false, ext: { on: true, list: [{ name: 'Chrome', 'version': '1.7.0', want: '1.7.0', fox: false, old: false }] } };
     if (m === 'news') { const get = (f) => fetch(f).then((r) => (r.ok ? r.text() : '')).catch(() => ''); return { en: await get('changelog.md'), pl: await get('changelog.pl.md') }; }
     if (m === 'ytList') return { ok: true, urls: ['aqz-KE-bpKQ', 'eRsGyueVLvQ', 'R6MlUcmOul8'].map((x) => 'https://www.youtube.com/watch?v=' + x) };

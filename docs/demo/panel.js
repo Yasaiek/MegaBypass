@@ -109,7 +109,7 @@ function rowFor(it) {
   const chip = document.createElement('span'); chip.className = 'chip';
   const from = document.createElement('div'); from.className = 'from';
   const msg = document.createElement('div'); msg.className = 'msg';
-  li.append(ico, src, chip, from, msg, ...foldParts(it, li));
+  li.append(ico, src, chip, from, msg, stopParts(it), ...foldParts(it, li));
   rows.set(it.id, li);
   const list = $('list');
   const idx = items.indexOf(it);
@@ -1144,13 +1144,13 @@ function guessNum(it) {
 function withCda(j, c) {
   if (!c) return j;
   cdaShown = c.items.length > 0;
-  const now = c.items.filter((d) => d.state !== 'wait');
+  const now = c.items.filter((d) => d.state !== 'wait' && !d.held), held = c.items.filter((d) => d.held).length;
   const bps = now.reduce((s, d) => s + (d.state === 'run' ? d.speed : 0), 0);
   const st = j.stats || {};
   return {
     ...j,
     items: [...(j.items || []), ...now.map((d) => ({ ...d, speed: d.state === 'run' && d.speed ? `${d.site} · ${fmtSpeed(d.speed)}` : d.site }))],
-    waiting: (j.waiting || 0) + c.items.length - now.length,
+    waiting: (j.waiting || 0) + c.items.length - now.length - held,
     speed: bps ? [realText(j.speed), 'filmy ' + fmtSpeed(bps)].filter(Boolean).join(' + ') : j.speed,
     stats: { ...st, done: (st.done || 0) + c.done, videos: (st.videos || 0) + c.done, mp4: (st.mp4 || 0) + c.done },
     paused: j.paused || c.paused,

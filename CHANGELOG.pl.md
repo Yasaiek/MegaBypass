@@ -2,6 +2,11 @@
 
 Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG.md.
 
+## 2.6.0
+- ✨ **Każdy link ma swój przycisk zatrzymania.** Zatrzymujesz jeden, a reszta pobiera się dalej. Potem wznawiasz go od tego samego miejsca, także po ponownym włączeniu programu.
+- ✨ **Zatrzymaj i usuń pliki.** Przycisk z koszem przy linku zatrzymuje go i usuwa wszystko, co z niego się pobrało. Program najpierw zapyta, a inne pliki w folderze zostają.
+- 🔧 **Filmy ze stron znów pokazują postęp przy swoim linku.** Procent i pasek były osobno, pod listą.
+
 ## 2.5.0
 - ✨ **Wybierasz, co pobrać z folderu mega.** Zanim pobieranie ruszy, widzisz zawartość folderu z miniaturami, długością filmów i rozmiarem plików i zaznaczasz, co chcesz. Z Shiftem zaznaczysz od razu cały zakres.
 - ✨ **Filmy, zdjęcia i inne pliki są jak w osobnych folderach.** Możesz je sortować po długości, rozmiarze, dacie albo nazwie.

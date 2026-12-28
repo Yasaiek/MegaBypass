@@ -40,6 +40,7 @@ Skracacze i pasty (linkvertise, work.ink, rentry, pastebin i inne) idą przez by
 
 - **Własny silnik mega** – kilka połączeń na plik, wznawianie po ponownym uruchomieniu, ponawianie po błędach i sprawdzanie każdego gotowego pliku.
 - **Jakość i format** – film nawet w 4K jako mp4, mkv, webm, mov albo avi, albo sam dźwięk: mp3, m4a, opus, ogg, flac, wav. Czego strona nie ma, program zamieni sam na Twoim komputerze i pokaże procent, ile czasu zostało i ile zajmie gotowy plik.
+- **Zatrzymujesz każdy link osobno** – reszta pobiera się dalej, a wznowiony rusza od tego samego miejsca. Drugi przycisk zatrzymuje link i usuwa jego pliki.
 - **Wybierasz pliki przed pobraniem** – widzisz zawartość folderu mega z miniaturami i długością filmów, sortujesz ją i zaznaczasz, co chcesz.
 - **Widać, ile zostało** – przy każdym linku jest, ile zdjęć, filmów i innych plików już masz, a ile zostało. Liczbę plików pobieranych naraz dobiera program albo Ty.
 - **Pliki ułożone po Twojemu** – cztery osobne opcje: folder na każdy link, zdjęcia i filmy osobno, nazwy 1, 2, 3…, usuwanie reszty. Albo żadna. Dla linków, które program złapie sam, może też pytać o nazwę folderu.

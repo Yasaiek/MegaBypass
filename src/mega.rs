@@ -10,6 +10,8 @@ use std::{collections::{HashMap, HashSet, VecDeque}, fs::File as Fs, io::{Read, 
 
 #[path = "peek.rs"]
 mod peek;
+#[path = "stop.rs"]
+mod stop;
 use peek::{Item, Look};
 
 const EXTRA: usize = 4; // o tyle małych plików więcej niż dużych, gdy liczbę dobiera program
@@ -126,17 +128,19 @@ pub fn file_mac(path: &str, size: u64, key: &[u8], nonce: &[u8; 8], alive: &dyn 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum St { Wait, Run, Err, Done, Skip }
 struct FileM { state: St, error: String, note: String, tries: usize, damaged: u32, retry: Option<Instant>, speed: f64, marks: VecDeque<(Instant, u64)> }
-pub struct File { pub id: i64, rel: String, size: u64, key: Vec<u8>, node: String, path: String, done: AtomicU64, live: AtomicBool, cancel: AtomicBool, m: Mutex<FileM> }
+pub struct File { pub id: i64, rel: String, size: u64, key: Vec<u8>, node: String, path: String, done: AtomicU64, live: AtomicBool, cancel: AtomicBool, hold: AtomicBool, m: Mutex<FileM> }
 impl File {
     fn new(id: i64, rel: String, size: u64, key: Vec<u8>, node: String, path: String, state: St) -> Arc<File> {
-        Arc::new(File { id, rel, size, key, node, path, done: AtomicU64::new(if state == St::Done { size } else { 0 }), live: AtomicBool::new(false), cancel: AtomicBool::new(false),
+        Arc::new(File { id, rel, size, key, node, path, done: AtomicU64::new(if state == St::Done { size } else { 0 }), live: AtomicBool::new(false), cancel: AtomicBool::new(false), hold: AtomicBool::new(false),
             m: Mutex::new(FileM { state, error: String::new(), note: String::new(), tries: 0, damaged: 0, retry: None, speed: 0.0, marks: VecDeque::new() }) })
     }
     fn state(&self) -> St { lock(&self.m).state }
     fn set_note(&self, s: &str) { let mut m = lock(&self.m); if m.note != s { m.note = s.into() } }
 }
 struct JobM { files: Vec<Arc<File>>, ready: bool, state: String, error: String, dead: i64, busy: bool, ended: Option<Instant>, retry: Option<Instant>, tries: u32 }
-pub struct Job { id: String, link: String, base: String, staging: String, sort: Vec<String>, series: String, ep: i64, number: Arc<AtomicI64>, only: HashSet<String>, m: Mutex<JobM>, lay: Mutex<Layout> }
+pub struct Job { id: String, link: String, base: String, staging: String, sort: Vec<String>, series: String, ep: i64, number: Arc<AtomicI64>, only: HashSet<String>, m: Mutex<JobM>, lay: Mutex<Layout>,
+    /// Zatrzymany sam ten link. group: linki dodane razem, out: gotowe pliki zapisane przez ten link, old: część z nich zapisała starsza wersja, która ich nie spisywała.
+    held: AtomicBool, group: Mutex<String>, out: Mutex<Vec<(String, u64)>>, old: AtomicBool }
 /// only: numery plików wybranych z linku; puste = wszystkie.
 pub struct NewJob { pub only: HashSet<String>, pub sort: Vec<String>, pub folder: String, pub series: String, pub ep: i64, pub skip: Vec<i64>, pub names: (String, String), pub formats: HashSet<String>, pub start: i64 }
 impl Job {
@@ -148,7 +152,7 @@ impl Job {
         skip.sort();
         skip.dedup();
         let lay = Layout { base: base.clone(), staging: staging.clone(), folders: on("folders"), folder: n.folder, split: on("split"), rename: on("rename"), clean: on("clean"), names: n.names, formats: n.formats, series: n.series.clone(), ep: n.ep, start: n.start, skip, ..Default::default() };
-        Job { id, link, base, staging, sort, series: n.series, ep: n.ep, number: lay.number.clone(), only: n.only, lay: Mutex::new(lay),
+        Job { id, link, base, staging, sort, series: n.series, ep: n.ep, number: lay.number.clone(), only: n.only, lay: Mutex::new(lay), held: AtomicBool::new(false), group: Mutex::default(), out: Mutex::default(), old: AtomicBool::new(false),
             m: Mutex::new(JobM { files: vec![], ready: false, state: "run".into(), error: String::new(), dead: 0, busy: false, ended: None, retry: None, tries: 0 }) }
     }
     /// Osobny folder tego linku; pusty, gdy takiego nie ma.
@@ -170,7 +174,7 @@ impl Job {
         only.sort();
         let files: Vec<J> = m.files.iter().map(|f| json!([f.rel, f.size, b64_enc(&f.key), f.node, f.path, match f.state() { St::Done => "done", St::Skip => "skip", _ => "wait" }])).collect();
         json!({"id": self.id, "link": self.link, "base": self.base, "sort": self.sort, "folder": l.folder, "names": [l.names.0, l.names.1], "formats": formats, "series": self.series, "ep": self.ep, "skip": l.skip, "start": l.start, "only": only,
-            "ready": m.ready, "number": self.number.load(SeqCst), "photos": l.photos, "videos": l.videos, "removed": l.removed, "dead": m.dead, "missing": missing, "files": files})
+            "ready": m.ready, "number": self.number.load(SeqCst), "photos": l.photos, "videos": l.videos, "removed": l.removed, "dead": m.dead, "missing": missing, "files": files, "state": m.state, "error": m.error, "held": self.held(), "group": *lock(&self.group), "out": *lock(&self.out), "old": self.old.load(SeqCst)})
     }
     fn unpack(r: &J, id: &mut dyn FnMut() -> i64) -> Option<Job> {
         let s = |k: &str| r.get(k)?.as_str().map(String::from);
@@ -191,6 +195,11 @@ impl Job {
                 let state = match f[5].as_str()? { "done" => St::Done, "skip" => St::Skip, _ => St::Wait };
                 m.files.push(File::new(id(), f[0].as_str()?.into(), f[1].as_u64()?, key, f[3].as_str()?.into(), f[4].as_str()?.into(), state));
             }
+            if let Some(st) = s("state").filter(|x| x != "run") { (m.state, m.error, m.ended) = (st, js(r, "error").into(), Some(Instant::now())) }
+            j.held.store(jb(r, "held"), SeqCst);
+            *lock(&j.group) = js(r, "group").into();
+            *lock(&j.out) = jlist(r, "out").iter().filter_map(|x| Some((x[0].as_str()?.into(), x[1].as_u64()?))).collect();
+            j.old.store(jb(r, "old") || r.get("out").is_none() && (l.photos + l.videos > 0 || j.staging.is_empty() && m.files.iter().any(|f| f.state() == St::Done)), SeqCst);
         }
         Some(j)
     }
@@ -294,7 +303,9 @@ impl Engine {
     fn running(&self) -> Vec<Arc<Job>> { self.jobs().into_iter().filter(|j| j.running()).collect() }
     pub fn save(&self) {
         self.dirty.store(false, SeqCst);
-        let rows: Vec<J> = self.running().iter().map(|j| j.pack()).collect();
+        let jobs = self.jobs();
+        let open = open_groups(&jobs); // skończona część linku czeka na resztę: razem się ją usuwa i razem liczy
+        let rows: Vec<J> = jobs.iter().filter(|j| j.running() || matches!(lock(&j.m).state.as_str(), "done" | "sorted") && open.contains(&*lock(&j.group))).map(|j| j.pack()).collect();
         if save(&self.state_file(), &J::Array(rows).to_string()).is_err() { self.dirty.store(true, SeqCst) }
     }
     fn touch(&self) { self.dirty.store(true, SeqCst) }
@@ -496,7 +507,8 @@ impl Engine {
         let refresh = {
             let s = &mut *lock(&self.s);
             s.speed = speed_of(&mut s.marks, self.bytes.load(SeqCst), s.speed);
-            s.jobs.retain(|j| { let m = lock(&j.m); m.state == "run" || m.ended.is_none_or(|t| (now - t).as_secs() < 900) });
+            let open = open_groups(&s.jobs);
+            s.jobs.retain(|j| { let mine = open.contains(&*lock(&j.group)); let m = lock(&j.m); mine || m.state == "run" || m.ended.is_none_or(|t| (now - t).as_secs() < 900) });
             let r = self.proxy_ok.load(SeqCst) && s.proxy_text.contains('#') && s.proxy_at.is_none_or(|t| (now - t).as_secs() > 3600);
             if r { s.proxy_at = Some(now) }
             r
@@ -510,7 +522,7 @@ impl Engine {
         if jobs.iter().filter(|j| { let m = lock(&j.m); !m.ready && m.busy }).count() < 3 {
             for j in &jobs {
                 let mut m = lock(&j.m);
-                if !m.ready && !m.busy && m.retry.is_none_or(|t| now >= t) {
+                if !m.ready && !m.busy && !j.held() && m.state == "run" && m.retry.is_none_or(|t| now >= t) {
                     m.busy = true;
                     let (e, j) = (self.clone(), j.clone());
                     spawn(move || e.resolve(&j));
@@ -519,7 +531,7 @@ impl Engine {
             }
         }
         if self.resume.load(SeqCst) {
-            let list: Vec<(Arc<Job>, Arc<File>)> = jobs.iter().filter(|j| lock(&j.m).ready).flat_map(|j| j.files().into_iter().map(|f| (j.clone(), f))).collect();
+            let list: Vec<(Arc<Job>, Arc<File>)> = jobs.iter().filter(|j| lock(&j.m).ready && !j.held()).flat_map(|j| j.files().into_iter().map(|f| (j.clone(), f))).collect();
             let live = || list.iter().filter(|x| x.1.live.load(SeqCst));
             let (own, limited) = (self.limit.load(SeqCst), lock(&self.s).quota.is_some());
             let (most, most_big) = if own > 0 { (own, own) } else {
@@ -534,7 +546,9 @@ impl Engine {
                 if f.live.load(SeqCst) || f.size > SMALL && big >= most_big { continue }
                 {
                     let mut m = lock(&f.m);
+                    if j.held() { continue }
                     if !(m.state == St::Wait || m.state == St::Err && m.retry.is_none_or(|t| now >= t)) { continue }
+                    f.hold.store(false, SeqCst);
                     f.live.store(true, SeqCst);
                     m.state = St::Run;
                     m.error.clear();
@@ -549,7 +563,7 @@ impl Engine {
         } else { lock(&self.pace).stop() }
         for j in &jobs {
             let mut m = lock(&j.m);
-            if m.ready && !m.busy && m.files.iter().all(|f| !f.live.load(SeqCst) && matches!(f.state(), St::Done | St::Skip)) {
+            if m.state == "run" && m.ready && !m.busy && m.files.iter().all(|f| !f.live.load(SeqCst) && matches!(f.state(), St::Done | St::Skip)) {
                 m.busy = true;
                 let (e, j) = (self.clone(), j.clone());
                 spawn(move || e.finish(&j));
@@ -557,7 +571,7 @@ impl Engine {
         }
     }
     fn finish(&self, job: &Arc<Job>) {
-        let moved = |p: &str| self.moved(p);
+        let moved = |p: &str| { job.made(p); self.moved(p) };
         let r = if !job.series.is_empty() {
             let busy: Vec<i64> = self.running().iter().filter(|j| !Arc::ptr_eq(j, job) && j.ep != 0 && j.base == job.base && j.series.to_lowercase() == job.series.to_lowercase()).map(|j| j.ep).collect();
             so::finish_series(&mut lock(&job.lay), &self.episode_of, &busy, &moved)
@@ -594,7 +608,7 @@ impl Engine {
 
     // ---- jeden plik
     fn file(self: &Eng, job: &Arc<Job>, f: &Arc<File>) {
-        let r = self.download(job, f).and_then(|_| {
+        let r = self.download(job, f).and_then(|fresh| {
             { let mut m = lock(&f.m); m.state = St::Done; m.error.clear() }
             f.done.store(f.size, SeqCst);
             let k = so::kind_of(&f.path);
@@ -607,8 +621,8 @@ impl Engine {
             self.touch();
             if !job.sort.is_empty() && job.series.is_empty() {
                 let new = so::sort_file(&mut lock(&job.lay), &f.path, false, &|b| self.numbers(b))?;
-                if let Some(p) = new { self.moved(&p) }
-            } else if job.staging.is_empty() { self.moved(&f.path) }
+                if let Some(p) = new { job.made(&p); self.moved(&p) }
+            } else if job.staging.is_empty() { if fresh { job.made(&f.path) } self.moved(&f.path) }
             Ok(())
         });
         match r {
@@ -652,12 +666,13 @@ impl Engine {
         s.skip_why = why.into();
         self.touch();
     }
-    fn alive(&self, f: &File) -> R<()> { if self.stopping.load(SeqCst) || f.cancel.load(SeqCst) { Err(E::Stop) } else { Ok(()) } }
+    fn alive(&self, f: &File) -> R<()> { if self.stopping.load(SeqCst) || f.cancel.load(SeqCst) || f.hold.load(SeqCst) { Err(E::Stop) } else { Ok(()) } }
 
-    fn download(self: &Eng, job: &Arc<Job>, f: &Arc<File>) -> R<()> {
+    /// false: taki plik już tu leżał i nic nie pobrałem.
+    fn download(self: &Eng, job: &Arc<Job>, f: &Arc<File>) -> R<bool> {
         self.alive(f)?;
         std::fs::create_dir_all(dir_name(&f.path))?;
-        if is_file(&f.path) && file_size(&f.path) == f.size { return Ok(()) } // już tu jest (np. pobrany tuż przed zamknięciem programu)
+        if is_file(&f.path) && file_size(&f.path) == f.size { return Ok(false) } // już tu jest (np. pobrany tuż przed zamknięciem programu)
         let t = Arc::new(Transfer::new(f.clone(), job.clone()));
         let have = file_size(&t.part);
         if free_space(dir_name(&f.path)).is_some_and(|free| free < f.size.saturating_sub(have) + (50 << 20)) { return Err(E::NoSpace) }
@@ -689,7 +704,7 @@ impl Engine {
         }
         so::move_file(&t.part, &f.path)?;
         let _ = std::fs::remove_file(&t.side);
-        Ok(())
+        Ok(true)
     }
     fn worker(&self, t: &Transfer) {
         let (f, mut seg, mut shy, mut n) = (&t.f, None::<u64>, HashSet::new(), 0u32);
@@ -942,6 +957,8 @@ impl Engine {
             "rename" => self.rename(g("path"), g("name")),
             "peek" => self.peek(body),
             "peekpics" => { let mut l = body.lines(); let link = l.next().unwrap_or(""); self.peek_pics(link, &l.map(String::from).collect::<Vec<_>>()) }
+            "hold" => self.hold_link(body, g("on") == "1"),
+            "drop" => self.drop_link(body),
             "reset" => self.reset(),
             _ => json!({"ok": false, "error": "not found"}),
         }
@@ -961,8 +978,8 @@ impl Engine {
         }
     }
     /// Czy coś się teraz pobiera (wstrzymane się nie liczy: po ponownym starcie zostaje wstrzymane).
-    pub fn empty(&self) -> bool { self.running().is_empty() }
-    pub fn busy(&self) -> bool { self.resume.load(SeqCst) && !self.running().is_empty() }
+    pub fn empty(&self) -> bool { self.running().iter().all(|j| j.held()) }
+    pub fn busy(&self) -> bool { self.resume.load(SeqCst) && !self.empty() }
     fn add(&self, q: &HashMap<String, String>, body: &str) -> J {
         let bad = |s: String| json!({"ok": false, "error": s});
         let g = |k: &str| q.get(k).map_or("", |s| s.trim());
@@ -982,13 +999,15 @@ impl Engine {
         if sort.len() == so::OPTIONS.len() { let _ = so::migrate_old(&base, &|b| self.numbers(b)); }
         if !folder.is_empty() && !sort.iter().any(|o| o == "folders") { sort.push("folders".into()) } // nazwany folder zawsze jest osobny
         let t = local_time();
-        let (mut ids, mut again) = (vec![], 0);
+        let (mut ids, mut again, group) = (vec![], 0, format!("g{}", self.id()));
         let _one = lock(&self.adding);
         for (i, link) in links.iter().enumerate() {
             if let Some(id) = self.same(link) { ids.push(id); again += 1; continue } // ten sam link już się pobiera
             let id = format!("{:04}{:02}{:02}-{:02}{:02}{:02}-{}", t[0], t[1], t[2], t[3], t[4], t[5], self.id());
             let n = NewJob { only: g("only").split(',').filter(|x| !x.is_empty()).map(String::from).collect(), sort: sort.clone(), folder: folder.into(), series: series.into(), ep: eps.get(i).copied().unwrap_or(0), skip: skip.clone(), names: so::names_for(&self.lang.read().unwrap()), formats: so::formats_of(g("del")), start: ints("start").first().copied().unwrap_or(0) };
-            lock(&self.s).jobs.push(Arc::new(Job::new(id.clone(), link.clone(), norm(&base), n)));
+            let job = Job::new(id.clone(), link.clone(), norm(&base), n);
+            if links.len() > 1 { *lock(&job.group) = group.clone() }
+            lock(&self.s).jobs.push(Arc::new(job));
             ids.push(id);
         }
         self.save();
@@ -1019,7 +1038,7 @@ impl Engine {
     fn downloads(&self) -> J {
         let paused = !self.resume.load(SeqCst);
         let jobs = self.jobs();
-        let files: Vec<Arc<File>> = jobs.iter().filter(|j| j.running()).flat_map(|j| j.files()).collect();
+        let files: Vec<Arc<File>> = jobs.iter().filter(|j| j.running() && !j.held()).flat_map(|j| j.files()).collect();
         let owner: HashMap<_, _> = jobs.iter().filter(|j| j.running()).flat_map(|j| j.files().into_iter().map(|f| (f.id, j.id.clone()))).collect();
         let (mut items, mut wait, mut left, mut errors, mut live) = (vec![], 0, 0u64, 0, 0);
         let limited = lock(&self.s).quota.is_some();
@@ -1058,10 +1077,10 @@ impl Engine {
                 if f.live.load(SeqCst) && !paused { bps += fm.speed }
             }
             let sum = |k: [i64; 3], b: u64| json!({"photos": k[0], "videos": k[1], "other": k[2], "bytes": b});
-            json!({"id": j.id, "got": sum(got, have), "all": sum(all, size), "bps": bps.round(), "place": place, "state": m.state, "number": j.number.load(SeqCst), "folder": l.folder, "photos": l.photos, "videos": l.videos, "removed": l.removed, "series": if j.series.is_empty() { J::Null } else { json!(j.series) }, "from": l.first, "to": l.last, "error": m.error,
+            json!({"id": j.id, "got": sum(got, have), "all": sum(all, size), "bps": bps.round(), "place": place, "state": m.state, "held": j.held(), "number": j.number.load(SeqCst), "folder": l.folder, "photos": l.photos, "videos": l.videos, "removed": l.removed, "series": if j.series.is_empty() { J::Null } else { json!(j.series) }, "from": l.first, "to": l.last, "error": m.error,
                 "name": m.files.first().map_or("", |f| f.rel.split('/').next().unwrap_or(""))})
         }).collect();
-        let preparing = jobs.iter().filter(|j| { let m = lock(&j.m); m.state == "run" && !m.ready }).count();
+        let preparing = jobs.iter().filter(|j| { let m = lock(&j.m); m.state == "run" && !m.ready && !j.held() }).count();
         let s = lock(&self.s);
         let speed = if paused || live == 0 { 0.0 } else { s.speed };
         let eta = if speed > 1024.0 && left > 0 { (left as f64 / speed) as u64 } else { 0 };
@@ -1098,6 +1117,8 @@ impl Engine {
         self.save();
     }
 }
+/// Grupy, w których coś się jeszcze pobiera.
+fn open_groups(jobs: &[Arc<Job>]) -> HashSet<String> { jobs.iter().filter(|j| j.running()).map(|j| lock(&j.group).clone()).filter(|g| !g.is_empty()).collect() }
 /// Ten sam plik albo folder mega daje ten sam znacznik, bez względu na zapis linku (/file/, #!, embed, mega.co.nz).
 fn link_id(l: &str) -> String {
     let Some(m) = cap(r"(?i)mega(?:\.co)?\.nz/(?:embed/?)?(?:#(F?)!|(file|folder)/|)([\w-]+)(?:[#!]([\w-]+))?(?:(?:/(?:file|folder)/|[!?])([\w-]+))?", l) else { return l.into() };

@@ -101,10 +101,62 @@ function foldName(b, it) {
   if (b.title !== v) { b.title = v; b.setAttribute('aria-label', v); b.setAttribute('aria-expanded', String(!it.fold)); }
 }
 
+// ---------------------------------------------------------------- zatrzymanie jednego linku
+/** Dwa przyciski przy linku, który się pobiera: zatrzymaj albo wznów oraz zatrzymaj i usuń jego pliki. */
+function stopParts(it) {
+  const box = mk('div', 'acts'), hold = mk('button', 'hold'), drop = mk('button', 'drop');
+  hold.type = drop.type = 'button';
+  drop.append(icon('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'));
+  hold.addEventListener('click', () => holdLink(it, !it.held));
+  drop.addEventListener('click', () => askDrop(it));
+  box.append(hold, drop);
+  holdName(box, !!it.held);
+  return box;
+}
+function holdName(box, on) {
+  const b = box.firstChild, v = T(on ? 'Wznów' : 'Zatrzymaj'), name = T('Zatrzymaj i usuń pliki');
+  if (box.lastChild.title !== name) { box.lastChild.title = name; box.lastChild.setAttribute('aria-label', name); }
+  if (b.title === v && b.childElementCount) return;
+  b.title = v; b.setAttribute('aria-label', v); b.replaceChildren(icon(on ? 'M8 5l11 7-11 7z' : 'M8 5v14M16 5v14'));
+}
+/** Silnik mega dostaje numery zadań, filmy ze stron swój numer. */
+const linkCall = (it, film, mega) => (it.status === 'cda' ? P.appCall(film[0], { id: it.cda, ...film[1] }) : P.bridge(mega, { method: 'POST', body: (it.jobs || []).join('\n') }));
+async function holdLink(it, on) {
+  let r;
+  try { r = await linkCall(it, ['cdaHold', { on }], '/hold?on=' + (on ? 1 : 0)); } catch (e) { r = { error: e.message || String(e) }; }
+  if (!r || !r.ok) return toast((r && r.error) || 'nie udało się', 'warn');
+  log('info', `${on ? 'link zatrzymany' : 'link wznowiony'} · ${label(it)}`);
+  pollDownloads();
+}
+function askDrop(it) {
+  if (document.querySelector('.news')) return;
+  const all = mk('div', 'list naming'), go = mk('button', 'primary warn', T('Zatrzymaj i usuń')), keep = mk('button', 'ghost', T('Anuluj'));
+  all.append(mk('p', 'src', nameOf(it) || it.src), mk('p', '', T('Wszystko, co pobrało się z tego linku, zniknie z dysku na stałe, bez Kosza. Inne pliki zostają.')));
+  if (it.gotBytes) all.append(mk('p', '', T(`Pobrane do tej pory: ${sizeOr0(it.gotBytes)}`)));
+  go.type = keep.type = 'button';
+  const box = newsBox(T('Usunąć pliki z tego linku?'), T('Pobieranie tego linku się zatrzyma.'), all, (shut) => { keep.onclick = shut; go.onclick = () => { shut(); dropLink(it); }; return [go, keep]; });
+  box.box.classList.add('sure');
+}
+async function dropLink(it) {
+  if (!['ok', 'cda'].includes(it.status)) return toast('Ten link już się pobrał, więc niczego nie usuwam', 'warn');
+  const was = it.status, msg = it.msg;
+  let r;
+  try { const call = linkCall(it, ['cdaDrop', {}], '/drop'); set(it, 'dup', 'zatrzymuję i usuwam pliki…'); r = await call; } catch (e) { r = { error: e.message || String(e) }; }
+  if (!r || !r.ok) { set(it, was, msg); return toast((r && r.error) || 'nie udało się', 'warn'); }
+  delete it.num; delete it.eps;
+  const rest = r.left ? `nie udało się usunąć plików: ${r.left}, są otwarte w innym programie` : r.old ? 'część plików pobranych przed aktualizacją programu mogła zostać w folderze' : '';
+  set(it, 'dup', rest || 'zatrzymany, pliki usunięte');
+  log(rest ? 'warn' : 'ok', `${rest || 'zatrzymany, pliki usunięte'} · ${label(it)}`);
+  toast(rest || 'Link zatrzymany, pliki usunięte', rest ? 'warn' : 'ok');
+  saveSoon(); pollDownloads();
+}
+
 // ---------------------------------------------------------------- karta linku
+/** Silnik podaje filmy z przedrostkiem „cda”, żeby nie myliły się z plikami mega. */
+const ownFilm = (it, d) => !!it.cda && d.id === 'cda' + it.cda;
 /** Gdzie pokazać plik, który się pobiera: w karcie swojego linku. */
 function homeOf(d) {
-  const it = items.find((i) => (d.job ? (i.jobs || []).includes(d.job) : i.cda && i.cda === d.id));
+  const it = items.find((i) => (d.job ? (i.jobs || []).includes(d.job) : i.status === 'cda' && ownFilm(i, d)));
   return it ? filesOf(rowFor(it)) : $('dlList');
 }
 function filesOf(li) {
@@ -130,19 +182,22 @@ function paintLinks(j, films) {
   for (const it of items) {
     const li = rows.get(it.id);
     if (!li) continue;
-    const film = it.status === 'cda' && films.find((d) => d.id === it.cda), jobs = it.status === 'ok' ? ((j && j.jobs) || []).filter((x) => x.all && (it.jobs || []).includes(x.id)) : [];
+    const film = it.status === 'cda' && films.find((d) => ownFilm(it, d)), jobs = it.status === 'ok' ? ((j && j.jobs) || []).filter((x) => x.all && (it.jobs || []).includes(x.id)) : [];
     const got = {}, all = {};
     for (const [k] of KINDS) { got[k] = jobs.reduce((s, x) => s + x.got[k], 0); all[k] = jobs.reduce((s, x) => s + x.all[k], 0); }
     if (film) { got.bytes = film.done || 0; all.bytes = film.size || 0; }
+    const mine = film ? [film] : it.status === 'ok' ? ((j && j.jobs) || []).filter((x) => x.state === 'run' && (it.jobs || []).includes(x.id)) : [];
+    it.held = (mine.length > 0 && mine.every((x) => x.held)) || undefined; it.gotBytes = got.bytes;
+    li.toggleAttribute('data-held', !!it.held); li.toggleAttribute('data-acts', mine.length > 0); holdName(li.querySelector(':scope > .acts'), !!it.held);
     const files = all.photos + all.videos + all.other, kind = film && film.state !== 'wait' ? 'one' : files > 1 ? 'many' : files === 1 && all.bytes ? 'one' : '';
-    if (!kind) { if (li.dataset.p) { delete li.dataset.p; putText(li.querySelector(':scope > .chip'), T(LABEL[it.status] || it.status)); } continue; }
+    if (!kind) { delete li.dataset.p; putText(li.querySelector(':scope > .chip'), T(it.held ? 'Zatrzymane' : LABEL[it.status] || it.status)); continue; }
     li.dataset.p = kind;
     const pct = film && Number.isFinite(film.conv) ? film.conv : all.bytes ? Math.min(100, Math.floor((got.bytes / all.bytes) * 100)) : 0;
     putText(li.querySelector(':scope > .chip'), pct + '%');
     const box = progOf(li), left = all.bytes - got.bytes, bps = film ? (film.state === 'run' && film.speed) || 0 : jobs.reduce((s, x) => s + x.bps, 0);
     move(box.querySelector('.track i'), pct);
     foldName(li.querySelector(':scope > .fold'), it);
-    putText(li.querySelector(':scope > .brief'), [left > 0 ? T(`zostało ${sizeOr0(left)}`) : '', dlPaused ? T('Pauza') : bps ? fmtSpeed(bps) : ''].filter(Boolean).join(' · '));
+    putText(li.querySelector(':scope > .brief'), [left > 0 ? T(`zostało ${sizeOr0(left)}`) : '', it.held ? T('Zatrzymane') : dlPaused ? T('Pauza') : bps ? fmtSpeed(bps) : ''].filter(Boolean).join(' · '));
     if (kind === 'one') continue;
     KINDS.forEach(([k, name], n) => {
       const e = box.querySelectorAll('.kind')[n], b = e.children[1], show = k === 'bytes' ? sizeOr0 : num, rest = all[k] - got[k];
@@ -153,20 +208,20 @@ function paintLinks(j, films) {
     });
     it.pace = it.pace && bps ? it.pace * 0.85 + bps * 0.15 : bps;
     const time = box.querySelector('.time'), secs = it.pace > 2048 ? left / it.pace : 0;
-    putText(time.children[0], T('Prędkość')); putText(time.children[1], bps ? fmtSpeed(bps) : dlPaused ? T('Pauza') : '–'); putText(time.children[2], secs && secs < 360000 ? T(`koniec za ok. ${lasting(secs)}`) : '');
+    putText(time.children[0], T('Prędkość')); putText(time.children[1], it.held ? T('Zatrzymane') : bps ? fmtSpeed(bps) : dlPaused ? T('Pauza') : '–'); putText(time.children[2], secs && secs < 360000 ? T(`koniec za ok. ${lasting(secs)}`) : '');
   }
 }
 
 /** Pasek na dole. j: silnik mega, c: filmy ze stron, n: liczniki z podsumowania. */
 function paintBoard(j, c, n) {
-  const films = (c && c.items) || [], now = (n && n.now) || {}, all = (n && n.all) || {}, left = (j && j.left) || {};
-  paintLinks(j, films);
-  const stop = dlPaused, live = ((j && j.items) || []).filter((d) => d.state === 'run').length + films.filter((d) => d.state === 'run').length;
+  const every = (c && c.items) || [], films = every.filter((d) => !d.held), now = (n && n.now) || {}, all = (n && n.all) || {}, left = (j && j.left) || {};
+  paintLinks(j, every);
+  const open = items.filter((i) => !FINISHED.includes(i.status)), stop = dlPaused || (open.length > 0 && open.every((i) => i.held)), live = ((j && j.items) || []).filter((d) => d.state === 'run').length + films.filter((d) => d.state === 'run').length;
   const bps = stop ? 0 : Tempo.parse(realText(j && j.speed)) + films.reduce((s, d) => s + (d.state === 'run' ? d.speed || 0 : 0), 0);
   graphAdd(bps);
   boardSpeed = boardSpeed && bps ? boardSpeed * 0.85 + bps * 0.15 : bps; // do czasu: żeby nie skakał
   const sounds = films.filter((d) => isAudio(d.fmt)).length;
-  const filesLeft = (left.files || 0) + films.length, linksLeft = items.filter((i) => !FINISHED.includes(i.status)).length;
+  const filesLeft = (left.files || 0) + films.length, linksLeft = open.length;
   const got = (now.bytes || 0) + (left.part || 0) + films.reduce((s, d) => s + (d.done || 0), 0);
   const more = (left.bytes || 0) + films.reduce((s, d) => s + Math.max(0, (d.size || 0) - (d.done || 0)), 0);
   const busy = filesLeft > 0 || linksLeft > 0, sure = busy && more > 0; // same linki do sprawdzenia: nie wiadomo jeszcze, ile tego będzie

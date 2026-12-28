@@ -79,7 +79,7 @@ impl Core {
         let _ = mega.recap.set(recap.clone());
         let _ = films.recap.set(recap.clone());
         let (m, f, r) = (mega.clone(), films.clone(), recap.clone());
-        spawn(move || loop { nap(1.0); r.tick(!m.empty() || !f.empty(), m.busy() || !f.empty() && !f.paused()) });
+        spawn(move || loop { nap(1.0); r.tick(!m.empty() || f.going(), m.busy() || f.going() && !f.paused()) });
         let slow = Slow::new();
         for s in [&mega.slow, &films.slow] { let w = slow.clone(); let _ = s.set(Box::new(move |id| w.why(id))); }
         let (m, f) = (mega.clone(), films.clone());
@@ -212,6 +212,8 @@ impl Core {
             "updNews" => return later(Box::new(move || me.updater.news())),
             "news" => json!({"en": include_str!("../CHANGELOG.md"), "pl": include_str!("../CHANGELOG.pl.md")}),
             "cdaPause" => return later(Box::new(move || me.films.pause(jb(&a, "on")))),
+            "cdaHold" => return later(Box::new(move || me.films.hold_one(js(&a, "id"), jb(&a, "on")))),
+            "cdaDrop" => return later(Box::new(move || me.films.drop_one(js(&a, "id")))),
             "cdaReset" => return later(Box::new(move || me.films.reset())),
             "recap" => { // podsumowanie pobierania
                 match js(&a, "do") {

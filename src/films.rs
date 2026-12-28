@@ -98,7 +98,7 @@ pub const MAX: usize = 2; // ile filmów naraz, gdy nikt nie wybrał inaczej
 const HELP: &str = "zainstaluj w PowerShell:  winget install yt-dlp.yt-dlp";
 
 #[derive(Default)]
-struct M { name: String, named: bool, title: String, stream: Option<Film>, run: bool, parts: HashMap<String, (i64, i64)>, speed: f64, conv: Option<i64>, left: Option<i64>, will: i64, pid: u32, stop: bool }
+struct M { name: String, named: bool, title: String, stream: Option<Film>, run: bool, parts: HashMap<String, (i64, i64)>, speed: f64, conv: Option<i64>, left: Option<i64>, will: i64, pid: u32, stop: bool, held: bool, out: String }
 struct Job { id: String, vid: String, fmt: String, quality: String, url: String, dir: String, series: String, num: i64, m: Mutex<M> }
 impl Job {
     fn tmp(&self) -> String { join(&join(&self.dir, "_pobieranie_cda"), &self.id) }
@@ -137,7 +137,8 @@ impl Films {
         let f = Arc::new(Films { max: AtomicUsize::new(MAX), browser, episodes: Default::default(), s: Default::default(), path: data.join("cda_kolejka.json"), downloads, slow: OnceLock::new(), adding: Mutex::new(()), resetting: AtomicBool::new(false), recap: OnceLock::new() });
         for j in load_json(&f.path).as_ref().and_then(J::as_array).into_iter().flatten() { // niedokończone z poprzedniego razu
             if js(j, "id").is_empty() || js(j, "url").is_empty() || js(j, "dir").is_empty() { continue }
-            f.push(js(j, "id"), js(j, "url"), js(j, "dir"), js(j, "series"), ji(j, "num"), hosts::clean_stream(&j["stream"]), js(j, "title"), js(j, "fmt"), js(j, "quality"));
+            let job = f.push(js(j, "id"), js(j, "url"), js(j, "dir"), js(j, "series"), ji(j, "num"), hosts::clean_stream(&j["stream"]), js(j, "title"), js(j, "fmt"), js(j, "quality"));
+            lock(&job.m).held = jb(j, "held");
             if !js(j, "series").is_empty() { f.episodes.reserve(js(j, "dir"), js(j, "series"), ji(j, "num")) }
         }
         lock(&f.s).paused = paused;
@@ -157,7 +158,7 @@ impl Films {
     fn save(&self) {
         let rows: Vec<J> = lock(&self.s).jobs.iter().map(|j| {
             let m = lock(&j.m);
-            json!({"id": j.id, "url": j.url, "dir": j.dir, "series": j.series, "num": j.num, "stream": m.stream.as_ref().map(Film::json), "title": m.title, "fmt": j.fmt, "quality": j.quality})
+            json!({"id": j.id, "url": j.url, "dir": j.dir, "series": j.series, "num": j.num, "stream": m.stream.as_ref().map(Film::json), "title": m.title, "fmt": j.fmt, "quality": j.quality, "held": m.held})
         }).collect();
         let _ = save(&self.path, &J::Array(rows).to_string());
     }
@@ -207,7 +208,7 @@ impl Films {
         for j in &s.jobs {
             if free == 0 { break }
             let mut m = lock(&j.m);
-            if m.run { continue }
+            if m.run || m.held { continue }
             (m.run, m.stop, m.speed) = (true, false, 0.0);
             free -= 1;
             let (me, j) = (self.clone(), j.clone());
@@ -349,7 +350,7 @@ impl Films {
                 via = true;
                 (code, path) = self.load(job, true, &mut log)?;
             }
-            if code == 0 && !job.stopped() { if let Some(p) = self.convert(job, &path)? { path = self.deliver(job, &p)? } }
+            if code == 0 && !job.stopped() { if let Some(p) = self.convert(job, &path)? { path = self.deliver(job, &p)?; lock(&job.m).out = path.clone() } }
             Ok((code, path))
         };
         let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(&mut go)).unwrap_or_else(|_| Err(E::msg("błąd w programie")));
@@ -398,6 +399,34 @@ impl Films {
         if on { self.halt() } else { self.pump() }
         json!({"ok": true, "paused": on})
     }
+    /// Zatrzymuje albo wznawia jeden film; to, co się pobrało, zostaje.
+    pub fn hold_one(self: &Arc<Self>, id: &str, on: bool) -> J {
+        let Some(j) = lock(&self.s).jobs.iter().find(|j| j.id == id).cloned() else { return json!({"ok": false, "error": "tego linku nie ma już w kolejce"}) };
+        let pid = { let mut m = lock(&j.m); m.held = on; if on && m.run { m.stop = true; m.pid } else { 0 } };
+        if pid != 0 { kill_tree(pid) }
+        self.save();
+        self.pump();
+        json!({"ok": true})
+    }
+    /// Zatrzymuje jeden film i usuwa wszystko, co z niego zapisał.
+    pub fn drop_one(self: &Arc<Self>, id: &str) -> J {
+        let r = self.hold_one(id, true);
+        if !jb(&r, "ok") { return r }
+        let Some(j) = lock(&self.s).jobs.iter().find(|j| j.id == id).cloned() else { return json!({"ok": false, "error": "tego linku nie ma już w kolejce"}) };
+        let end = Instant::now() + Duration::from_secs(10);
+        while Instant::now() < end && lock(&j.m).run { nap(0.05) }
+        lock(&self.s).jobs.retain(|x| !Arc::ptr_eq(x, &j));
+        self.save();
+        if !j.series.is_empty() { self.episodes.release(&j.dir, &j.series, j.num) }
+        let out = lock(&j.m).out.clone();
+        let (had, mut left) = (!out.is_empty() && is_file(&out), 0);
+        if had && so::remove(&out).is_err() { left += 1 }
+        let _ = so::patient(|| if is_dir(&j.tmp()) { std::fs::remove_dir_all(j.tmp()) } else { Ok(()) });
+        left += so::collect(&j.tmp(), true).len();
+        so::rmdir(dir_name(&j.tmp()));
+        self.pump();
+        json!({"ok": true, "removed": (had && left == 0) as i64, "left": left})
+    }
     pub fn paused(&self) -> bool { lock(&self.s).paused }
     /// Staje i czeka, aż yt-dlp puści pliki.
     pub fn hold(self: &Arc<Self>) {
@@ -420,6 +449,8 @@ impl Films {
     /// Wyjście z aplikacji: kolejka jest zapisana, dokończy się przy następnym starcie.
     pub fn close(&self) { lock(&self.s).closing = true; self.halt() }
     pub fn empty(&self) -> bool { lock(&self.s).jobs.is_empty() }
+    /// Coś jest w kolejce i nie zostało zatrzymane osobnym przyciskiem.
+    pub fn going(&self) -> bool { lock(&self.s).jobs.iter().any(|j| !lock(&j.m).held) }
     /// Co się teraz naprawdę pobiera, dla slow.rs: bez czekających, zamiany formatu i łączenia gotowych części.
     pub fn active(&self) -> Vec<Live> {
         let s = lock(&self.s);
@@ -438,7 +469,7 @@ impl Films {
             let (done, size) = m.parts.values().fold((0, 0), |a, p| (a.0 + p.0, a.1 + p.1));
             let id = format!("cda{}", j.id);
             json!({"name": m.name, "named": m.named, "done": done, "size": size, "speed": m.speed, "site": site(&j.vid), "conv": m.conv, "left": m.left, "will": m.will, "fmt": j.fmt,
-                "slow": self.slow.get().map_or(String::new(), |f| f(&id)), "state": if s.paused { "pause" } else if m.run { "run" } else { "wait" }, "id": id})
+                "slow": self.slow.get().map_or(String::new(), |f| f(&id)), "held": m.held, "state": if s.paused || m.held { "pause" } else if m.run { "run" } else { "wait" }, "id": id})
         }).collect();
         json!({"items": items, "finished": s.finished, "done": s.done, "paused": s.paused})
     }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.0
+- ✨ **Every link has its own stop button.** Stop one link while the others keep downloading, and resume it later from the same place. It also remembers this after a restart.
+- ✨ **Stop and delete files.** The bin button next to a link stops it and deletes everything it downloaded. The program asks first, and other files in the folder stay.
+- 🔧 **Videos from websites show progress on their own link again.** The percentage and the bar were shown separately, below the list.
+
 ## 2.5.0
 - ✨ **You choose what to download from a mega folder.** Before the download starts you see the folder with thumbnails, video length and file size, and tick what you want. Hold Shift to tick a whole range.
 - ✨ **Videos, photos and other files are shown as separate folders.** You can sort them by length, size, date or name.

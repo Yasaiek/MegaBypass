@@ -40,6 +40,7 @@ Link shorteners and pastes (linkvertise, work.ink, rentry, pastebin and others) 
 
 - **Own mega engine** – several connections per file, resumes after a restart, retries on errors, checks every finished file.
 - **Quality and format** – videos up to 4K as mp4, mkv, webm, mov or avi, or just the sound as mp3, m4a, opus, ogg, flac or wav. Whatever the site does not offer is converted on your computer, with the percentage, time left and final size on screen.
+- **Stop each link on its own** – the rest keep downloading, and a resumed link goes on from the same place. A second button stops a link and deletes its files.
 - **Choose files before downloading** – see what is in a mega folder, with thumbnails and video length, sort it and tick what you want.
 - **You see what is left** – every link shows how many photos, videos and other files are done and how many remain. The program picks how many files to download at once, or you do.
 - **Files sorted your way** – four separate options: a folder per link, photos and videos apart, names 1, 2, 3…, other files deleted. Or none. For links it catches by itself, the program can also ask for a folder name.
