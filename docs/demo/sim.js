@@ -68,7 +68,7 @@
       const code = a.code !== 'auto' && LANGS[a.code] ? a.code : LANGS[(navigator.language || 'en').slice(0, 2)] ? navigator.language.slice(0, 2) : 'en';
       return { code, dict: code === 'pl' ? {} : await (await fetch(`lang/${code}.json`)).json() };
     }
-    if (m === 'update') return { state: 'latest', version: '2.6.0', new: '', pct: 0, error: '' };
+    if (m === 'update') return { state: 'latest', version: '2.6.1', new: '', pct: 0, error: '' };
     if (m === 'counts') { const g = jobs.map((x) => sumOf(x).got), t = (k) => g.reduce((a, x) => a + x[k], 0), n = { photos: t('photos'), videos: t('videos'), files: t('photos') + t('videos') + t('other'), bytes: jobs.reduce((a, x) => a + (x.base ? x.base.bytes[0] : 0) + x.files.reduce((b, f) => b + (f.done >= f.size ? f.size : 0), 0), 0) }; return { now: { ...n, links: 3 + jobs.filter((x) => x.state !== 'run').length }, all: { files: 1893 + n.files, photos: 1512 + n.photos, videos: 341 + n.videos, bytes: 412 * G + n.bytes } }; }
     if (m === 'cdaHold' || m === 'cdaDrop') { const x = cda.items.find((i) => i.id === 'cda' + a.id); if (x && m === 'cdaHold') { x.held = a.on; x.state = a.on ? 'pause' : 'run'; } else if (x) cda.items.splice(cda.items.indexOf(x), 1); return { ok: !!x, left: 0 }; }
     if (m === 'cdaState') return { ...cda, zen: false, ext: { on: true, list: [{ name: 'Chrome', 'version': '1.7.0', want: '1.7.0', fox: false, old: false }] } };

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.6.1
+- ⚡ **No more Christmas decorations.** The fairy lights, the snow and the two Christmas themes are gone, on the website too. If you used one of those themes, the normal MegaBypass theme comes back.
+
 ## 2.6.0
 - ✨ **Every link has its own stop button.** Stop one link while the others keep downloading, and resume it later from the same place. It also remembers this after a restart.
 - ✨ **Stop and delete files.** The bin button next to a link stops it and deletes everything it downloaded. The program asks first, and other files in the folder stay.

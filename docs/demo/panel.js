@@ -2058,7 +2058,7 @@ function panelState() {
   return {
     folder: $('folder').value.trim(), cdaFolder: $('cdaFolder').value.trim(), 
     clip: $('optClip').checked, autostart: $('optAuto').checked, tray: $('optTray').checked, sort: sortPicked(), askName: $('optAskName').checked, pick: $('optPick').checked, parallel, films: $('filmsMax').value, forget: $('optForget').checked, delMode: $('delPick').checked ? 'pick' : 'all', delExt: delExt.join(','), filmFormat: filmSet.fmt, filmQuality: filmSet.video, filmRate: filmSet.audio, thumbs: $('optThumbs').checked,
-    bypass: useBypass(), proxyAuto: $('pxAuto').checked, pageAuto: $('pgAuto').checked, smartproxy: $('optSmart').checked, update: $('optUpdate').checked, anim: $('optAnim').checked, theme, deco, lang: langPref, anime: animeOn(), animeName: $('animeName').value.trim(), animeStart: startBySeries, animeSeen: {},
+    bypass: useBypass(), proxyAuto: $('pxAuto').checked, pageAuto: $('pgAuto').checked, smartproxy: $('optSmart').checked, update: $('optUpdate').checked, anim: $('optAnim').checked, theme, lang: langPref, anime: animeOn(), animeName: $('animeName').value.trim(), animeStart: startBySeries, animeSeen: {},
     ...sitesState(),
     links: $('links').value, queue: packQueue(), queueRun: running && !stopReq,
   };
@@ -2180,8 +2180,6 @@ async function boot() {
   paintDest();
   $('optSmart').checked = !!s.smartproxy;
   $('optAnim').checked = s.anim !== false;
-  $('optDeco').checked = deco = s.deco !== false;
-  paintDeco();
   $('optUpdate').checked = s.update !== false;
   document.body.classList.toggle('calm', s.anim === false);
   await ping();
@@ -2225,7 +2223,6 @@ async function boot() {
     }
     summary();
   });
-  $('optDeco').addEventListener('change', () => { deco = $('optDeco').checked; paintDeco(); saveSettings(); });
   $('optAnim').addEventListener('change', () => { document.body.classList.toggle('calm', !$('optAnim').checked); saveSettings(); });
   $('optSmart').addEventListener('change', async () => {
     await P.settingsSet(panelState());

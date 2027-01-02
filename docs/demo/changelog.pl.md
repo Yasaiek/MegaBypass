@@ -2,6 +2,9 @@
 
 Ta sama lista po polsku, dla okna „Co nowego” w programie. Pełna: CHANGELOG.md.
 
+## 2.6.1
+- ⚡ **Koniec świątecznych ozdób.** Zniknęły lampki, śnieg i dwa świąteczne motywy, na stronie też. Jeśli któryś był włączony, wraca zwykły motyw MegaBypass.
+
 ## 2.6.0
 - ✨ **Każdy link ma swój przycisk zatrzymania.** Zatrzymujesz jeden, a reszta pobiera się dalej. Potem wznawiasz go od tego samego miejsca, także po ponownym włączeniu programu.
 - ✨ **Zatrzymaj i usuń pliki.** Przycisk z koszem przy linku zatrzymuje go i usuwa wszystko, co z niego się pobrało. Program najpierw zapyta, a inne pliki w folderze zostają.
